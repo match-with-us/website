@@ -1,0 +1,5 @@
+{
+    "editor.renderFinalNewline": "dimmed",
+    "files.insertFinalNewline": true,
+    "editor.formatOnSave": true
+}
