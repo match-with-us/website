@@ -1,0 +1,14 @@
+listen: "127.0.0.1:8080"
+public_url: "https://matchwith.us"
+development: false
+database_url: "${MATCH_DATABASE_URL}"
+redis_url: "${MATCH_REDIS_URL}"
+schools:
+  - key: campus
+    name_zh: 示例大学
+    name_en: Example University
+    issuer: "${MATCH_OIDC_ISSUER}"
+    client_id: "${MATCH_OIDC_CLIENT_ID}"
+    client_secret: "${MATCH_OIDC_CLIENT_SECRET}"
+    name_claim: name
+social_links: []

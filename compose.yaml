@@ -1,0 +1,21 @@
+name: matchwithus
+x-app: &app
+  image: ${MATCH_IMAGE:-ghcr.io/match-with-us/website:v0.1.0}
+  network_mode: host
+  env_file: ./deploy/matchwithus.env
+  volumes:
+    - ./deploy/config.yaml:/etc/matchwithus/config.yaml:ro
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+services:
+  migrate:
+    <<: *app
+    command: ["--config", "/etc/matchwithus/config.yaml", "db", "migrate"]
+    restart: "no"
+  app:
+    <<: *app
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
