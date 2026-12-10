@@ -1,0 +1,134 @@
+name: Build and test
+on:
+  pull_request:
+  push:
+    branches: [main]
+    tags: ["v*"]
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_USER: matchwithus
+          POSTGRES_PASSWORD: test-only
+          POSTGRES_DB: matchwithus
+        ports: ["5432/tcp"]
+        options: --health-cmd "pg_isready -U matchwithus" --health-interval 2s --health-timeout 3s --health-retries 30
+      redis:
+        image: redis:7.2-alpine
+        ports: ["6379/tcp"]
+        options: --health-cmd "redis-cli ping" --health-interval 2s --health-timeout 3s --health-retries 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.5
+      - name: Verify generated API types
+        working-directory: api
+        run: |
+          bun install --frozen-lockfile
+          bun run generate
+          git diff --exit-code -- ../web/src/api-schema.d.ts
+      - name: Check frontend
+        working-directory: web
+        run: |
+          bun install --frozen-lockfile
+          bun run build
+          bun run check
+          bun run lint
+          bun test ../tests/unit
+      - name: Check Go and database behavior
+        env:
+          MATCH_TEST_DATABASE_URL: postgres://matchwithus:test-only@127.0.0.1:${{ job.services.postgres.ports[5432] }}/matchwithus?sslmode=disable
+          MATCH_TEST_REDIS_URL: redis://127.0.0.1:${{ job.services.redis.ports[6379] }}/0
+        run: |
+          go vet ./...
+          go test -count=1 -race ./...
+          cp -a web/dist/client/. internal/web/dist/
+          CGO_ENABLED=0 go build -tags timetzdata -trimpath -o "$RUNNER_TEMP/matchwithus" ./cmd/matchwithus
+          ./scripts/smoke-binary.sh "$RUNNER_TEMP/matchwithus"
+      - name: Validate deployment configuration
+        run: |
+          cp deploy/config.example.yaml deploy/config.yaml
+          cp deploy/matchwithus.env.example deploy/matchwithus.env
+          sudo install -m 755 "$RUNNER_TEMP/matchwithus" /usr/local/bin/matchwithus
+          systemd-analyze verify --man=no --generators=no --recursive-errors=no deploy/matchwithus.service
+          docker compose config --quiet
+          docker compose -f compose.dev.yaml config --quiet
+
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Exercise the production image with Dex and a headless browser
+        run: ./scripts/test-e2e.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: browser-report
+          path: artifacts/e2e/
+          retention-days: 7
+
+  release:
+    needs: [checks, browser]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Validate release version
+        run: |
+          python3 - <<'PY'
+          import os, re, sys
+          from pathlib import Path
+          tag = os.environ['GITHUB_REF_NAME']
+          number = r'(?:0|[1-9][0-9]*)'
+          prerelease_id = rf'(?:{number}|[0-9A-Za-z-]*[A-Za-z-][0-9A-Za-z-]*)'
+          pattern = rf'v{number}\.{number}\.{number}(?:-{prerelease_id}(?:\.{prerelease_id})*)?(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?'
+          if not re.fullmatch(pattern, tag):
+              sys.exit(f'Use a SemVer release tag, received {tag!r}')
+          if tag[1:] not in Path('CHANGELOG.md').read_text():
+              sys.exit(f'Missing changelog entry for {tag}')
+          PY
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build each Linux executable and checksums
+        run: |
+          mkdir -p release
+          for arch in amd64 arm64; do
+            docker buildx build --platform "linux/${arch}" --target binary --output "type=local,dest=$RUNNER_TEMP/bin-$arch" .
+            install -m 755 "$RUNNER_TEMP/bin-$arch/matchwithus" "release/matchwithus-linux-$arch"
+          done
+          cd release
+          sha256sum matchwithus-linux-* > SHA256SUMS
+      - name: Publish multiarchitecture image
+        run: |
+          image_tag="${GITHUB_REF_NAME//+/_}"
+          if (( ${#image_tag} > 128 )); then image_tag="sha-$GITHUB_SHA"; fi
+          image="ghcr.io/${GITHUB_REPOSITORY,,}:$image_tag"
+          docker buildx build --platform linux/amd64,linux/arm64 --tag "$image" --push .
+      - name: Publish binaries and checksums
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          tag="$GITHUB_REF_NAME"
+          gh release view "$tag" >/dev/null 2>&1 || gh release create "$tag" --draft --verify-tag --generate-notes --title "$tag"
+          gh release upload "$tag" release/* --clobber
+          prerelease=false
+          if [[ "${tag%%+*}" == *-* ]]; then prerelease=true; fi
+          gh release edit "$tag" --draft=false --prerelease="$prerelease"
