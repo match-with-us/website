@@ -1,4 +1,4 @@
-"""Build self-hosted WOFF2 shards from the upstream fonts listed in docs/fonts.md."""
+"""Build self-hosted WOFF2 shards from the upstream fonts listed in docs/assets/fonts.md."""
 
 import argparse
 from concurrent.futures import ProcessPoolExecutor
