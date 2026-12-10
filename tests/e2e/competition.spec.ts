@@ -1,0 +1,179 @@
+import { expect, test, type Page } from "@playwright/test";
+
+const origin = process.env.BASE_URL ?? "http://app.test:8080";
+
+async function campusLogin(page: Page, account: "learner" | "editor") {
+	await expect(
+		page.getByRole("heading", { name: "University sign-in" }),
+	).toBeVisible();
+	await page
+		.getByRole("combobox", { name: "University", exact: true })
+		.selectOption("campus");
+	await page.getByRole("button", { name: "Continue with university" }).click();
+	await expect(page).toHaveURL(/^http:\/\/dex\.test:5556\/dex\//);
+	await page.locator("#login").fill(`${account}@example.test`);
+	await page.locator("#password").fill("password");
+	await page.locator("form button[type=submit]").click();
+	await page.waitForURL(
+		(url) => url.origin === origin && !url.pathname.startsWith("/api/"),
+	);
+	if (new URL(page.url()).pathname === "/profile") {
+		await page
+			.getByRole("textbox", { name: "Username", exact: true })
+			.fill(account);
+		await page
+			.getByRole("textbox", { name: "Display name", exact: true })
+			.fill(`Test ${account}`);
+		await expect(
+			page.getByLabel("Show my university on public listings"),
+		).not.toBeChecked();
+		await page.getByRole("button", { name: "Save profile" }).click();
+	}
+}
+
+test("publish, discover, sign in, follow, edit and withdraw", async ({
+	page,
+	browser,
+}, info) => {
+	const title = `Photon Challenge ${info.project.name}`;
+	const summary = "Compare diffraction measurements with university teams.";
+	const day = new Intl.DateTimeFormat("en-CA", {
+		timeZone: "Asia/Shanghai",
+		year: "numeric",
+		month: "2-digit",
+		day: "2-digit",
+	}).format(new Date());
+
+	await page.goto("/competition/new");
+	await campusLogin(page, "editor");
+	await expect(page).toHaveURL(/\/competition\/new$/);
+	await page.getByRole("textbox", { name: "Title", exact: true }).fill(title);
+	await page
+		.getByRole("textbox", { name: "Summary", exact: true })
+		.fill(summary);
+	await page
+		.getByRole("textbox", { name: "Organizer", exact: true })
+		.fill("Physics Society");
+	await page
+		.getByLabel("Registration URL")
+		.fill("https://example.test/register");
+	await page.locator('input[aria-label="Start date"]').fill(day);
+	await page.locator('input[aria-label="End date"]').fill(day);
+	await page.getByRole("checkbox", { name: "Physics", exact: true }).check();
+	await page.getByRole("checkbox", { name: "Academic", exact: true }).check();
+	await page
+		.getByRole("textbox", { name: "Source URL", exact: true })
+		.fill("https://example.test/notice");
+	await page
+		.getByRole("textbox", { name: "Link label", exact: true })
+		.fill("Original notice");
+	await page.getByRole("button", { name: "Add source" }).click();
+	await page
+		.getByRole("textbox", { name: "Source URL 2", exact: true })
+		.fill("https://example.test/rules");
+	await page
+		.getByRole("textbox", { name: "Link label 2", exact: true })
+		.fill("Contest rules");
+	await page
+		.getByLabel("Markdown notes")
+		.fill("## Equipment\nBring a **notebook**.");
+	await expect(
+		page
+			.getByRole("region", { name: "Preview" })
+			.getByRole("heading", { name: "Equipment" }),
+	).toBeVisible();
+	await page.getByRole("button", { name: "Publish competition" }).click();
+	await expect(page.getByRole("heading", { name: title })).toBeVisible();
+	const path = new URL(page.url()).pathname;
+	const visitor = await browser.newContext({
+		baseURL: origin,
+		viewport: page.viewportSize(),
+		locale: "en-US",
+		timezoneId: "Asia/Shanghai",
+	});
+	try {
+		const guest = await visitor.newPage();
+		const share = await visitor.request.get(path);
+		expect(share.status()).toBe(200);
+		expect(await share.text()).toContain(
+			`<meta property="og:title" content="${title}"`,
+		);
+		await guest.goto("/competition");
+		await guest.getByLabel("Search competitions").fill(title);
+		await guest.getByLabel("Search competitions").press("Enter");
+		await guest.getByRole("link", { name: new RegExp(title) }).click();
+		await expect(
+			guest.getByText(/Published by Test editor · @editor/),
+		).toBeVisible();
+		await expect(
+			guest.getByText("Example University", { exact: false }),
+		).toHaveCount(0);
+		await expect(
+			guest.getByText("Campus Editor", { exact: false }),
+		).toHaveCount(0);
+		await expect(
+			guest.getByRole("link", { name: "Contest rules" }),
+		).toHaveAttribute("href", "https://example.test/rules");
+		await expect(
+			guest.getByRole("link", { name: "Register with organizer" }),
+		).toHaveAttribute("href", "https://example.test/register");
+
+		await guest.getByRole("button", { name: "Follow competition" }).click();
+		await campusLogin(guest, "learner");
+		await expect(guest).toHaveURL(origin + path);
+		await guest.getByRole("button", { name: "Follow competition" }).click();
+		await expect(
+			guest.getByRole("button", { name: "Unfollow", exact: true }),
+		).toBeVisible();
+		await guest.goto("/");
+		const personal = guest
+			.locator("section")
+			.filter({
+				has: guest.getByRole("heading", { name: "Following", exact: true }),
+			})
+			.first();
+		const calendar = personal
+			.getByRole("region", { name: "Competition calendar" })
+			.first();
+		await expect(
+			calendar.getByRole("button", { name: `${day} · Has events` }),
+		).toBeVisible();
+		await expect(
+			calendar.getByRole("link", { name: new RegExp(`Starts.*${title}`) }),
+		).toBeVisible();
+		await expect(
+			calendar.getByRole("link", { name: new RegExp(`Ends.*${title}`) }),
+		).toBeVisible();
+
+		await page.getByRole("link", { name: "Edit competition" }).click();
+		await page
+			.getByRole("textbox", { name: "Summary", exact: true })
+			.fill(summary + " Updated.");
+		await page.getByRole("button", { name: "Save changes" }).click();
+		await expect(
+			page.getByText(summary + " Updated.", { exact: true }),
+		).toBeVisible();
+		page.once("dialog", (dialog) => dialog.accept());
+		await page.getByRole("button", { name: "Withdraw competition" }).click();
+		await expect(page.getByRole("button", { name: "Republish" })).toBeVisible();
+		expect((await visitor.request.get(path)).status()).toBe(404);
+		await page.goto("/profile");
+		await page.getByRole("link", { name: new RegExp(title) }).click();
+		await page.getByRole("button", { name: "Republish" }).click();
+		await expect(
+			page.getByRole("button", { name: "Withdraw competition" }),
+		).toBeVisible();
+		expect((await visitor.request.get(path)).status()).toBe(200);
+		await guest.goto("/setting");
+		await expect(guest.getByText("Current device")).toBeVisible();
+		await guest.getByRole("button", { name: "Sign out" }).click();
+		await expect(guest.getByRole("heading", { level: 1 })).toContainText(
+			"Find your next",
+		);
+		expect(
+			(await (await visitor.request.get("/api/v1/me")).json()).user,
+		).toBeNull();
+	} finally {
+		await visitor.close();
+	}
+});

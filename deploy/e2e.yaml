@@ -1,0 +1,13 @@
+listen: ":8080"
+public_url: "http://app.test:8080"
+development: true
+database_url: postgres://matchwithus:test-password@db:5432/matchwithus?sslmode=disable
+redis_url: redis://kv:6379/0
+schools:
+  - key: campus
+    name_zh: 测试大学
+    name_en: Example University
+    issuer: "http://dex.test:5556/dex"
+    client_id: matchwithus-dev
+    client_secret: local-client-secret
+    name_claim: name

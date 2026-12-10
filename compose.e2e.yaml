@@ -1,0 +1,68 @@
+x-app: &app
+  build: .
+  image: "${COMPOSE_PROJECT_NAME}-app:local"
+  volumes:
+    - ./deploy/e2e.yaml:/etc/matchwithus/config.yaml:ro
+
+services:
+  db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: matchwithus
+      POSTGRES_PASSWORD: test-password
+      POSTGRES_DB: matchwithus
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U matchwithus"]
+      interval: 2s
+      timeout: 2s
+      retries: 45
+  kv:
+    image: valkey/valkey:9-alpine
+    healthcheck:
+      test: ["CMD", "valkey-cli", "ping"]
+      interval: 2s
+      timeout: 2s
+      retries: 45
+  dex:
+    networks:
+      default:
+        aliases: [dex.test]
+    image: ghcr.io/dexidp/dex:v2.46.1
+    command: ["dex", "serve", "/etc/dex/match.yaml"]
+    environment:
+      DEX_ISSUER: http://dex.test:5556/dex
+      DEX_CALLBACK: http://app.test:8080/api/v1/auth/callback/campus
+      DEX_BINARY_CALLBACK: ""
+    volumes:
+      - ./deploy/dex.yaml:/etc/dex/match.yaml:ro
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://localhost:5556/dex/.well-known/openid-configuration"]
+      interval: 2s
+      timeout: 2s
+      retries: 45
+  migrate:
+    <<: *app
+    command: ["--config", "/etc/matchwithus/config.yaml", "db", "migrate"]
+    depends_on:
+      db:
+        condition: service_healthy
+  app:
+    networks:
+      default:
+        aliases: [app.test]
+    <<: *app
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      kv:
+        condition: service_healthy
+      dex:
+        condition: service_healthy
+  browser:
+    build: tests/e2e
+    init: true
+    shm_size: 1gb
+    environment:
+      BASE_URL: http://app.test:8080
+    depends_on:
+      - app
