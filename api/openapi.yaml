@@ -1,0 +1,896 @@
+openapi: 3.1.0
+info:
+  title: Match with Us
+  version: 0.1.0
+servers:
+  - url: /api/v1
+paths:
+  /site:
+    get:
+      operationId: getSite
+      summary: Read public site links
+      security:
+        - {}
+        - session: []
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Site"
+        default:
+          description: Request failed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /auth/providers:
+    get:
+      operationId: listProviders
+      summary: List configured schools
+      security:
+        - {}
+        - session: []
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Provider"
+        default:
+          description: Request failed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  "/auth/login/{key}":
+    get:
+      operationId: startLogin
+      summary: Start a school login
+      security:
+        - {}
+        - session: []
+      responses:
+        "302":
+          description: Redirect to the next step
+        default:
+          description: Request failed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+      parameters:
+        - name: key
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: returnTo
+          in: query
+          required: false
+          schema:
+            type: string
+          description: returnTo
+  "/auth/callback/{key}":
+    get:
+      operationId: finishLogin
+      summary: Complete a school login
+      security:
+        - {}
+        - session: []
+      responses:
+        "302":
+          description: Redirect to the next step
+        default:
+          description: Request failed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+      parameters:
+        - name: key
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: code
+          in: query
+          required: false
+          schema:
+            type: string
+          description: code
+        - name: state
+          in: query
+          required: false
+          schema:
+            type: string
+          description: state
+        - name: error
+          in: query
+          required: false
+          schema:
+            type: string
+          description: error
+  /auth/logout:
+    post:
+      operationId: logout
+      summary: End the current session
+      security:
+        - session: []
+      responses:
+        "204":
+          description: Success
+        default:
+          description: Request failed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /me:
+    get:
+      operationId: getMe
+      summary: Read the current user or null
+      security:
+        - {}
+        - session: []
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Me"
+        default:
+          description: Request failed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    patch:
+      operationId: updateProfile
+      summary: "Save the current user's public profile"
+      security:
+        - session: []
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Me"
+        default:
+          description: Request failed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProfileInput"
+  /me/sessions:
+    get:
+      operationId: listSessions
+      summary: List active sessions
+      security:
+        - session: []
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Session"
+        default:
+          description: Request failed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  "/me/sessions/{id}":
+    delete:
+      operationId: revokeSession
+      summary: Revoke an owned session
+      security:
+        - session: []
+      responses:
+        "204":
+          description: Success
+        default:
+          description: Request failed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+  /tags:
+    get:
+      operationId: listTags
+      summary: Read the bilingual facet dictionary
+      security:
+        - {}
+        - session: []
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Dimension"
+        default:
+          description: Request failed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /competitions:
+    get:
+      operationId: listCompetitions
+      summary: Search and paginate competitions
+      security:
+        - {}
+        - session: []
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CompetitionPage"
+        default:
+          description: Request failed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+      parameters:
+        - name: q
+          in: query
+          required: false
+          schema:
+            type: string
+          description: q
+        - name: discipline
+          in: query
+          required: false
+          schema:
+            type: string
+          description: Comma-separated keys. An explicitly empty selection returns no items.
+        - name: type
+          in: query
+          required: false
+          schema:
+            type: string
+          description: Comma-separated keys. An explicitly empty selection returns no items.
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+          description: Comma-separated keys. An explicitly empty selection returns no items.
+        - name: scope
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - global
+              - personal
+              - authored
+          description: scope
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+          description: page
+    post:
+      operationId: createCompetition
+      summary: Publish a sourced competition
+      security:
+        - session: []
+      responses:
+        "201":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Competition"
+        default:
+          description: Request failed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CompetitionInput"
+  "/competitions/{id}":
+    get:
+      operationId: getCompetition
+      summary: "Read a public listing or the author's own listing"
+      security:
+        - {}
+        - session: []
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Competition"
+        default:
+          description: Request failed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+    put:
+      operationId: editCompetition
+      summary: "Replace the author's competition and its sources and tags"
+      security:
+        - session: []
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Competition"
+        default:
+          description: Request failed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CompetitionInput"
+  "/competitions/{id}/follow":
+    put:
+      operationId: followCompetition
+      summary: follow competition
+      security:
+        - session: []
+      responses:
+        "204":
+          description: Success
+        default:
+          description: Request failed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+    delete:
+      operationId: unfollowCompetition
+      summary: unfollow competition
+      security:
+        - session: []
+      responses:
+        "204":
+          description: Success
+        default:
+          description: Request failed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+  "/competitions/{id}/withdrawal":
+    put:
+      operationId: withdrawCompetition
+      summary: withdraw competition
+      security:
+        - session: []
+      responses:
+        "204":
+          description: Success
+        default:
+          description: Request failed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+    delete:
+      operationId: republishCompetition
+      summary: republish competition
+      security:
+        - session: []
+      responses:
+        "204":
+          description: Success
+        default:
+          description: Request failed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+  /calendar:
+    get:
+      operationId: getCalendar
+      summary: Read start and end markers in a Shanghai calendar month
+      security:
+        - {}
+        - session: []
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CalendarEvent"
+        default:
+          description: Request failed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+      parameters:
+        - name: month
+          in: query
+          required: true
+          schema:
+            type: string
+            pattern: "^[0-9]{4}-(0[1-9]|1[0-2])$"
+          description: month
+        - name: scope
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - global
+              - personal
+          description: scope
+components:
+  securitySchemes:
+    session:
+      type: apiKey
+      in: cookie
+      name: mwu_session
+  schemas:
+    Provider:
+      type: object
+      properties:
+        key:
+          type: string
+        nameZh:
+          type: string
+        nameEn:
+          type: string
+      required:
+        - key
+        - nameZh
+        - nameEn
+    Tag:
+      type: object
+      properties:
+        key:
+          type: string
+        nameZh:
+          type: string
+        nameEn:
+          type: string
+      required:
+        - key
+        - nameZh
+        - nameEn
+    Dimension:
+      type: object
+      properties:
+        key:
+          type: string
+        nameZh:
+          type: string
+        nameEn:
+          type: string
+        tags:
+          type: array
+          items:
+            $ref: "#/components/schemas/Tag"
+      required:
+        - key
+        - nameZh
+        - nameEn
+        - tags
+    User:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        username:
+          type: string
+        displayName:
+          type: string
+        showSchool:
+          type: boolean
+        schoolKey:
+          type: string
+        schoolNameZh:
+          type: string
+        schoolNameEn:
+          type: string
+        realName:
+          type: string
+        complete:
+          type: boolean
+      required:
+        - id
+        - username
+        - displayName
+        - showSchool
+        - schoolKey
+        - schoolNameZh
+        - schoolNameEn
+        - realName
+        - complete
+    ProfileInput:
+      type: object
+      properties:
+        username:
+          type: string
+          pattern: "^[a-z0-9_]{3,32}$"
+        displayName:
+          type: string
+          minLength: 1
+          maxLength: 80
+        showSchool:
+          type: boolean
+      required:
+        - username
+        - displayName
+        - showSchool
+    Me:
+      type: object
+      properties:
+        user:
+          oneOf:
+            - $ref: "#/components/schemas/User"
+            - type: "null"
+      required:
+        - user
+    Author:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        username:
+          type: string
+        displayName:
+          type: string
+        schoolNameZh:
+          type: string
+        schoolNameEn:
+          type: string
+      required:
+        - id
+        - username
+        - displayName
+    Session:
+      type: object
+      properties:
+        id:
+          type: string
+        userAgent:
+          type: string
+        current:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - userAgent
+        - current
+        - createdAt
+    Endpoint:
+      oneOf:
+        - type: object
+          properties:
+            date:
+              type: string
+              format: date
+          required:
+            - date
+          additionalProperties: false
+        - type: object
+          properties:
+            at:
+              type: string
+              format: date-time
+          required:
+            - at
+          additionalProperties: false
+    Source:
+      type: object
+      properties:
+        url:
+          type: string
+          format: uri
+        label:
+          type: string
+      required:
+        - url
+    Status:
+      type: string
+      enum:
+        - upcoming
+        - ongoing
+        - ended
+    CompetitionInput:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+        summary:
+          type: string
+          minLength: 1
+          maxLength: 2000
+        organizer:
+          type: string
+          minLength: 1
+          maxLength: 200
+        registrationUrl:
+          type: string
+        notes:
+          type: string
+        timezone:
+          type: string
+        start:
+          $ref: "#/components/schemas/Endpoint"
+        end:
+          $ref: "#/components/schemas/Endpoint"
+        sources:
+          type: array
+          items:
+            $ref: "#/components/schemas/Source"
+          minItems: 1
+        tags:
+          type: object
+          properties:
+            discipline:
+              type: array
+              items:
+                type: string
+              minItems: 1
+            type:
+              type: array
+              items:
+                type: string
+              minItems: 1
+          required:
+            - discipline
+            - type
+          additionalProperties:
+            type: array
+            items:
+              type: string
+      required:
+        - title
+        - summary
+        - organizer
+        - timezone
+        - start
+        - end
+        - sources
+        - tags
+    Competition:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+        summary:
+          type: string
+          minLength: 1
+          maxLength: 2000
+        organizer:
+          type: string
+          minLength: 1
+          maxLength: 200
+        registrationUrl:
+          type: string
+        notes:
+          type: string
+        timezone:
+          type: string
+        start:
+          $ref: "#/components/schemas/Endpoint"
+        end:
+          $ref: "#/components/schemas/Endpoint"
+        sources:
+          type: array
+          items:
+            $ref: "#/components/schemas/Source"
+          minItems: 1
+        tags:
+          type: object
+          properties:
+            discipline:
+              type: array
+              items:
+                type: string
+              minItems: 1
+            type:
+              type: array
+              items:
+                type: string
+              minItems: 1
+          required:
+            - discipline
+            - type
+          additionalProperties:
+            type: array
+            items:
+              type: string
+        id:
+          type: string
+          format: uuid
+        author:
+          $ref: "#/components/schemas/Author"
+        status:
+          $ref: "#/components/schemas/Status"
+        followed:
+          type: boolean
+        withdrawn:
+          type: boolean
+        moderated:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - title
+        - summary
+        - organizer
+        - registrationUrl
+        - notes
+        - timezone
+        - start
+        - end
+        - sources
+        - tags
+        - id
+        - author
+        - status
+        - followed
+        - withdrawn
+        - moderated
+        - createdAt
+    CompetitionPage:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Competition"
+        total:
+          type: integer
+        page:
+          type: integer
+        pageSize:
+          type: integer
+      required:
+        - items
+        - total
+        - page
+        - pageSize
+    CalendarEvent:
+      type: object
+      properties:
+        competitionId:
+          type: string
+          format: uuid
+        title:
+          type: string
+        kind:
+          type: string
+          enum:
+            - start
+            - end
+        day:
+          type: string
+          format: date
+        time:
+          type: string
+          format: date-time
+      required:
+        - competitionId
+        - title
+        - kind
+        - day
+    Site:
+      type: object
+      properties:
+        socialLinks:
+          type: array
+          items:
+            type: object
+            properties:
+              url:
+                type: string
+                format: uri
+              label:
+                type: string
+            required:
+              - url
+              - label
+      required:
+        - socialLinks
+    Error:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+        - error
