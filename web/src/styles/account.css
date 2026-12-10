@@ -1,0 +1,75 @@
+.login {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  min-height: 92svh;
+}
+.login-main {
+  display: flex;
+  flex-direction: column;
+  padding: 30px;
+  min-width: 0;
+}
+.login-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.login-box {
+  margin: auto;
+  max-width: 345px;
+  width: 100%;
+  padding-block: 45px;
+}
+.login-box h1 {
+  font-size: 2.35rem;
+  margin-top: 16px;
+}
+.login-box p {
+  margin: 14px 0 26px;
+  color: var(--ink-soft);
+}
+.login-box .back {
+  margin: 20px auto 0;
+}
+.login-icon {
+  color: var(--primary);
+}
+.login-cover {
+  background: #30332a;
+  position: relative;
+  overflow: hidden;
+  display: grid;
+  align-items: end;
+  padding: 7%;
+}
+.poster-grid {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(90deg, #ffffff1c 1px, transparent 1px),
+    linear-gradient(#ffffff1c 1px, transparent 1px);
+  background-size: 52px 52px;
+}
+.poster-orbit {
+  position: absolute;
+  width: 85%;
+  aspect-ratio: 1;
+  top: 6%;
+  right: -15%;
+  border: clamp(20px, 4vw, 100px) solid #de9756;
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 16px #30332a,
+    0 0 0 17px #de9756;
+}
+.poster-type {
+  position: relative;
+  color: #fff5df;
+  font:
+    600 clamp(3rem, 7vw, 7.8rem) / 0.94 var(--font-heading),
+    serif;
+  letter-spacing: -0.07em;
+}
+.poster-type span {
+  color: #de9756;
+}

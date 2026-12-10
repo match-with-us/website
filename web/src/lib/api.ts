@@ -1,0 +1,66 @@
+import { useQuery } from "@tanstack/react-query";
+import type { components } from "@/api-schema";
+import { nextStatusRefresh } from "./time";
+
+type Data = components["schemas"];
+export type User = Data["User"];
+export type Competition = Data["Competition"];
+export type CompetitionInput = Data["CompetitionInput"];
+export type Endpoint = CompetitionInput["start"];
+export type Dimension = Data["Dimension"];
+export type Session = Data["Session"];
+export type Provider = Data["Provider"];
+export type CalendarEvent = Data["CalendarEvent"];
+export type CompetitionPage = Data["CompetitionPage"];
+export type Site = Data["Site"];
+export class ApiError extends Error {
+  constructor(
+    readonly status: number,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+export async function api<T>(path: string, method = "GET", body?: unknown): Promise<T> {
+  const response = await fetch(`/api/v1${path}`, {
+    method,
+    credentials: "same-origin",
+    headers: body ? { "Content-Type": "application/json" } : undefined,
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  if (!response.ok) {
+    const error = await response.json().catch(() => null);
+    throw new ApiError(
+      response.status,
+      typeof error?.error === "string" ? error.error : error?.message || response.statusText,
+    );
+  }
+  if (response.status === 204) return undefined as T;
+  return response.json();
+}
+export function useResource<T>(path: string, refresh: boolean | ((data: T) => number) = false) {
+  return useQuery({
+    queryKey: [path],
+    queryFn: () => api<T>(path),
+    refetchInterval:
+      typeof refresh === "function"
+        ? (q) => (q.state.data ? refresh(q.state.data) : false)
+        : refresh
+          ? 30000
+          : false,
+  });
+}
+export function useCompetitionPage(path: string) {
+  return useResource<CompetitionPage>(path, (page) => nextStatusRefresh(page.items));
+}
+export function useMe() {
+  return useResource<{ user: User | null }>("/me");
+}
+export function safeReturnTo(input: string | null) {
+  if (!input?.startsWith("/") || input.startsWith("//") || input.includes(String.fromCharCode(92)))
+    return "/";
+  return Array.from(input).some((char) => char.charCodeAt(0) < 32) ? "/" : input;
+}
+export function loginHref(destination: string) {
+  return `/login?returnTo=${encodeURIComponent(destination)}`;
+}

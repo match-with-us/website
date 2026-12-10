@@ -1,0 +1,19 @@
+{
+  "files": {
+    "includes": [
+      "**",
+      "!!**/node_modules",
+      "!!**/dist",
+      "!!**/.tanstack",
+      "!!**/routeTree.gen.ts",
+      "!!**/api-schema.d.ts",
+      "!!**/assets/fonts",
+      "!!**/styles/fonts.css",
+      "!!**/styles/typeset.css"
+    ]
+  },
+  "formatter": { "enabled": true, "indentStyle": "space", "indentWidth": 2, "lineWidth": 100 },
+  "linter": { "enabled": true, "rules": {} },
+  "javascript": { "formatter": { "quoteStyle": "double" } },
+  "css": { "parser": { "tailwindDirectives": true } }
+}

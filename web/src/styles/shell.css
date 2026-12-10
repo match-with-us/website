@@ -1,0 +1,287 @@
+/* The public pages share a paper-toned canvas and a narrow editorial measure. */
+:root {
+  --paper: color-mix(in oklab, var(--background), #c7b683 8%);
+  --ink-soft: color-mix(in oklab, var(--foreground), var(--background) 32%);
+  --rule: color-mix(in oklab, var(--foreground), var(--background) 82%);
+  --wash: color-mix(in oklab, var(--primary) 9%, var(--paper));
+  --width: 1180px;
+}
+.dark {
+  --paper: color-mix(in oklab, var(--background), #888330 4%);
+  --ink-soft: color-mix(in oklab, var(--foreground), var(--background) 25%);
+  --rule: color-mix(in oklab, var(--foreground), var(--background) 75%);
+  --wash: color-mix(in oklab, var(--primary) 15%, var(--paper));
+}
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 90px;
+}
+body {
+  font-family: var(--font-body), sans-serif;
+  background: var(--paper);
+  color: var(--foreground);
+  margin: 0;
+  min-width: 320px;
+}
+h1,
+h2,
+h3,
+.brand,
+.rdp-caption_label {
+  font-family: var(--font-heading), serif;
+}
+h1,
+h2,
+h3 {
+  font-weight: 600;
+  line-height: 1.13;
+  letter-spacing: -0.035em;
+  overflow-wrap: break-word;
+}
+p {
+  line-height: 1.65;
+}
+button,
+a,
+input,
+select,
+textarea {
+  touch-action: manipulation;
+}
+button:not(:disabled),
+select,
+summary {
+  cursor: pointer;
+}
+a:hover {
+  color: var(--primary);
+}
+a[class*="bg-primary"]:hover {
+  color: var(--primary-foreground);
+}
+:is(a, button, input, textarea, select, summary):focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 3px;
+}
+select {
+  border: 1px solid var(--rule);
+  padding: 0.65rem;
+  background: var(--background);
+  color: inherit;
+}
+.dark select {
+  color-scheme: dark;
+}
+.dark input {
+  color-scheme: dark;
+}
+input[type="checkbox"] {
+  accent-color: var(--primary);
+  inline-size: 16px;
+  block-size: 16px;
+  flex: none;
+}
+.skip {
+  position: fixed;
+  inset: 8px auto auto 8px;
+  z-index: 100;
+  background: var(--foreground);
+  color: var(--background);
+  padding: 0.7rem;
+  transform: translateY(-180%);
+}
+.skip:focus {
+  transform: none;
+}
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  border-bottom: 1px solid var(--rule);
+  background: var(--paper);
+}
+.topbar-inner,
+.footer,
+.hero-in,
+.editorial,
+.page {
+  max-width: var(--width);
+  margin-inline: auto;
+  padding-inline: 32px;
+}
+.topbar-inner,
+.tools,
+.brand,
+.anchor-nav,
+.footer,
+.footer-links,
+.hero-actions,
+.calendar-cap,
+.calendar-cap > span,
+.text-action,
+.inline-link,
+.back,
+.event-kind,
+.select-icon,
+.theme-select,
+.icon-link,
+.notice,
+.page-title,
+.pagination,
+.status,
+.byline,
+.tag-group,
+.date-range,
+.dash-tabs,
+.checkline,
+.session {
+  display: flex;
+  align-items: center;
+}
+.topbar-inner {
+  height: 74px;
+  gap: clamp(18px, 4vw, 65px);
+}
+.brand {
+  gap: 10px;
+  color: var(--foreground);
+  font-size: 1.38rem;
+  line-height: 1.1;
+  font-weight: 650;
+  letter-spacing: -0.055em;
+  white-space: nowrap;
+}
+.brand-mark {
+  background: var(--primary);
+  color: var(--primary-foreground);
+  height: 31px;
+  width: 31px;
+  display: grid;
+  place-items: center;
+  border-radius: 3px;
+  transform: rotate(-4deg);
+}
+.brand-mark svg {
+  width: 24px;
+  height: 24px;
+  stroke-width: 1.5;
+}
+.anchor-nav,
+.tools,
+.footer-links {
+  gap: 20px;
+  font-size: 0.85rem;
+}
+.anchor-nav {
+  gap: 24px;
+  color: var(--ink-soft);
+}
+.tools {
+  margin-left: auto;
+  gap: 12px;
+}
+.theme-select,
+.icon-link {
+  position: relative;
+  width: 32px;
+  height: 32px;
+  justify-content: center;
+}
+.theme-select select {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  width: 100%;
+}
+.theme-select:focus-within {
+  outline: 2px solid var(--primary);
+}
+.select-icon {
+  gap: 5px;
+}
+.select-icon select {
+  border: 0;
+  background: transparent;
+}
+.hero {
+  position: relative;
+  border-bottom: 1px solid var(--rule);
+  overflow: hidden;
+}
+.hero:before {
+  content: "";
+  position: absolute;
+  inset: 0 0 0 51%;
+  background-image:
+    linear-gradient(90deg, var(--rule) 1px, transparent 1px),
+    linear-gradient(var(--rule) 1px, transparent 1px);
+  background-size: 36px 36px;
+  opacity: 0.34;
+  mask-image: linear-gradient(100deg, transparent, #000 65%);
+  pointer-events: none;
+}
+.hero-in {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr minmax(320px, 425px);
+  gap: clamp(32px, 6vw, 92px);
+  align-items: center;
+  padding-block: clamp(48px, 6.8vw, 104px);
+}
+.hero-copy {
+  padding-bottom: 12px;
+}
+.rule-mark {
+  height: 5px;
+  width: 55px;
+  background: var(--primary);
+  margin-bottom: 28px;
+}
+.hero h1 {
+  font-size: clamp(3.2rem, 5.7vw, 6.05rem);
+  line-height: 1.05;
+  letter-spacing: -0.065em;
+  margin: 0;
+  color: var(--foreground);
+}
+.hero h1 em {
+  font-style: normal;
+  color: var(--primary);
+}
+.dark .hero h1 em {
+  color: #eca665;
+}
+.hero-copy > p {
+  font-size: 1.08rem;
+  max-width: 465px;
+  color: var(--ink-soft);
+  margin-block: 24px 30px;
+}
+.hero-actions {
+  gap: 22px;
+  flex-wrap: wrap;
+}
+.text-action,
+.inline-link,
+.back {
+  gap: 6px;
+  width: fit-content;
+  font-weight: 550;
+  font-size: 0.9rem;
+}
+.text-action {
+  border-bottom: 1px solid var(--rule);
+  padding-block: 7px;
+}
+.hero-calendar {
+  position: relative;
+  padding: 0 9px 10px 0;
+}
+.hero-calendar:before {
+  content: "";
+  position: absolute;
+  inset: 11px 0 0 10px;
+  border: 1px solid var(--rule);
+  background: var(--wash);
+  transform: rotate(1.3deg);
+}
