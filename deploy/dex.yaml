@@ -1,0 +1,27 @@
+# Local integration identities only. Both accounts use the password "password".
+issuer: "{{ .Env.DEX_ISSUER }}"
+storage:
+  type: memory
+web:
+  http: 0.0.0.0:5556
+oauth2:
+  skipApprovalScreen: true
+enablePasswordDB: true
+staticClients:
+  - id: matchwithus-dev
+    name: Match with Us (development)
+    secret: local-client-secret
+    redirectURIs:
+      - "{{ .Env.DEX_CALLBACK }}"
+      {{ if .Env.DEX_BINARY_CALLBACK }}
+      - "{{ .Env.DEX_BINARY_CALLBACK }}"
+      {{ end }}
+staticPasswords:
+  - email: learner@example.test
+    username: Campus Learner
+    userID: 6cee8172-505b-47a7-b625-1a7163bf44ee
+    hash: "$2a$10$2b2cU8CPhOTaGrs1HRQuAueS7JTT5ZHsHSzYiFPm1leZck7Mc8T4W"
+  - email: editor@example.test
+    username: Campus Editor
+    userID: 152ebacb-bdd5-40af-83d9-817429901bc0
+    hash: "$2a$10$2b2cU8CPhOTaGrs1HRQuAueS7JTT5ZHsHSzYiFPm1leZck7Mc8T4W"
