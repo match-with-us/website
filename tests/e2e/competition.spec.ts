@@ -48,6 +48,45 @@ test("publish, discover, sign in, follow, edit and withdraw", async ({
 	await page.goto("/competition/new");
 	await campusLogin(page, "editor");
 	await expect(page).toHaveURL(/\/competition\/new$/);
+	const sidebar = page.locator("#workspace-sidebar");
+	const toggle = page.getByRole("button", { name: "Toggle sidebar" });
+	if (info.project.name === "desktop") {
+		await expect(
+			sidebar.getByRole("button", { name: "Toggle sidebar" }),
+		).toHaveCount(0);
+		await expect(toggle).toHaveAttribute("aria-expanded", "true");
+		for (const expanded of [true, false]) {
+			await expect
+				.poll(async () => {
+					const [rail, button, main] = await Promise.all([
+						sidebar.boundingBox(),
+						toggle.boundingBox(),
+						page.locator("main").boundingBox(),
+					]);
+					return (
+						!!rail &&
+						!!button &&
+						!!main &&
+						button.x >= rail.x + rail.width - 1 &&
+						button.y + button.height <= main.y + 1
+					);
+				})
+				.toBe(true);
+			await toggle.click();
+			await expect(toggle).toHaveAttribute("aria-expanded", String(!expanded));
+		}
+		await page.evaluate(() => window.scrollBy(0, window.innerHeight));
+		await expect
+			.poll(async () => (await toggle.boundingBox())?.y ?? 0)
+			.toBeLessThan(0);
+		await page.evaluate(() => window.scrollTo(0, 0));
+	} else {
+		await expect(sidebar).toBeHidden();
+		await expect(toggle).toBeHidden();
+		await expect(
+			page.getByRole("navigation", { name: "Navigation" }).getByRole("link"),
+		).toHaveCount(4);
+	}
 	await page.getByRole("textbox", { name: "Title", exact: true }).fill(title);
 	await page
 		.getByRole("textbox", { name: "Summary", exact: true })

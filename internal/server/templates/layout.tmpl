@@ -39,9 +39,9 @@
   [[if eq .Path "/login"]]
     <main id="main">[[.Content]]</main>
   [[else if .User]]
-    <div class="flex min-h-dvh flex-col md:flex-row">
+    <div class="flex min-h-dvh flex-col md:grid md:grid-cols-[auto_minmax(0,1fr)] md:grid-rows-[auto_1fr]">
       <div data-island="workspace" class="contents">[[.Navigation]]</div>
-      <main id="main" class="min-w-0 flex-1">[[.Content]]</main>
+      <main id="main" class="min-w-0 flex-1 md:col-start-2 md:row-start-2">[[.Content]]</main>
     </div>
   [[else]]
     <div class="flex min-h-dvh flex-col">

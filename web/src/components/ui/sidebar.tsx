@@ -54,7 +54,7 @@ function Sidebar({ children, label }: { children: React.ReactNode; label: string
       data-slot="sidebar"
       data-state={open ? "expanded" : "collapsed"}
       data-collapsible={open ? undefined : "icon"}
-      className="group/sidebar sticky top-0 hidden h-dvh w-(--sidebar-width) shrink-0 flex-col border-r bg-sidebar text-sidebar-foreground transition-[width] motion-reduce:transition-none data-[collapsible=icon]:w-14 md:flex"
+      className="group/sidebar sticky top-0 hidden h-dvh w-(--sidebar-width) flex-col self-start border-r bg-sidebar text-sidebar-foreground transition-[width] motion-reduce:transition-none data-[collapsible=icon]:w-14 md:col-start-1 md:row-span-2 md:row-start-1 md:flex"
     >
       {children}
     </aside>

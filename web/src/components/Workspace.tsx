@@ -77,10 +77,11 @@ function MemberSidebar({ user, path }: { user: User; path: string }) {
   const name = user.displayName || t("navigation.setupProfile");
   return (
     <Sidebar label={t("navigation.navigation")}>
-      <SidebarHeader className="items-start">
-        {open && <Brand />}
-        <SidebarTrigger label={t("navigation.sidebar")} />
-      </SidebarHeader>
+      {open && (
+        <SidebarHeader className="items-start">
+          <Brand />
+        </SidebarHeader>
+      )}
       <SidebarContent>
         <WorkspaceLinks path={path} />
       </SidebarContent>
@@ -104,9 +105,13 @@ function MemberSidebar({ user, path }: { user: User; path: string }) {
   );
 }
 export function MemberNavigation({ user, pathname }: { user: User; pathname: string }) {
+  const { t } = useLocale();
   return (
     <SidebarProvider className="contents md:contents">
       <MemberSidebar user={user} path={pathname} />
+      <div className="hidden px-5 pt-4 md:col-start-2 md:row-start-1 md:block lg:px-10">
+        <SidebarTrigger label={t("navigation.sidebar")} />
+      </div>
       <WorkspaceLinks bottom path={pathname} />
     </SidebarProvider>
   );
