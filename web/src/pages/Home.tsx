@@ -2,35 +2,71 @@ import IconArrowRight from "@tabler/icons-react/icons/IconArrowRight";
 import IconBookmark from "@tabler/icons-react/icons/IconBookmark";
 import IconCalendarEvent from "@tabler/icons-react/icons/IconCalendarEvent";
 import IconFilter from "@tabler/icons-react/icons/IconFilter";
-import { lazy, Suspense } from "react";
-import { ActionLink, ErrorNotice, Loading } from "@/components/common";
+import type { ReactNode } from "react";
+import { ActionLink } from "@/components/common";
 import {
   Accordion,
   AccordionContent,
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
-import { useMe } from "@/lib/api";
 import { useLocale } from "@/lib/locale";
 
-const Dashboard = lazy(() => import("./Dashboard"));
-const Calendar = lazy(() =>
-  import("@/components/Calendar").then((module) => ({ default: module.Calendar })),
-);
+const section = "mx-auto max-w-7xl px-5 py-10 md:py-20 lg:px-10";
+const heading = "max-w-prose text-4xl leading-tight lg:text-5xl";
+const questions = ["browse", "publish", "register"] as const;
 
-function Landing() {
+export function FAQ() {
+  const { t } = useLocale();
+  if (typeof window === "undefined")
+    return (
+      <div className="divide-y border-y">
+        {questions.map((key) => (
+          <details key={key} className="group py-4">
+            <summary className="flex cursor-pointer list-none items-center justify-between font-serif text-base font-semibold">
+              {t(`home.${key}Question`)}
+              <span
+                aria-hidden="true"
+                className="after:content-['+'] group-open:after:content-['−']"
+              />
+            </summary>
+            <p className="pt-3 text-sm">{t(`home.${key}Answer`)}</p>
+          </details>
+        ))}
+      </div>
+    );
+  return (
+    <Accordion multiple>
+      {questions.map((key) => (
+        <AccordionItem key={key} value={key}>
+          <AccordionTrigger className="font-serif text-base">
+            {t(`home.${key}Question`)}
+          </AccordionTrigger>
+          <AccordionContent>{t(`home.${key}Answer`)}</AccordionContent>
+        </AccordionItem>
+      ))}
+    </Accordion>
+  );
+}
+
+export function Landing({ calendar }: { calendar: ReactNode }) {
   const { t } = useLocale();
   return (
     <>
-      <section className="border-b bg-muted/25">
-        <div className="mx-auto max-w-7xl px-5 lg:px-10 grid items-center gap-10 py-12 md:grid-cols-[minmax(0,1.3fr)_minmax(18rem,0.8fr)] md:py-20">
+      <section className="grid-paper border-b">
+        <div className="mx-auto grid max-w-7xl items-center gap-10 px-5 py-10 md:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] md:py-20 lg:px-10">
           <div className="space-y-6">
-            <h1 className="font-serif text-5xl leading-none tracking-tight sm:text-6xl xl:text-7xl">
+            <div aria-hidden="true" className="h-1 w-14 bg-primary" />
+            <h1 className="font-serif text-5xl leading-none sm:text-6xl xl:text-7xl">
               {t("home.titleFirst")}
               <br />
-              <em className="text-primary not-italic">{t("home.titleLast")}</em>
+              <em className="text-primary not-italic dark:text-sidebar-primary">
+                {t("home.titleLast")}
+              </em>
             </h1>
-            <p className="max-w-prose text-lg text-muted-foreground">{t("home.introduction")}</p>
+            <p className="max-w-md text-lg leading-relaxed text-muted-foreground">
+              {t("home.introduction")}
+            </p>
             <div className="flex flex-wrap gap-3">
               <ActionLink href="/login" primary>
                 {t("account.signIn")}
@@ -38,84 +74,50 @@ function Landing() {
               </ActionLink>
               <ActionLink href="/competition">
                 {t("account.browseCompetitions")}
-                <IconArrowRight size={16} />
+                <IconArrowRight />
               </ActionLink>
             </div>
           </div>
-          <div className="mx-auto w-full max-w-sm">
-            <Suspense
-              fallback={
-                <div className="min-h-96" aria-busy="true">
-                  <Loading />
-                </div>
-              }
-            >
-              <Calendar />
-            </Suspense>
+          <div className="relative isolate mx-auto w-full max-w-md before:absolute before:inset-0 before:-z-10 before:translate-x-1 before:translate-y-1 before:rotate-1 before:border before:bg-muted">
+            <div data-island="calendar">{calendar}</div>
           </div>
         </div>
       </section>
-      <section
-        id="problem"
-        className="mx-auto max-w-7xl px-5 lg:px-10 grid gap-6 py-14 md:grid-cols-2 md:py-20"
-      >
-        <header>
-          <h2>{t("home.problemTitle")}</h2>
-        </header>
-        <p>{t("home.problemBody")}</p>
+      <section id="problem" className={`${section} grid items-start gap-6 md:grid-cols-2`}>
+        <h2 className={heading}>{t("home.problemTitle")}</h2>
+        <p className="max-w-lg leading-relaxed">{t("home.problemBody")}</p>
       </section>
-      <section id="solution" className="border-y bg-muted/35">
-        <div className="mx-auto max-w-7xl px-5 lg:px-10 py-14 md:py-20">
-          <h2>{t("home.solutionTitle")}</h2>
+      <section id="solution" className="border-y bg-muted">
+        <div className={section}>
+          <h2 className={heading}>{t("home.solutionTitle")}</h2>
           <div className="mt-8 grid gap-6 md:grid-cols-3">
             {(
               [
-                [IconFilter, t("home.exploreTitle"), t("home.exploreBody")],
-                [IconCalendarEvent, t("home.compareTitle"), t("home.compareBody")],
-                [IconBookmark, t("home.followTitle"), t("home.followBody")],
+                [IconFilter, "explore"],
+                [IconCalendarEvent, "compare"],
+                [IconBookmark, "follow"],
               ] as const
-            ).map(([Icon, title, body]) => (
-              <article className="space-y-3 border-t pt-5 [&>p]:text-muted-foreground" key={title}>
-                <Icon className="text-primary" size={24} stroke={1.5} />
-                <h3>{title}</h3>
-                <p>{body}</p>
+            ).map(([Icon, key]) => (
+              <article className="space-y-3 border-t pt-5" key={key}>
+                <Icon
+                  aria-hidden="true"
+                  className="text-primary dark:text-sidebar-primary"
+                  size={24}
+                  stroke={1.5}
+                />
+                <h3>{t(`home.${key}Title`)}</h3>
+                <p className="text-muted-foreground">{t(`home.${key}Body`)}</p>
               </article>
             ))}
           </div>
         </div>
       </section>
-      <section
-        className="mx-auto max-w-7xl px-5 lg:px-10 grid gap-6 py-14 md:grid-cols-[1fr_2fr] md:py-20"
-        id="faq"
-      >
-        <h2>{t("home.faqTitle")}</h2>
-        <Accordion>
-          {[
-            [t("home.browseQuestion"), t("home.browseAnswer")],
-            [t("home.publishQuestion"), t("home.publishAnswer")],
-            [t("home.registerQuestion"), t("home.registerAnswer")],
-          ].map(([q, a]) => (
-            <AccordionItem key={q}>
-              <AccordionTrigger>{q}</AccordionTrigger>
-              <AccordionContent>{a}</AccordionContent>
-            </AccordionItem>
-          ))}
-        </Accordion>
+      <section id="faq" className={`${section} grid gap-6 md:grid-cols-[1fr_2fr]`}>
+        <h2 className={heading}>{t("home.faqTitle")}</h2>
+        <div data-island="faq">
+          <FAQ />
+        </div>
       </section>
     </>
-  );
-}
-export function Home() {
-  const me = useMe();
-  return me.isPending ? (
-    <Loading />
-  ) : me.error ? (
-    <ErrorNotice error={me.error} />
-  ) : me.data?.user ? (
-    <Suspense fallback={<Loading />}>
-      <Dashboard />
-    </Suspense>
-  ) : (
-    <Landing />
   );
 }

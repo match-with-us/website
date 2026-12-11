@@ -1,39 +1,59 @@
 import IconBrandGithub from "@tabler/icons-react/icons/IconBrandGithub";
-import { Link, useRouterState } from "@tanstack/react-router";
-import { lazy, type ReactNode, Suspense, useEffect } from "react";
-import { loginHref, type Site, useMe, useResource } from "@/lib/api";
+import type { ReactNode } from "react";
+import { loginHref } from "@/lib/api";
 import { useLocale } from "@/lib/locale";
-import { ActionLink, Brand, ErrorNotice, Loading } from "./common";
-import { PreferencesControls } from "./PreferencesControls";
+import { ActionLink, Brand } from "./common";
+import { PreferenceControls } from "./PreferencesControls";
 import { buttonVariants } from "./ui/button";
 
-const Workspace = lazy(() => import("./Workspace"));
 const github = "https://github.com/match-with-us/website";
-function Footer() {
-  const { t } = useLocale();
-  const site = useResource<Site>("/site");
+
+function FooterGroup({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <footer className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-5 border-t px-5 py-6 lg:px-10">
-      <Brand />
-      <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-muted-foreground">
-        <Link to="/privacy">{t("navigation.privacy")}</Link>
-        <Link to="/terms">{t("navigation.terms")}</Link>
-        <a href={github}>GitHub</a>
-        {site.data?.socialLinks.map((link) => (
-          <a key={link.url} href={link.url} target="_blank" rel="noreferrer">
-            {link.label}
-          </a>
-        ))}
-        <PreferencesControls language />
+    <div className="min-w-0">
+      <h2 className="mb-2 font-sans text-sm font-semibold">{title}</h2>
+      <div className="flex flex-col items-start gap-1 text-sm text-muted-foreground [&_a]:break-words [&_a]:py-1 [&_a:hover]:text-foreground [&_a:hover]:underline">
+        {children}
+      </div>
+    </div>
+  );
+}
+
+export function Footer({ socialLinks }: { socialLinks?: ReactNode }) {
+  const { t } = useLocale();
+  return (
+    <footer className="border-t bg-muted/30">
+      <div className="mx-auto max-w-7xl space-y-6 px-5 py-8 lg:px-10">
+        <div className="grid grid-cols-2 gap-6 sm:grid-cols-3">
+          <FooterGroup title={t("navigation.exploreLinks")}>
+            <a href="/competition">{t("navigation.competitions")}</a>
+            <a href="/#faq">{t("navigation.faq")}</a>
+          </FooterGroup>
+          <FooterGroup title={t("navigation.communityLinks")}>
+            <a href={github}>GitHub</a>
+            {socialLinks}
+          </FooterGroup>
+          <FooterGroup title={t("navigation.legalLinks")}>
+            <a href="/privacy">{t("navigation.privacy")}</a>
+            <a href="/terms">{t("navigation.terms")}</a>
+          </FooterGroup>
+        </div>
+        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-t pt-5">
+          <Brand />
+          <PreferenceControls />
+        </div>
       </div>
     </footer>
   );
 }
-function Header() {
+
+export function Header({ destination }: { destination?: string }) {
   const { t } = useLocale();
+  const here =
+    destination ?? (typeof window === "undefined" ? "/" : location.pathname + location.search);
   return (
     <header className="sticky top-0 z-20 border-b bg-background">
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 px-3 sm:px-5 lg:px-10">
+      <div className="mx-auto flex min-h-16 max-w-7xl items-center justify-between gap-2 px-5 lg:px-10">
         <Brand />
         <nav
           className="hidden items-center gap-6 text-sm text-muted-foreground lg:flex"
@@ -46,89 +66,21 @@ function Header() {
         <div className="flex items-center gap-2 md:gap-3">
           <span className="hidden sm:inline-flex">
             <a
-              className={buttonVariants({
-                variant: "ghost",
-                size: "icon-sm",
-              })}
+              className={buttonVariants({ variant: "ghost", size: "icon-sm" })}
               href={github}
               aria-label="GitHub"
             >
-              <IconBrandGithub size={20} />
+              <IconBrandGithub />
             </a>
           </span>
-          <PreferencesControls />
           <span className="hidden sm:inline-flex">
             <ActionLink href="/competition">{t("navigation.browse")}</ActionLink>
           </span>
-          <ActionLink
-            size="sm"
-            href={loginHref(
-              typeof window === "undefined" ? "/" : location.pathname + location.search,
-            )}
-            primary
-          >
+          <ActionLink href={loginHref(here)} primary>
             {t("navigation.signIn")}
           </ActionLink>
         </div>
       </div>
     </header>
-  );
-}
-export function Layout({ children }: { children: ReactNode }) {
-  const { t } = useLocale();
-  const me = useMe();
-  const path = useRouterState({ select: (s) => s.location.pathname });
-  const user = me.data?.user;
-  const protectedPage =
-    ["/forum", "/profile", "/setting", "/competition/new"].includes(path) || path.endsWith("/edit");
-  const needsProfile = user && !user.complete && protectedPage && path !== "/profile";
-  useEffect(() => {
-    if (!me.isSuccess) return;
-    if (protectedPage && !user) location.replace(loginHref(location.pathname + location.search));
-    else if (needsProfile)
-      location.replace(
-        `/profile?returnTo=${encodeURIComponent(location.pathname + location.search)}`,
-      );
-  }, [protectedPage, user, needsProfile, me.isSuccess]);
-  let view = children;
-  if (protectedPage && (me.isPending || !user || needsProfile))
-    view = me.error ? <ErrorNotice error={me.error} /> : <Loading />;
-  const skip = (
-    <a
-      className="sr-only z-50 bg-background p-3 focus:not-sr-only focus:fixed focus:top-2 focus:left-2"
-      href="#main"
-    >
-      {t("navigation.skip")}
-    </a>
-  );
-  if (path === "/login" || path === "/login/")
-    return (
-      <>
-        {skip}
-        <main id="main">{view}</main>
-      </>
-    );
-  const content = (
-    <>
-      <main id="main" className="min-h-[65svh]">
-        {view}
-      </main>
-      <Footer />
-    </>
-  );
-  return (
-    <>
-      {skip}
-      {user ? (
-        <Suspense fallback={<Loading />}>
-          <Workspace user={user}>{content}</Workspace>
-        </Suspense>
-      ) : (
-        <>
-          <Header />
-          {content}
-        </>
-      )}
-    </>
   );
 }

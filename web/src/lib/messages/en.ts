@@ -11,6 +11,12 @@ export default {
     ends: "Ends",
   },
   navigation: {
+    settings: "Settings",
+    preferences: "Preferences",
+    sidebar: "Toggle sidebar",
+    exploreLinks: "Explore",
+    communityLinks: "Community",
+    legalLinks: "Legal",
     language: "Language",
     theme: "Theme",
     system: "System",
@@ -43,6 +49,9 @@ export default {
     placeholder: "Your notes preview appears here.",
   },
   common: {
+    accessDenied: "Access denied",
+    serviceError: "Service unavailable",
+    retryAction: "Try again",
     loading: "Loading…",
     signIn: "Sign in to continue.",
     forbidden: "You do not have permission to do that.",
@@ -92,6 +101,10 @@ export default {
     identity_verification_failed: "Your university identity could not be verified. Start again.",
   },
   editor: {
+    time: "Time",
+    year: "Year",
+    month: "Month",
+    day: "Day",
     start: "Start date",
     end: "End date",
     includeTime: "Include time",

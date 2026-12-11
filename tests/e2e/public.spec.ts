@@ -21,10 +21,13 @@ test("visitor can use the calendar, language and theme, then search the director
 	await calendar.getByRole("button", { name: "Today", exact: true }).click();
 	await expect(grid).toHaveAttribute("aria-label", initialMonth);
 
-	const theme = page.getByRole("combobox", { name: "Theme" });
-	await theme.focus();
+	const footer = page.getByRole("contentinfo");
+	const theme = footer.getByRole("button", { name: /^Theme/ });
+	await expect(theme).toHaveAccessibleName(/System/);
+	await theme.click();
+	await expect(theme).toHaveAccessibleName(/Light/);
 	await theme.press("Enter");
-	await page.getByRole("option", { name: "Dark", exact: true }).click();
+	await expect(theme).toHaveAccessibleName(/Dark/);
 	await expect(page.locator("html")).toHaveClass(/dark/);
 	await page.getByRole("combobox", { name: "Language" }).click();
 	await page.getByRole("option", { name: "简体中文" }).click();
@@ -98,4 +101,23 @@ test("the guest header and login fit narrow mobile viewports", async ({
 			).toBeLessThanOrEqual(width);
 		}
 	}
+});
+
+test("FAQ keeps two answers open and a short public page ends at its footer", async ({
+	page,
+}) => {
+	await page.goto("/");
+	const faq = page.locator("#faq");
+	const first = faq.getByRole("button").nth(0);
+	const second = faq.getByRole("button").nth(1);
+	await first.click();
+	await second.click();
+	await expect(first).toHaveAttribute("aria-expanded", "true");
+	await expect(second).toHaveAttribute("aria-expanded", "true");
+	await page.setViewportSize({ width: 1200, height: 1500 });
+	await page.goto("/privacy");
+	const bottom = await page
+		.getByRole("contentinfo")
+		.evaluate((footer) => footer.getBoundingClientRect().bottom);
+	expect(bottom).toBeGreaterThanOrEqual(1499);
 });

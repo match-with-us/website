@@ -1,6 +1,6 @@
 import IconArrowUpRight from "@tabler/icons-react/icons/IconArrowUpRight";
 import IconCalendarMonth from "@tabler/icons-react/icons/IconCalendarMonth";
-import { useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { enUS } from "react-day-picker/locale/en-US";
 import { zhCN } from "react-day-picker/locale/zh-CN";
 import { type CalendarEvent, useResource } from "@/lib/api";
@@ -9,7 +9,7 @@ import { calendarZone, localDay } from "@/lib/time";
 import { ErrorNotice } from "./common";
 import { Button } from "./ui/button";
 import { Calendar as MonthGrid } from "./ui/calendar";
-import { Card, CardAction, CardContent, CardFooter, CardHeader, CardTitle } from "./ui/card";
+import { Card, CardContent, CardFooter } from "./ui/card";
 
 const fromDay = (day: string) => new Date(`${day}T12:00:00`);
 function dayKey(d: Date) {
@@ -19,11 +19,29 @@ function dayKey(d: Date) {
     String(d.getDate()).padStart(2, "0"),
   ].join("-");
 }
-export function Calendar({ scope = "global" }: { scope?: "global" | "personal" }) {
+export function useCalendarSelection() {
+  const today =
+    (typeof document !== "undefined" && document.documentElement.dataset.today) ||
+    localDay(new Date());
+  const [selected, storeDay] = useState(today);
+  function selectDay(day: string) {
+    storeDay(day);
+  }
+  function changeMonth(month: string) {
+    storeDay(month === today.slice(0, 7) ? today : `${month}-01`);
+  }
+  return { today, month: selected.slice(0, 7), selected, selectDay, changeMonth };
+}
+type CalendarProps = {
+  scope?: "global" | "personal";
+  selection?: ReturnType<typeof useCalendarSelection>;
+};
+export function Calendar({ scope = "global", selection }: CalendarProps) {
+  const [interactive, setInteractive] = useState(false);
+  useEffect(() => setInteractive(true), []);
+  const local = useCalendarSelection();
+  const { today, month, selected, selectDay, changeMonth } = selection ?? local;
   const { t, lang } = useLocale();
-  const today = localDay(new Date());
-  const [month, setMonth] = useState(today.slice(0, 7));
-  const [selected, select] = useState(today);
   const events = useResource<CalendarEvent[]>(`/calendar?month=${month}&scope=${scope}`, true);
   const label = new Intl.DateTimeFormat(lang, {
     weekday: "short",
@@ -33,89 +51,126 @@ export function Calendar({ scope = "global" }: { scope?: "global" | "personal" }
   const picked = events.data?.filter((e) => e.day === selected) ?? [];
   const marked = new Set(events.data?.map((e) => e.day));
   return (
-    <section aria-label={t("calendar.title")}>
-      <Card size="sm">
-        <CardHeader className="items-center">
-          <CardTitle className="flex items-center gap-2">
-            <IconCalendarMonth size={17} />
-            {t("calendar.title")}
-          </CardTitle>
-          <CardAction>
-            <Button
-              variant="outline"
-              size="sm"
-              type="button"
-              onClick={() => {
-                setMonth(today.slice(0, 7));
-                select(today);
-              }}
-            >
-              {t("calendar.today")}
-            </Button>
-          </CardAction>
-        </CardHeader>
-        <CardContent className="flex justify-center">
-          <MonthGrid
-            mode="single"
-            required
-            weekStartsOn={1}
-            locale={lang === "en" ? enUS : zhCN}
-            today={fromDay(today)}
-            month={fromDay(`${month}-01`)}
-            selected={fromDay(selected)}
-            onMonthChange={(d) => {
-              const next = dayKey(d).slice(0, 7);
-              setMonth(next);
-              select(next === today.slice(0, 7) ? today : `${next}-01`);
-            }}
-            onSelect={(d) => {
-              const key = dayKey(d);
-              setMonth(key.slice(0, 7));
-              select(key);
-            }}
-            modifiers={{ event: (d) => marked.has(dayKey(d)) }}
-            modifiersClassNames={{
-              event:
-                "[&_button]:after:absolute [&_button]:after:bottom-1 [&_button]:after:size-1 [&_button]:after:rounded-full [&_button]:after:bg-current",
-            }}
-            labels={{
-              labelDayButton: (d) =>
-                dayKey(d) + (marked.has(dayKey(d)) ? ` · ${t("calendar.hasEvents")}` : ""),
-              labelNext: () => t("calendar.nextMonth"),
-              labelPrevious: () => t("calendar.previousMonth"),
-            }}
-          />
-        </CardContent>
-        <CardFooter className="items-start">
-          <div className="grid w-full gap-1 border-t pt-3 text-sm" aria-live="polite">
-            <strong>{label}</strong>
-            {events.error ? (
+    <CalendarFrame
+      interactive={interactive}
+      loaded={events.isSuccess ? month : undefined}
+      onToday={() => selectDay(today)}
+      grid={
+        <MonthGrid
+          className="w-full p-0"
+          classNames={{
+            root: "w-full",
+            caption_label: "font-serif text-xl font-semibold",
+            weekdays: "grid grid-cols-7",
+            weekday: "text-center font-mono text-xs font-normal text-muted-foreground",
+            week: "mt-1 grid grid-cols-7",
+            day: "group/day relative min-w-0 text-center",
+            day_button: "aspect-auto h-8 min-w-0",
+          }}
+          mode="single"
+          required
+          weekStartsOn={1}
+          locale={lang === "en" ? enUS : zhCN}
+          today={fromDay(today)}
+          month={fromDay(`${month}-01`)}
+          selected={fromDay(selected)}
+          onMonthChange={(d) => changeMonth(dayKey(d).slice(0, 7))}
+          onSelect={(d) => selectDay(dayKey(d))}
+          modifiers={{ event: (d) => marked.has(dayKey(d)) }}
+          modifiersClassNames={{
+            event:
+              "[&_button]:after:absolute [&_button]:after:bottom-1 [&_button]:after:size-1 [&_button]:after:rounded-full [&_button]:after:bg-current",
+          }}
+          labels={{
+            labelDayButton: (d) =>
+              dayKey(d) + (marked.has(dayKey(d)) ? ` · ${t("calendar.hasEvents")}` : ""),
+            labelNext: () => t("calendar.nextMonth"),
+            labelPrevious: () => t("calendar.previousMonth"),
+          }}
+        />
+      }
+      agenda={
+        <>
+          <strong>{label}</strong>
+          {events.error ? (
+            <>
               <ErrorNotice error={events.error} />
-            ) : events.isPending ? (
-              <p>{t("calendar.loading")}</p>
-            ) : picked.length === 0 ? (
-              <p>{t("calendar.empty")}</p>
-            ) : (
-              picked.map((e) => (
-                <a
-                  className="flex items-center gap-2 hover:underline"
-                  key={e.competitionId + e.kind}
-                  href={`/competition/${e.competitionId}`}
-                >
-                  <span className="shrink-0 text-xs text-muted-foreground">
-                    {e.kind === "start" ? t("calendar.starts") : t("calendar.ends")}
-                    {e.time &&
-                      " · " +
-                        new Intl.DateTimeFormat(lang, {
-                          timeStyle: "short",
-                          timeZone: calendarZone,
-                        }).format(new Date(e.time))}
-                  </span>
-                  {e.title}
-                  <IconArrowUpRight size={14} />
-                </a>
-              ))
-            )}
+              <Button
+                variant="outline"
+                className="justify-self-start"
+                onClick={() => void events.refetch()}
+              >
+                {t("common.retryAction")}
+              </Button>
+            </>
+          ) : events.isPending ? (
+            <p>{t("calendar.loading")}</p>
+          ) : picked.length === 0 ? (
+            <p>{t("calendar.empty")}</p>
+          ) : (
+            picked.map((e) => (
+              <a
+                className="flex items-center gap-2 hover:underline"
+                key={e.competitionId + e.kind}
+                href={`/competition/${e.competitionId}`}
+              >
+                <span className="shrink-0 text-xs text-muted-foreground">
+                  {e.kind === "start" ? t("calendar.starts") : t("calendar.ends")}
+                  {e.time &&
+                    " · " +
+                      new Intl.DateTimeFormat(lang, {
+                        timeStyle: "short",
+                        timeZone: calendarZone,
+                      }).format(new Date(e.time))}
+                </span>
+                {e.title}
+                <IconArrowUpRight size={14} />
+              </a>
+            ))
+          )}
+        </>
+      }
+    />
+  );
+}
+
+export function CalendarFrame({
+  grid,
+  agenda,
+  onToday,
+  interactive = false,
+  loaded,
+}: {
+  grid: ReactNode;
+  agenda: ReactNode;
+  onToday?: () => void;
+  interactive?: boolean;
+  loaded?: string;
+}) {
+  const { t } = useLocale();
+  return (
+    <section
+      aria-label={t("calendar.title")}
+      data-calendar-interactive={interactive || undefined}
+      data-calendar-loaded={loaded}
+    >
+      <Card size="sm" className="gap-0 border pt-0 shadow-none">
+        <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-1 bg-foreground px-3 py-2 text-background">
+          <IconCalendarMonth size={17} aria-hidden="true" />
+          <strong className="text-center font-mono text-xs font-semibold uppercase">
+            {t("calendar.title")}
+          </strong>
+          <Button className="justify-self-end" variant="secondary" type="button" onClick={onToday}>
+            {t("calendar.today")}
+          </Button>
+        </div>
+        <CardContent className="min-w-0 py-3">{grid}</CardContent>
+        <CardFooter className="items-start">
+          <div
+            className="grid min-h-16 w-full content-start gap-1 border-t pt-3 text-sm"
+            aria-live="polite"
+          >
+            {agenda}
           </div>
         </CardFooter>
       </Card>

@@ -11,6 +11,12 @@ export default {
     ends: "结束",
   },
   navigation: {
+    settings: "设置",
+    preferences: "偏好设置",
+    sidebar: "展开或收起侧栏",
+    exploreLinks: "浏览",
+    communityLinks: "社区",
+    legalLinks: "法律",
     language: "语言",
     theme: "主题",
     system: "跟随系统",
@@ -43,6 +49,9 @@ export default {
     placeholder: "备注预览会显示在这里。",
   },
   common: {
+    accessDenied: "无法访问此页面",
+    serviceError: "服务暂时不可用",
+    retryAction: "重试",
     loading: "加载中…",
     signIn: "请登录后重试。",
     forbidden: "你没有执行此操作的权限。",
@@ -91,6 +100,10 @@ export default {
     identity_verification_failed: "无法验证校园身份，请重新登录。",
   },
   editor: {
+    time: "时间",
+    year: "年",
+    month: "月",
+    day: "日",
     start: "开始日期",
     end: "结束日期",
     includeTime: "指定时刻",

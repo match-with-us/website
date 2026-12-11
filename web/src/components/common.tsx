@@ -2,40 +2,45 @@ import IconAlertCircle from "@tabler/icons-react/icons/IconAlertCircle";
 import IconArrowUpRight from "@tabler/icons-react/icons/IconArrowUpRight";
 import IconCompass from "@tabler/icons-react/icons/IconCompass";
 import IconLoader2 from "@tabler/icons-react/icons/IconLoader2";
-import { Link } from "@tanstack/react-router";
+import type { VariantProps } from "class-variance-authority";
 import { cn } from "cn";
 import type { ReactNode } from "react";
 import { ApiError } from "@/lib/api";
 import { useLocale } from "@/lib/locale";
 import { Alert, AlertDescription } from "./ui/alert";
 import { buttonVariants } from "./ui/button";
-export function Brand() {
+export function Brand({ compact = false }: { compact?: boolean }) {
   return (
-    <Link
-      to="/"
-      className="inline-flex items-center gap-2 whitespace-nowrap font-serif text-base sm:text-xl font-semibold tracking-tight"
+    <a
+      href="/"
+      className="inline-flex items-center gap-2 whitespace-nowrap font-serif text-base sm:text-xl font-semibold"
       aria-label="Match with Us"
     >
       <span className="grid size-7 place-items-center bg-primary text-primary-foreground [&>svg]:size-5">
         <IconCompass aria-hidden="true" />
       </span>
-      <span>Match with Us</span>
-    </Link>
+      <span className={compact ? "hidden @sm:inline" : undefined}>Match with Us</span>
+    </a>
   );
 }
 export function ActionLink({
   href,
   children,
   primary = false,
+  variant,
   size = "default",
 }: {
   href: string;
   children: ReactNode;
   primary?: boolean;
-  size?: "default" | "sm";
+  variant?: VariantProps<typeof buttonVariants>["variant"];
+  size?: VariantProps<typeof buttonVariants>["size"];
 }) {
   return (
-    <a href={href} className={buttonVariants({ variant: primary ? "default" : "outline", size })}>
+    <a
+      href={href}
+      className={buttonVariants({ variant: variant ?? (primary ? "default" : "outline"), size })}
+    >
       {children}
     </a>
   );
@@ -111,5 +116,42 @@ export function Page({ children, className }: { children: ReactNode; className?:
     >
       {children}
     </div>
+  );
+}
+
+export function ErrorPage({ status }: { status: number }) {
+  const { t } = useLocale();
+  const missing = status === 404;
+  const denied = status === 403;
+  return (
+    <Page className="grid min-h-[55svh] place-content-center text-center">
+      <div className="mx-auto max-w-lg space-y-4">
+        <p className="font-mono text-sm text-muted-foreground">{status}</p>
+        <h1>
+          {missing
+            ? t("common.notFound")
+            : denied
+              ? t("common.accessDenied")
+              : t("common.serviceError")}
+        </h1>
+        <p className="text-muted-foreground">
+          {missing ? t("common.unavailable") : denied ? t("common.forbidden") : t("common.retry")}
+        </p>
+        <div className="flex flex-wrap justify-center gap-3">
+          {missing ? (
+            <ActionLink href="/competition" primary>
+              {t("account.browseCompetitions")}
+            </ActionLink>
+          ) : (
+            !denied && (
+              <ActionLink href="" primary>
+                {t("common.retryAction")}
+              </ActionLink>
+            )
+          )}
+          <ActionLink href="/">{t("common.returnHome")}</ActionLink>
+        </div>
+      </div>
+    </Page>
   );
 }

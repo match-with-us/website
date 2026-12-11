@@ -2,16 +2,53 @@ import IconDeviceDesktop from "@tabler/icons-react/icons/IconDeviceDesktop";
 import IconLanguage from "@tabler/icons-react/icons/IconLanguage";
 import IconMoon from "@tabler/icons-react/icons/IconMoon";
 import IconSun from "@tabler/icons-react/icons/IconSun";
+import type { ReactNode } from "react";
 import { useLocale } from "@/lib/locale";
 import { OptionsSelect } from "./OptionsSelect";
+import { Button } from "./ui/button";
 
-export function PreferencesControls({ language = false }: { language?: boolean }) {
-  const { theme, setTheme, lang, setLang, t } = useLocale();
-  if (language)
-    return (
+const modes = {
+  system: { icon: IconDeviceDesktop, next: "light" },
+  light: { icon: IconSun, next: "dark" },
+  dark: { icon: IconMoon, next: "system" },
+} as const;
+
+function PreferenceIsland({ name, children }: { name: "theme" | "language"; children: ReactNode }) {
+  return typeof window === "undefined" ? (
+    <span data-island={name} className="inline-flex">
+      {children}
+    </span>
+  ) : (
+    children
+  );
+}
+
+export function ThemeToggle() {
+  const { theme, setTheme, t } = useLocale();
+  const { icon: Icon, next } = modes[theme];
+  return (
+    <PreferenceIsland name="theme">
+      <Button
+        type="button"
+        variant="outline"
+        onClick={() => setTheme(next)}
+        aria-label={`${t("navigation.theme")} · ${t(`navigation.${theme}`)}`}
+      >
+        <Icon aria-hidden="true" data-icon="inline-start" />
+        {t(`navigation.${theme}`)}
+      </Button>
+    </PreferenceIsland>
+  );
+}
+
+export function LanguageSelector() {
+  const { lang, setLang, t } = useLocale();
+  return (
+    <PreferenceIsland name="language">
       <OptionsSelect
+        fitOptions
         label={t("navigation.language")}
-        icon={<IconLanguage />}
+        icon={<IconLanguage aria-hidden="true" />}
         value={lang}
         onChange={setLang}
         options={[
@@ -19,20 +56,15 @@ export function PreferencesControls({ language = false }: { language?: boolean }
           { value: "zh-CN", label: t("navigation.chinese") },
         ]}
       />
-    );
-  const Icon = theme === "system" ? IconDeviceDesktop : theme === "dark" ? IconMoon : IconSun;
+    </PreferenceIsland>
+  );
+}
+
+export function PreferenceControls() {
   return (
-    <OptionsSelect
-      compact
-      label={t("navigation.theme")}
-      icon={<Icon />}
-      value={theme}
-      onChange={setTheme}
-      options={[
-        { value: "system", label: t("navigation.system") },
-        { value: "light", label: t("navigation.light") },
-        { value: "dark", label: t("navigation.dark") },
-      ]}
-    />
+    <div className="flex items-center gap-3">
+      <ThemeToggle />
+      <LanguageSelector />
+    </div>
   );
 }

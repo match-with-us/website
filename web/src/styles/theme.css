@@ -1,6 +1,7 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
+@source "../../../internal/server/templates";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -95,7 +96,7 @@
   --color-destructive: var(--destructive);
   --color-accent-foreground: var(--accent-foreground);
   --color-accent: var(--accent);
-  --color-muted-foreground: var(--muted-foreground);
+  --color-muted-foreground: color-mix(in oklab, var(--muted-foreground) 85%, var(--foreground));
   --color-muted: var(--muted);
   --color-secondary-foreground: var(--secondary-foreground);
   --color-secondary: var(--secondary);
@@ -132,7 +133,7 @@
   h1,
   h2,
   h3 {
-    @apply font-serif font-semibold tracking-tight text-balance;
+    @apply font-serif font-semibold text-balance;
   }
   h1 {
     @apply text-4xl md:text-5xl;
@@ -154,4 +155,11 @@
     --typeset-font-heading: var(--font-heading);
     --typeset-font-mono: var(--font-mono);
   }
+}
+
+@utility grid-paper {
+  background-image:
+    linear-gradient(to right, var(--color-border) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--color-border) 1px, transparent 1px);
+  background-size: 2rem 2rem;
 }

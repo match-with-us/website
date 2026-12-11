@@ -1,5 +1,6 @@
-import { Page, PageTitle } from "@/components/common";
+import { Page } from "@/components/common";
 import { useLocale } from "@/lib/locale";
+
 export function Policy({ kind }: { kind: "privacy" | "terms" }) {
   const { t } = useLocale();
   const privacy = kind === "privacy";
@@ -16,16 +17,16 @@ export function Policy({ kind }: { kind: "privacy" | "terms" }) {
       ];
   return (
     <Page className="max-w-3xl">
-      <PageTitle
-        title={privacy ? t("policy.privacy") : t("policy.terms")}
-        description={t("policy.draft")}
-      />
-      {content.map(([heading, body]) => (
-        <section key={heading} className="space-y-3 border-t pt-6">
-          <h2>{heading}</h2>
-          <p>{body}</p>
-        </section>
-      ))}
+      <article className="typeset">
+        <h1>{privacy ? t("policy.privacy") : t("policy.terms")}</h1>
+        <p>{t("policy.draft")}</p>
+        {content.map(([heading, body]) => (
+          <section key={heading}>
+            <h2>{heading}</h2>
+            <p>{body}</p>
+          </section>
+        ))}
+      </article>
     </Page>
   );
 }

@@ -17,7 +17,7 @@ export function OptionsSelect<T extends string>({
   options,
   onChange,
   icon,
-  compact = false,
+  fitOptions = false,
 }: {
   id?: string;
   label: string;
@@ -25,7 +25,7 @@ export function OptionsSelect<T extends string>({
   options: Option<T>[];
   onChange: (value: T) => void;
   icon?: ReactNode;
-  compact?: boolean;
+  fitOptions?: boolean;
 }) {
   return (
     <Select<T>
@@ -35,9 +35,24 @@ export function OptionsSelect<T extends string>({
         if (next !== null) onChange(next);
       }}
     >
-      <SelectTrigger id={id} aria-label={label} className={compact ? undefined : "w-full"}>
+      <SelectTrigger id={id} aria-label={label} className={fitOptions ? undefined : "w-full"}>
         {icon}
-        <SelectValue className={compact ? "sr-only" : undefined} />
+        {fitOptions ? (
+          <span className="grid text-start">
+            {options.map((option) => (
+              <span
+                key={option.value}
+                aria-hidden="true"
+                className="invisible col-start-1 row-start-1"
+              >
+                {option.label}
+              </span>
+            ))}
+            <SelectValue className="col-start-1 row-start-1" />
+          </span>
+        ) : (
+          <SelectValue />
+        )}
       </SelectTrigger>
       <SelectContent>
         <SelectGroup>
