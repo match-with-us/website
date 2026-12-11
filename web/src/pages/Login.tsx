@@ -94,7 +94,7 @@ export function Login({
         </div>
       </div>
       <div
-        className="grid-paper relative hidden overflow-hidden bg-foreground p-12 text-background [--color-border:color-mix(in_oklab,var(--background)_12%,transparent)] lg:grid lg:items-end lg:p-16"
+        className="dark grid-paper relative hidden overflow-hidden bg-muted p-12 text-foreground [--color-border:var(--border)] lg:grid lg:items-end lg:p-16"
         aria-hidden="true"
       >
         <div className="absolute -right-1/6 top-[6%] aspect-square w-5/6 rounded-full border-[3rem] border-sidebar-primary outline outline-offset-8 outline-sidebar-primary" />

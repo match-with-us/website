@@ -20,17 +20,17 @@ export function FAQ() {
   const { t } = useLocale();
   if (typeof window === "undefined")
     return (
-      <div className="divide-y border-y">
+      <div>
         {questions.map((key) => (
-          <details key={key} className="group py-4">
-            <summary className="flex cursor-pointer list-none items-center justify-between font-serif text-base font-semibold">
+          <details key={key} className="group not-last:border-b">
+            <summary className="flex cursor-pointer list-none items-start justify-between gap-6 border border-transparent py-4 font-serif text-base font-semibold">
               {t(`home.${key}Question`)}
               <span
                 aria-hidden="true"
                 className="after:content-['+'] group-open:after:content-['−']"
               />
             </summary>
-            <p className="pt-3 text-sm">{t(`home.${key}Answer`)}</p>
+            <p className="pb-4 text-sm">{t(`home.${key}Answer`)}</p>
           </details>
         ))}
       </div>
