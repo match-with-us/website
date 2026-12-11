@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.1](https://github.com/match-with-us/website/releases/tag/v0.2.1) — 2026-12-11
+
+- Use an outlined language menu and an icon-only theme switch throughout the interface. Align the university menu with its field and the browse action with the sign-in button.
+- Restore the landing grid gradient and tilted calendar backing. Group the public footer into four categories with configurable community destinations.
+- Move the desktop sidebar toggle to the top of the member content column.
+- Edit competition notes in a shared Markdown card with desktop source and preview, mobile rich editing, formatting tools, GFM tasks and table controls. Preserve unsupported fragments as editable Markdown.
+
 ## [0.2.0](https://github.com/match-with-us/website/releases/tag/v0.2.0) — 2026-12-11
 
 - Serve bilingual page content, competition articles and authorized first-page data from the Go application. Populate public calendar markers independently and return document-level error statuses.

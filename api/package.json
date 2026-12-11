@@ -1,6 +1,6 @@
 {
   "name": "@matchwithus/api-contract",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "private": true,
   "scripts": { "generate": "openapi-typescript openapi.yaml -o ../web/src/api-schema.d.ts" },
   "devDependencies": { "openapi-typescript": "7.10.1" }

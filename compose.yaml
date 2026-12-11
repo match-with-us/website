@@ -1,6 +1,6 @@
 name: matchwithus
 x-app: &app
-  image: ${MATCH_IMAGE:-ghcr.io/match-with-us/website:v0.2.0}
+  image: ${MATCH_IMAGE:-ghcr.io/match-with-us/website:v0.2.1}
   network_mode: host
   env_file: ./deploy/matchwithus.env
   volumes:
