@@ -3,7 +3,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 output=${1:-bin/matchwithus}
 (cd web && bun install --frozen-lockfile && bun run build)
-test -s web/dist/client/_shell.html
+test -s web/dist/client/views.json
 # Replace only generated frontend output. Preserve the Go-only build marker.
 mkdir -p internal/web/dist "$(dirname "$output")"
 find internal/web/dist -mindepth 1 -maxdepth 1 ! -name .gitkeep -exec rm -rf -- {} +

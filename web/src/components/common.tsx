@@ -121,35 +121,37 @@ export function Page({ children, className }: { children: ReactNode; className?:
   );
 }
 
-export function ErrorPage({ status }: { status: number }) {
+export function ErrorPage({ status, code = status }: { status: number; code?: string | number }) {
   const { t } = useLocale();
-  const missing = status === 404;
-  const denied = status === 403;
+  const titles = {
+    400: t("common.badRequest"),
+    403: t("common.accessDenied"),
+    404: t("common.notFound"),
+  };
+  const descriptions = {
+    400: t("common.checkLink"),
+    403: t("common.forbidden"),
+    404: t("common.unavailable"),
+  };
+  const specific = status === 400 || status === 403 || status === 404 ? status : undefined;
   return (
     <Page className="grid min-h-[55svh] place-content-center text-center">
       <div className="mx-auto max-w-lg space-y-4">
-        <p className="font-mono text-sm text-muted-foreground">{status}</p>
-        <h1>
-          {missing
-            ? t("common.notFound")
-            : denied
-              ? t("common.accessDenied")
-              : t("common.serviceError")}
-        </h1>
+        <p className="font-mono text-sm text-muted-foreground">{code}</p>
+        <h1>{specific ? titles[specific] : t("common.serviceError")}</h1>
         <p className="text-muted-foreground">
-          {missing ? t("common.unavailable") : denied ? t("common.forbidden") : t("common.retry")}
+          {specific ? descriptions[specific] : t("common.retry")}
         </p>
         <div className="flex flex-wrap justify-center gap-3">
-          {missing ? (
+          {(status === 400 || status === 404) && (
             <ActionLink href="/competition" primary>
               {t("account.browseCompetitions")}
             </ActionLink>
-          ) : (
-            !denied && (
-              <ActionLink href="" primary>
-                {t("common.retryAction")}
-              </ActionLink>
-            )
+          )}
+          {status >= 500 && (
+            <ActionLink href="" primary>
+              {t("common.retryAction")}
+            </ActionLink>
           )}
           <ActionLink href="/">{t("common.returnHome")}</ActionLink>
         </div>

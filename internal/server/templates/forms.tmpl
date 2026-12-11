@@ -1,0 +1,103 @@
+[[define "settings-profile"]]
+<div data-island="settings" data-section="profile">
+  <div class="mx-auto w-full max-w-7xl space-y-6 px-5 py-8 lg:px-10">
+    <h1>[[T "navigation.settings"]]</h1>
+    [[template "settings-nav-profile" .]]
+    <section class="space-y-5">
+      <div class="typeset">
+        <h2>[[T "navigation.profile"]]</h2>
+        <p>[[if .User.Complete]][[T "account.profileDescription"]][[else]][[T "account.incomplete"]][[end]]</p>
+      </div>
+      <fieldset disabled class="grid max-w-lg gap-5">
+        <label>[[T "account.username"]]<input class="block w-full border px-3 py-2" value="[[.User.Username]]"></label>
+        <small>[[T "account.usernameHint"]]</small>
+        <label>[[T "account.displayName"]]<input class="block w-full border px-3 py-2" value="[[.User.DisplayName]]"></label>
+        <label><input type="checkbox" [[if .User.ShowSchool]]checked[[end]]> [[T "account.showSchool"]]</label>
+        <button class="justify-self-start" type="button">[[T "account.save"]]</button>
+      </fieldset>
+      [[if .User.Complete]]<h2>[[T "account.publications"]]</h2>[[template "event-list" .]][[end]]
+    </section>
+  </div>
+</div>
+[[end]]
+
+[[define "settings-security"]]
+<div data-island="settings" data-section="security">
+  <div class="mx-auto w-full max-w-7xl space-y-6 px-5 py-8 lg:px-10">
+    <h1>[[T "navigation.settings"]]</h1>
+    [[template "settings-nav-security" .]]
+    <h2>[[T "navigation.security"]]</h2>
+    <section class="space-y-4 border-t pt-6">
+      <h3>[[T "account.identity"]]</h3>
+      <dl>
+        <dt>[[T "account.verifiedSchool"]]</dt>
+        <dd>[[if eq .Lang "zh-CN"]][[.User.SchoolNameZh]][[else]][[.User.SchoolNameEn]][[end]]</dd>
+        <dt>[[T "account.privateName"]]</dt>
+        <dd>[[if .User.RealName]][[.User.RealName]][[else]][[T "account.noPrivateName"]][[end]]</dd>
+      </dl>
+    </section>
+    <section class="space-y-4 border-t pt-6">
+      <h3>[[T "account.sessions"]]</h3>
+      [[range .Sessions]]
+      <div class="flex flex-wrap items-center justify-between gap-4 border-b py-4 text-sm">
+        <div><strong>[[if .current]][[T "account.currentDevice"]][[else]][[T "account.otherDevice"]][[end]]</strong>
+          <p class="break-all">[[.userAgent]]</p>
+          <time datetime="[[.createdAt.Format "2006-01-02T15:04:05Z07:00"]]">[[$.FormatDateTime .createdAt]]</time>
+        </div>
+        <button type="button" disabled>[[if .current]][[T "account.signOut"]][[else]][[T "account.revoke"]][[end]]</button>
+      </div>
+      [[end]]
+    </section>
+  </div>
+</div>
+[[end]]
+
+[[define "editor"]]
+<div data-island="editor">
+  <div class="mx-auto w-full max-w-4xl space-y-6 px-5 py-8 lg:px-10">
+    <a href="[[if .Item]]/competition/[[.Item.ID]][[else]]/competition[[end]]">[[T "editor.back"]]</a>
+    <h1>[[if .Item]][[T "editor.edit"]][[else]][[T "editor.create"]][[end]]</h1>
+    <fieldset disabled class="grid gap-6 [&_input]:border-input [&_textarea]:border-input">
+      <section class="grid gap-5 border-t pt-6">
+        <h2>[[T "editor.information"]]</h2>
+        <label>[[T "editor.title"]]<input class="block w-full border px-3 py-2" value="[[with .Item]][[.Title]][[end]]"></label>
+        <label>[[T "editor.summary"]]<textarea rows="3" class="block w-full border px-3 py-2">[[with .Item]][[.Summary]][[end]]</textarea></label>
+        <label>[[T "editor.organizer"]]<input class="block w-full border px-3 py-2" value="[[with .Item]][[.Organizer]][[end]]"></label>
+        <label>[[T "editor.registration"]]<input type="url" class="block w-full border px-3 py-2" value="[[with .Item]][[.RegistrationURL]][[end]]"></label>
+      </section>
+      <section class="grid gap-5 border-t pt-6">
+        <h2>[[T "editor.schedule"]]</h2>
+        <label>[[T "editor.timeZone"]]<input class="block w-full border px-3 py-2" value="[[.EditorZone]]"></label>
+        <div class="grid gap-4 sm:grid-cols-2">
+          <label>[[T "editor.start"]]<input class="block w-full border px-3 py-2" value="[[with .Item]][[$.FormatDate .Start .Timezone]][[end]]"></label>
+          <label>[[T "editor.end"]]<input class="block w-full border px-3 py-2" value="[[with .Item]][[$.FormatDate .End .Timezone]][[end]]"></label>
+        </div>
+      </section>
+      <section class="grid gap-4 border p-4">
+        <h2>[[T "editor.classification"]]</h2>
+        [[range .Tags]][[if ne .Key "status"]][[$group := .Key]]
+          <fieldset><legend>[[if eq $.Lang "zh-CN"]][[.NameZh]][[else]][[.NameEn]][[end]]</legend><div class="flex flex-wrap gap-3">
+            [[range .Tags]]<label><input type="checkbox" [[if $.TagSelected $group .Key]]checked[[end]]> [[$.Label .]]</label>[[end]]
+          </div></fieldset>
+        [[end]][[end]]
+      </section>
+      <section class="grid gap-4 border-t pt-6">
+        <h2>[[T "editor.sources"]]</h2>
+        [[range .EditorSources]]<div class="grid gap-3 sm:grid-cols-2">
+          <label>[[T "editor.sourceUrl"]]<input type="url" class="block w-full border px-3 py-2" value="[[.URL]]"></label>
+          <label>[[T "editor.linkLabel"]]<input class="block w-full border px-3 py-2" value="[[.Label]]"></label>
+        </div>[[end]]
+        <button type="button">[[T "editor.addSource"]]</button>
+      </section>
+      <section class="grid gap-4 border-t pt-6">
+        <h2>[[T "editor.additional"]]</h2>
+        <div class="grid gap-4 md:grid-cols-2">
+          <label>[[T "markdown.notes"]]<textarea rows="10" class="block w-full border p-3">[[with .Item]][[.Notes]][[end]]</textarea></label>
+          <div><strong>[[T "markdown.preview"]]</strong><div class="typeset">[[if and .Item .Item.Notes]][[markdown .Item.Notes]][[else]][[T "markdown.placeholder"]][[end]]</div></div>
+        </div>
+      </section>
+      <button type="button" class="justify-self-start">[[if .Item]][[T "editor.save"]][[else]][[T "editor.publish"]][[end]]</button>
+    </fieldset>
+  </div>
+</div>
+[[end]]

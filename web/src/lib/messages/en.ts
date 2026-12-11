@@ -49,6 +49,8 @@ export default {
     placeholder: "Your notes preview appears here.",
   },
   common: {
+    badRequest: "Invalid request",
+    checkLink: "Check the link and try again.",
     accessDenied: "Access denied",
     serviceError: "Service unavailable",
     retryAction: "Try again",

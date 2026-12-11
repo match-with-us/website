@@ -38,9 +38,15 @@ export async function api<T>(path: string, method = "GET", body?: unknown): Prom
   if (response.status === 204) return undefined as T;
   return response.json();
 }
+export function resourceKey(path: string) {
+  const [pathname, search] = path.split("?");
+  const params = new URLSearchParams(search);
+  params.sort();
+  return params.size ? pathname + "?" + params : pathname;
+}
 export function useResource<T>(path: string, refresh: boolean | ((data: T) => number) = false) {
   return useQuery({
-    queryKey: [path],
+    queryKey: [resourceKey(path)],
     queryFn: () => api<T>(path),
     refetchInterval:
       typeof refresh === "function"

@@ -31,7 +31,8 @@ cleanup() {
 trap cleanup EXIT
 trap 'exit 130' INT TERM
 
-(cd web && bun install --frozen-lockfile)
+export MWU_DOCUMENT_DIR="$state/documents"
+(cd web && bun install --frozen-lockfile && bun scripts/documents.tsx "$MWU_DOCUMENT_DIR")
 go build -o "$state/matchwithus" ./cmd/matchwithus
 docker compose -f compose.dev.yaml up -d dex
 if [[ -z "${MATCH_DATABASE_URL:-}" ]]; then

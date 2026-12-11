@@ -49,6 +49,8 @@ export default {
     placeholder: "备注预览会显示在这里。",
   },
   common: {
+    badRequest: "请求无效",
+    checkLink: "请检查链接后重试。",
     accessDenied: "无法访问此页面",
     serviceError: "服务暂时不可用",
     retryAction: "重试",

@@ -4,8 +4,6 @@
       "**",
       "!!**/node_modules",
       "!!**/dist",
-      "!!**/.tanstack",
-      "!!**/routeTree.gen.ts",
       "!!**/api-schema.d.ts",
       "!!**/assets/fonts",
       "!!**/styles/fonts.css",

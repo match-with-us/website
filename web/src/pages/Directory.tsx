@@ -4,7 +4,7 @@ import IconSearch from "@tabler/icons-react/icons/IconSearch";
 import { ActionLink, ErrorNotice, Loading, Page, PageTitle } from "@/components/common";
 import { EventRows } from "@/components/EventRows";
 import { TagFields } from "@/components/TagFields";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { type Dimension, useCompetitionPage, useMe, useResource } from "@/lib/api";
 import { useLocale } from "@/lib/locale";
@@ -87,14 +87,17 @@ export function Directory({
               <IconAdjustmentsHorizontal size={18} />
               {t("directory.filters")}
             </h2>
-            <Button
-              variant="link"
-              size="sm"
-              type="button"
-              onClick={() => visitQuery("/competition")}
+            <a
+              href="/competition"
+              className={buttonVariants({ variant: "link", size: "sm" })}
+              onClick={(e) => {
+                if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+                e.preventDefault();
+                visitQuery("/competition");
+              }}
             >
               {t("directory.reset")}
-            </Button>
+            </a>
           </header>
           {slots?.filters ??
             (dims.error ? (
@@ -102,9 +105,17 @@ export function Directory({
             ) : (
               dims.data?.map((d) => {
                 const selected = params.has(d.key)
-                  ? (params.get(d.key) || "").split(",").filter(Boolean)
+                  ? params
+                      .getAll(d.key)
+                      .flatMap((value) => value.split(","))
+                      .filter(Boolean)
                   : d.tags
-                      .filter((tag) => d.key !== "status" || tag.key !== "ended")
+                      .filter(
+                        (tag) =>
+                          d.key !== "status" ||
+                          tag.key !== "ended" ||
+                          params.get("scope") === "authored",
+                      )
                       .map((tag) => tag.key);
                 return (
                   <TagFields

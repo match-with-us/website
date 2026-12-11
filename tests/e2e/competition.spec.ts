@@ -163,7 +163,7 @@ test("publish, discover, sign in, follow, edit and withdraw", async ({
 			guest.getByRole("link", { name: "Register with organizer" }),
 		).toHaveAttribute("href", "https://example.test/register");
 
-		await guest.getByRole("button", { name: "Follow competition" }).click();
+		await guest.getByRole("link", { name: "Follow competition" }).click();
 		await campusLogin(guest, "learner");
 		await expect(guest).toHaveURL(origin + path);
 		const forbidden = await visitor.request.get(path + "/edit");

@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"testing/fstest"
 	"time"
 )
 
@@ -71,8 +72,17 @@ func TestDateOnlyEndIncludesWholeCompetitionDay(t *testing.T) {
 	}
 }
 func TestShareMetadataEscapesSourcesAndReplacesDefaults(t *testing.T) {
-	shell := `<html><head><title>Home</title><meta name="description" content="Generic"><meta property="og:title" content="Home"><meta charset="utf-8"></head><body></body></html>`
-	got := withShareMetadata(shell, "Arts & Sciences", `Research "week" <2026>`, "https://example.org/competition/123")
+	views := fstest.MapFS{"views.json": &fstest.MapFile{Data: []byte(`{"en/system":{"templates":{"header":"<header></header>","footer":"<footer></footer>"}}}`)}}
+	all, err := loadRenderers(views)
+	if err != nil {
+		t.Fatal(err)
+	}
+	model := documentModel{Lang: "en", Theme: "system", Status: 200, Title: "Arts & Sciences", Description: `Research "week" <2026>`, Canonical: "https://example.org/competition/123"}
+	body, err := all["en/system"].render("document", model)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := string(body)
 	for _, s := range []string{"Arts &amp; Sciences", "&#34;week&#34; &lt;2026&gt;", `<meta charset="utf-8">`, `property="og:url"`} {
 		if !strings.Contains(got, s) {
 			t.Errorf("missing %q in %s", s, got)

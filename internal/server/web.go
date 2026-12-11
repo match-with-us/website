@@ -2,85 +2,219 @@ package server
 
 import (
 	"errors"
-	"html"
+	"fmt"
+	"html/template"
 	"io/fs"
+	"log/slog"
 	"mime"
+	"net/url"
 	"path"
 	"regexp"
 	"strings"
+	"sync"
+	"time"
 
 	"github.com/gofiber/fiber/v3"
-	"github.com/google/uuid"
 	"github.com/match-with-us/website/internal/web"
 )
 
-var pageTitle = regexp.MustCompile(`(?is)<title(?:\s[^>]*)?>.*?</title>`)
-var shareMeta = regexp.MustCompile(`(?i)<meta\s+[^>]*(?:name|property)\s*=\s*["'](?:description|og:title|og:description|og:type|og:url)["'][^>]*>`)
-
-func withShareMetadata(shell, title, summary, canonical string) string {
-	shell = pageTitle.ReplaceAllString(shell, "")
-	shell = shareMeta.ReplaceAllString(shell, "")
-	title = html.EscapeString(title)
-	summary = html.EscapeString(summary)
-	canonical = html.EscapeString(canonical)
-	metadata := `<title>` + title + ` · Match with Us</title><meta name="description" content="` + summary +
-		`"><meta property="og:title" content="` + title + `"><meta property="og:description" content="` + summary +
-		`"><meta property="og:type" content="website"><meta property="og:url" content="` + canonical + `">`
-	return strings.Replace(shell, "</head>", metadata+"</head>", 1)
-}
-func (s *Server) web(c fiber.Ctx) error {
-	pathname := c.Path()
-	name := strings.TrimPrefix(pathname, "/")
-	files := web.Assets()
-	if name != "" && fs.ValidPath(name) && !strings.HasPrefix(path.Base(name), ".") {
-		if content, e := fs.ReadFile(files, name); e == nil {
-			mimeType := mime.TypeByExtension(path.Ext(name))
-			if mimeType == "" {
-				mimeType = "application/octet-stream"
-			}
-			c.Set("Content-Type", mimeType)
-			if strings.HasPrefix(name, "assets/") {
-				c.Set("Cache-Control", "public, max-age=31536000, immutable")
-			}
-			return c.Send(content)
-		} else if !errors.Is(e, fs.ErrNotExist) && path.Ext(name) != "" {
-			return e
-		}
-	}
-	if path.Ext(name) != "" || strings.HasPrefix(name, "assets/") || strings.HasPrefix(name, "fonts/") {
-		return fiber.NewError(404, "not_found")
-	}
-	raw, e := fs.ReadFile(files, "_shell.html")
-	if errors.Is(e, fs.ErrNotExist) {
-		raw, e = fs.ReadFile(files, "index.html")
-	}
+var documentAssets = sync.OnceValues(func() (template.HTML, error) {
+	content, e := fs.ReadFile(web.Assets(), "index.html")
 	if e != nil {
+		return "", e
+	}
+	tags := regexp.MustCompile(`<(?:script\b[^>]*\bsrc="/assets/[^"]+"[^>]*></script>|link\b[^>]*\bhref="/assets/[^"]+"[^>]*>)`).FindAllString(string(content), -1)
+	if len(tags) == 0 {
+		return "", errors.New("missing bundled document assets")
+	}
+	return template.HTML(strings.Join(tags, "\n")), nil
+})
+
+var documentAliases = map[string]string{
+	"/profile":  "/settings/profile",
+	"/setting":  "/settings/security",
+	"/settings": "/settings/profile",
+}
+
+var descriptionMessages = map[string]string{
+	"landing":   "home.introduction",
+	"login":     "account.chooseSchool",
+	"directory": "directory.description",
+	"dashboard": "home.dashboardDescription",
+	"privacy":   "policy.privacy",
+	"terms":     "policy.terms",
+}
+
+var titleMessages = map[string]string{
+	"directory":            "detail.directory",
+	"dashboard":            "home.dashboard",
+	"login":                "account.signIn",
+	"editor":               "editor.create",
+	"forum":                "navigation.forum",
+	"settings-profile":     "navigation.profile",
+	"settings-security":    "navigation.security",
+	"settings-preferences": "navigation.preferences",
+	"privacy":              "policy.privacy",
+	"terms":                "policy.terms",
+	"error-404":            "common.notFound",
+	"error-403":            "common.accessDenied",
+	"error-400":            "common.badRequest",
+	"error-service":        "common.serviceError",
+}
+
+func isDocumentAsset(name string) bool {
+	return fs.ValidPath(name) && (strings.HasPrefix(name, "assets/") ||
+		strings.HasPrefix(name, "font-licenses/") || strings.HasPrefix(name, "licenses/") ||
+		name == "favicon.ico" || name == "robots.txt")
+}
+
+func (s *Server) web(c fiber.Ctx) error {
+	p := strings.TrimSuffix(c.Path(), "/")
+	if p == "" {
+		p = "/"
+	}
+	name := strings.TrimPrefix(p, "/")
+	if isDocumentAsset(name) {
+		content, err := fs.ReadFile(web.Assets(), name)
+		if err != nil {
+			return fiber.ErrNotFound
+		}
+		c.Set("Content-Type", mime.TypeByExtension(path.Ext(name)))
+		if strings.HasPrefix(name, "assets/") {
+			c.Set("Cache-Control", "public, max-age=31536000, immutable")
+		}
+		return c.Send(content)
+	}
+	if strings.HasPrefix(name, "assets/") || strings.HasPrefix(name, "fonts/") {
+		return fiber.ErrNotFound
+	}
+	lang, theme := documentPreferences(c)
+	r, err := documentRenderer(lang, theme)
+	if err != nil {
+		slog.Error("load document templates", "error", err)
 		return fiber.NewError(503, "frontend_build_required")
 	}
-	shell := string(raw)
-	parts := strings.Split(strings.Trim(pathname, "/"), "/")
-	if len(parts) == 2 && parts[0] == "competition" && parts[1] != "new" {
-		id, e := uuid.Parse(parts[1])
-		if e != nil {
-			return fiber.NewError(404, "not_found")
+	c.Set("Cache-Control", "private, no-store")
+	c.Vary("Cookie", "Accept-Language")
+	c.Set("Content-Language", lang)
+	rawQuery := string(c.Request().URI().QueryString())
+	query, queryErr := url.ParseQuery(rawQuery)
+	if dst, ok := documentAliases[p]; ok {
+		if rawQuery != "" {
+			dst += "?" + rawQuery
 		}
-		viewer, e := s.userID(c)
-		if e != nil {
-			return e
+		return redirect(c, dst)
+	}
+	here := p
+	if rawQuery != "" {
+		here += "?" + rawQuery
+	}
+	d := documentModel{
+		messages: r.messages,
+		Lang:     lang, Theme: theme, Path: p,
+		LoginURL: "/login?returnTo=" + url.QueryEscape(here),
+		ReturnTo: localPath(query.Get("returnTo")),
+		Query:    query, Search: query.Get("q"),
+		Canonical: s.Config.PublicURL + p,
+		Links:     s.Config.SocialLinks, Schools: s.Config.Schools,
+		Status: 200, State: documentState{Resources: map[string]any{}},
+	}
+	d.dates(time.Now())
+	d.Assets, err = documentAssets()
+	if err != nil {
+		if !s.Config.Development {
+			return fiber.NewError(503, "frontend_build_required")
 		}
-		var title, summary string
-		var public bool
-		e = s.pool.QueryRow(c.Context(), `SELECT title,summary,withdrawn_at IS NULL AND moderated_at IS NULL
-			FROM competitions WHERE id=$1 AND ((withdrawn_at IS NULL AND moderated_at IS NULL)
-			OR author_id=nullif($2,'')::uuid)`, id.String(), viewer).Scan(&title, &summary, &public)
-		if e != nil {
-			return e
-		}
-		if public {
-			shell = withShareMetadata(shell, title, summary, s.Config.PublicURL+"/competition/"+id.String())
+		d.Assets = `<script type="module" src="/src/document/client.tsx"></script>`
+	}
+	d.Assets = template.HTML("<!--assets-->" + string(d.Assets) + "<!--/assets-->")
+	id, err := s.userID(c)
+	if err == nil && id != "" {
+		var user Profile
+		user, err = s.profile(c.Context(), id)
+		if err == nil {
+			d.User = &user
+			d.Noindex = true
 		}
 	}
-	c.Set("Content-Type", "text/html; charset=utf-8")
-	c.Set("Cache-Control", "no-store")
-	return c.SendString(shell)
+	d.State.Resources["/me"] = fiber.Map{"user": d.User}
+	d.State.Resources["/site"] = fiber.Map{"socialLinks": s.Config.SocialLinks}
+	privateDirectory := p == "/competition" && (query.Get("scope") == "personal" || query.Get("scope") == "authored")
+	if err == nil && (needsAccount(p) || privateDirectory) {
+		if d.User == nil {
+			return redirect(c, d.LoginURL)
+		}
+		if !d.User.Complete && p != "/settings/profile" {
+			return redirect(c, "/settings/profile?returnTo="+url.QueryEscape(here))
+		}
+	}
+	if err == nil && p == "/login" && d.User != nil {
+		dst := d.ReturnTo
+		if !d.User.Complete {
+			dst = "/settings/profile?returnTo=" + url.QueryEscape(dst)
+		}
+		return redirect(c, dst)
+	}
+	page := ""
+	if queryErr != nil && err == nil {
+		err = fiber.NewError(400, "invalid_query")
+	}
+	if err == nil {
+		page, err = s.loadPage(c, &d)
+	}
+	if err != nil {
+		d.Status = documentError(err)
+		d.Noindex = true
+		if d.Status >= 500 {
+			slog.Error("read document", "path", p, "error", err)
+		}
+		page = "error-" + fmt.Sprint(d.Status)
+		if r.t.Lookup(page) == nil {
+			page = "error-service"
+		}
+	}
+	d.Description = r.messages[descriptionMessages[page]]
+	d.Title = r.messages[titleMessages[page]]
+	if d.Item != nil && d.Status == 200 {
+		if page == "detail" {
+			d.Title = d.Item.Title
+			d.Description = d.Item.Summary
+		} else if page == "editor" {
+			d.Title = r.messages["editor.edit"]
+		}
+	}
+	if d.Title == "" {
+		d.Title = "Match with Us"
+	} else {
+		d.Title += " · Match with Us"
+	}
+	if d.Description == "" {
+		d.Description = d.Title
+	}
+	if p == "/competition" && len(d.Query) > 0 {
+		d.Noindex = true
+	}
+	d.Content, err = r.render(page, &d)
+	if err != nil {
+		return fmt.Errorf("render page %s: %w", page, err)
+	}
+	if d.User != nil {
+		nav := "workspace-home"
+		for _, section := range []string{"competition", "forum", "settings"} {
+			if strings.HasPrefix(p, "/"+section) {
+				nav = "workspace-" + section
+				break
+			}
+		}
+		d.Navigation, err = r.render(nav, &d)
+		if err != nil {
+			return err
+		}
+	}
+	body, err := r.render("document", &d)
+	if err != nil {
+		return fmt.Errorf("render document: %w", err)
+	}
+	c.Status(d.Status).Set("Content-Type", "text/html; charset=utf-8")
+	return c.SendString(string(body))
 }

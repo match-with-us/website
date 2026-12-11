@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite --host 127.0.0.1",
-    "build": "vite build",
+    "build": "vite build && bun scripts/documents.tsx dist/client",
     "check": "tsc --noEmit",
     "lint": "biome ci .",
     "typecheck": "tsc --noEmit"
@@ -15,8 +15,6 @@
     "@internationalized/date": "3.12.4",
     "@tabler/icons-react": "3.57.0",
     "@tanstack/react-query": "5.108.7",
-    "@tanstack/react-router": "1.171.0",
-    "@tanstack/react-start": "1.170.1",
     "class-variance-authority": "0.7.1",
     "cn": "0.5.2",
     "date-fns": "4.4.0",

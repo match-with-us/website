@@ -9,7 +9,8 @@ RUN --mount=type=cache,target=/root/.bun/install/cache bun install --frozen-lock
 
 FROM web-deps AS frontend
 COPY web/ ./
-RUN bun run build && test -s dist/client/_shell.html
+COPY internal/server/templates /src/internal/server/templates
+RUN bun run build && test -s dist/client/views.json
 
 FROM --platform=$BUILDPLATFORM golang:1.27.5-bookworm AS go-deps
 WORKDIR /src
