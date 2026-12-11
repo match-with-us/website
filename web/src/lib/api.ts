@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { queryOptions, useQuery } from "@tanstack/react-query";
 import type { components } from "@/api-schema";
 import { nextStatusRefresh } from "./time";
 
@@ -53,8 +53,13 @@ export function useResource<T>(path: string, refresh: boolean | ((data: T) => nu
 export function useCompetitionPage(path: string) {
   return useResource<CompetitionPage>(path, (page) => nextStatusRefresh(page.items));
 }
+export const meQuery = queryOptions({
+  queryKey: ["/me"],
+  queryFn: () => api<{ user: User | null }>("/me"),
+});
+
 export function useMe() {
-  return useResource<{ user: User | null }>("/me");
+  return useQuery(meQuery);
 }
 export function safeReturnTo(input: string | null) {
   if (!input?.startsWith("/") || input.startsWith("//") || input.includes(String.fromCharCode(92)))

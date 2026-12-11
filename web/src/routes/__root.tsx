@@ -1,13 +1,19 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { ClientOnly, createRootRoute, HeadContent, Outlet, Scripts } from "@tanstack/react-router";
-import { useState } from "react";
+import { type QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import {
+  ClientOnly,
+  createRootRouteWithContext,
+  HeadContent,
+  Outlet,
+  Scripts,
+} from "@tanstack/react-router";
+import { Page } from "@/components/common";
 import { Layout } from "@/components/Layout";
 import { Preferences, useLocale } from "@/lib/locale";
 import "@/styles/theme.css";
 import "@/styles/fonts.css";
 import "@/styles/typeset.css";
-import "@/styles/site.css";
-export const Route = createRootRoute({
+
+export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
   head: () => ({
     meta: [
       { charSet: "utf-8" },
@@ -30,18 +36,19 @@ export const Route = createRootRoute({
   notFoundComponent: NotFound,
 });
 function Root() {
-  const [client] = useState(
-    () => new QueryClient({ defaultOptions: { queries: { retry: 1, staleTime: 15000 } } }),
-  );
+  const { queryClient } = Route.useRouteContext();
   return (
     <ClientOnly
       fallback={
-        <div className="shell-loading" aria-busy="true">
+        <div
+          className="grid min-h-[65svh] place-items-center font-serif text-xl text-muted-foreground"
+          aria-busy="true"
+        >
           Match with Us
         </div>
       }
     >
-      <QueryClientProvider client={client}>
+      <QueryClientProvider client={queryClient}>
         <Preferences>
           <Layout>
             <Outlet />
@@ -54,12 +61,12 @@ function Root() {
 function NotFound() {
   const { t } = useLocale();
   return (
-    <section className="page">
+    <Page>
       <h1>404</h1>
       <p>{t("页面不存在。", "Page not found.")}</p>
       <a className="inline-link" href="/">
         {t("返回首页", "Return home")}
       </a>
-    </section>
+    </Page>
   );
 }
