@@ -1,6 +1,7 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { chromium, expect, type Page } from "@playwright/test";
+import { waitForService } from "./ready";
 
 const [mode, url] = process.argv.slice(2);
 if ((mode !== "vite" && mode !== "production") || !url) {
@@ -95,6 +96,7 @@ async function sample(page: Page, reload = false) {
 	}
 }
 
+if (mode === "production") await waitForService(url);
 const browser = await chromium.launch();
 type Sample = Awaited<ReturnType<typeof sample>>;
 const samples: { language: string; cache: string; metrics: Sample }[] = [];
