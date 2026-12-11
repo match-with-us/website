@@ -90,6 +90,12 @@ func ReadConfig(path string) (Config, error) {
 		if len(s.Scopes) == 0 {
 			s.Scopes = []string{"openid", "profile"}
 		}
+		s.Scopes = slices.DeleteFunc(s.Scopes, func(scope string) bool { return scope == "offline_access" })
+		for _, scope := range s.Scopes {
+			if len(strings.Fields(scope)) != 1 || strings.TrimSpace(scope) != scope {
+				return c, fmt.Errorf("invalid OIDC scope for school %q", s.Key)
+			}
+		}
 		issuer, err := url.Parse(s.Issuer)
 		if err != nil || !validHTTP(s.Issuer) || issuer.RawQuery != "" || issuer.Fragment != "" || (!c.Development && issuer.Scheme != "https") {
 			return c, fmt.Errorf("invalid issuer for school %q", s.Key)

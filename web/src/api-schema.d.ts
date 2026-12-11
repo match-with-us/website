@@ -509,7 +509,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Redirect to the requested page or profile setup on success. On an interrupted login, redirect to /login with an error query parameter (denied, invalid_login_state, expired_login, provider_unavailable, or identity_verification_failed). Only a verified transaction can supply a returnTo path after a callback error. */
+            /** @description Redirect to the requested page or profile setup on success. On an expired transaction or a cancelled authorization, browsers return to /login without an alert. For a failed login the error parameter is invalid_login_state, provider_unavailable or identity_verification_failed. Only a verified transaction supplies a returnTo path after a callback. */
             302: {
                 headers: {
                     [name: string]: unknown;

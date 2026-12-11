@@ -23,6 +23,7 @@ schools:
     issuer: http://localhost:5556/dex
     client_id: '${MWU_TEST_CLIENT_ID}'
     client_secret: 'literal$dollar'
+    scopes: [openid, offline_access, profile]
 `
 	if err := os.WriteFile(path, []byte(content), 0600); err != nil {
 		t.Fatal(err)
@@ -32,6 +33,9 @@ schools:
 		t.Fatal(err)
 	}
 	school := config.Schools[0]
+	if strings.Join(school.Scopes, " ") != "openid profile" {
+		t.Fatalf("unexpected sign-in scopes: %v", school.Scopes)
+	}
 	if school.ClientID != "local-client" || school.ClientSecret != "literal$dollar" {
 		t.Fatal("environment references and literal secrets did not retain their intended values")
 	}

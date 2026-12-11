@@ -62,7 +62,6 @@ func TestUnboundCallbackOffersRetry(t *testing.T) {
 	}{
 		{"no state", "", nil},
 		{"malformed state", "invalid", nil},
-		{"missing cookie", state, nil},
 		{"mismatched cookie", state, &http.Cookie{Name: "mwu_login_" + state, Value: token()}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -102,11 +101,14 @@ func TestCallbackConsumesOnlyBoundTransaction(t *testing.T) {
 		t.Fatal(code)
 	}
 	first := testCallback(t, s, query, cookie).Query()
-	if first.Get("error") != "denied" || first.Get("returnTo") != "/competition?scope=public" {
+	if first.Has("error") || first.Get("returnTo") != "/competition?scope=public" {
 		t.Fatal("cancelled login lost its verified return path")
 	}
 	second := testCallback(t, s, query, cookie).Query()
-	if second.Get("error") != "expired_login" || second.Has("returnTo") {
+	if len(second) != 0 {
 		t.Fatal("consumed transaction must require a new login")
+	}
+	if expired := testCallback(t, s, query, nil); expired.String() != "/login" {
+		t.Fatalf("expired cookie and transaction should offer a fresh login, got %v", expired)
 	}
 }

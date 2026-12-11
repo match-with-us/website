@@ -72,7 +72,10 @@ func redirect(c fiber.Ctx, where string) error {
 }
 
 func loginError(c fiber.Ctx, reason, returnTo string) error {
-	slog.Warn("school sign-in interrupted", "reason", reason)
+	ordinary := reason == "denied" || reason == "expired_login"
+	if !ordinary {
+		slog.Warn("school sign-in interrupted", "reason", reason)
+	}
 	code := reason
 	status := http.StatusBadRequest
 	switch reason {
@@ -90,11 +93,14 @@ func loginError(c fiber.Ctx, reason, returnTo string) error {
 	if code == "invalid_school" {
 		code = "invalid_login_state"
 	}
-	query := url.Values{"error": {code}}
+	query := url.Values{}
+	if !ordinary {
+		query.Set("error", code)
+	}
 	if returnTo != "" {
 		query.Set("returnTo", localPath(returnTo))
 	}
-	return redirect(c, "/login?"+query.Encode())
+	return redirect(c, (&url.URL{Path: "/login", RawQuery: query.Encode()}).String())
 }
 
 func (s *Server) relyingParty(ctx context.Context, school School, nonce string) (rp.RelyingParty, error) {
@@ -136,14 +142,26 @@ func (s *Server) callback(c fiber.Ctx) error {
 		return loginError(c, "invalid_state", "")
 	}
 	cookieName := "mwu_login_" + state
+	transactionKey := "mwu:login:" + digest(state)
 	proof := c.Cookies(cookieName)
 	if proof == "" {
+		// After the transaction and cookie expire together, a browser can
+		// restart at the school chooser without consuming any transaction.
+		if c.Accepts("application/json", "text/html") == "text/html" {
+			exists, err := s.kv.Exists(c.Context(), transactionKey).Result()
+			if err != nil {
+				return err
+			}
+			if exists == 0 {
+				return loginError(c, "expired_login", "")
+			}
+		}
 		return loginError(c, "missing_login_cookie", "")
 	}
 	if subtle.ConstantTimeCompare([]byte(state), []byte(digest(proof))) != 1 {
 		return loginError(c, "invalid_login_cookie", "")
 	}
-	raw, e := s.kv.GetDel(c.Context(), "mwu:login:"+digest(state)).Bytes()
+	raw, e := s.kv.GetDel(c.Context(), transactionKey).Bytes()
 	if errors.Is(e, redis.Nil) {
 		s.cookie(c, cookieName, "", callbackPath+c.Params("key"), -time.Hour)
 		return loginError(c, "expired_login", "")
@@ -160,8 +178,14 @@ func (s *Server) callback(c fiber.Ctx) error {
 	if !ok || tx.School != school.Key {
 		return loginError(c, "invalid_school", "")
 	}
-	if c.Query("error") != "" || c.Query("code") == "" {
+	if c.Query("error") == "access_denied" {
 		return loginError(c, "denied", tx.ReturnTo)
+	}
+	if c.Query("error") != "" {
+		return loginError(c, "provider_unavailable", tx.ReturnTo)
+	}
+	if c.Query("code") == "" {
+		return loginError(c, "invalid_state", "")
 	}
 	provider, e := s.relyingParty(c.Context(), school, tx.Nonce)
 	if e != nil {
