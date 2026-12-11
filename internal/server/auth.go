@@ -364,27 +364,34 @@ func (s *Server) listSessions(c fiber.Ctx) error {
 	if e != nil {
 		return e
 	}
-	keys, e := s.kv.ZRangeByScore(c.Context(), "mwu:sessions:"+id, &redis.ZRangeBy{Min: strconv.FormatInt(time.Now().Unix(), 10), Max: "+inf"}).Result()
+	sessions, e := s.activeSessions(c.Context(), id, c.Cookies(sessionCookie))
 	if e != nil {
 		return e
 	}
+	return c.JSON(sessions)
+}
+func (s *Server) activeSessions(ctx context.Context, id, cookie string) ([]fiber.Map, error) {
+	keys, e := s.kv.ZRangeByScore(ctx, "mwu:sessions:"+id, &redis.ZRangeBy{Min: strconv.FormatInt(time.Now().Unix(), 10), Max: "+inf"}).Result()
+	if e != nil {
+		return nil, e
+	}
 	out := []fiber.Map{}
-	current := digest(c.Cookies(sessionCookie))
+	current := digest(cookie)
 	for _, key := range keys {
-		b, e := s.kv.Get(c.Context(), "mwu:session:"+key).Bytes()
+		b, e := s.kv.Get(ctx, "mwu:session:"+key).Bytes()
 		if errors.Is(e, redis.Nil) {
 			continue
 		}
 		if e != nil {
-			return e
+			return nil, e
 		}
 		var sess session
 		if e := json.Unmarshal(b, &sess); e != nil {
-			return e
+			return nil, e
 		}
 		out = append(out, fiber.Map{"id": key, "current": key == current, "userAgent": sess.UserAgent, "createdAt": sess.CreatedAt})
 	}
-	return c.JSON(out)
+	return out, nil
 }
 func (s *Server) removeSession(c fiber.Ctx, id, key string) error {
 	index := "mwu:sessions:" + id
