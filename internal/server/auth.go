@@ -74,8 +74,20 @@ func redirect(c fiber.Ctx, where string) error {
 func loginError(c fiber.Ctx, reason, returnTo string) error {
 	slog.Warn("school sign-in interrupted", "reason", reason)
 	code := reason
+	status := http.StatusBadRequest
 	switch reason {
-	case "invalid_state", "missing_login_cookie", "invalid_login_cookie", "invalid_school":
+	case "invalid_state", "missing_login_cookie", "invalid_login_cookie":
+		code = "invalid_login_state"
+	case "identity_verification_failed":
+		status = http.StatusUnauthorized
+	case "provider_unavailable":
+		status = http.StatusBadGateway
+	}
+	c.Vary("Accept")
+	if code != "denied" && c.Accepts("application/json", "text/html") != "text/html" {
+		return fiber.NewError(status, code)
+	}
+	if code == "invalid_school" {
 		code = "invalid_login_state"
 	}
 	query := url.Values{"error": {code}}

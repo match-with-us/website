@@ -67,7 +67,7 @@ export interface paths {
         };
         /**
          * Complete a school login
-         * @description Binds the returned state to its callback-scoped browser cookie and consumes the transaction once.
+         * @description Binds the returned state to its callback-scoped browser cookie and consumes the transaction once. Browser navigations can recover through the sign-in page. API clients requesting JSON receive the corresponding HTTP error status and code.
          */
         get: operations["finishLogin"];
         put?: never;

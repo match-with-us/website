@@ -18,6 +18,7 @@ func testCallback(t *testing.T, s *Server, query url.Values, cookie *http.Cookie
 	app := fiber.New()
 	app.Get(callbackPath+":key", s.callback)
 	req := httptest.NewRequest("GET", callbackPath+"campus?"+query.Encode(), nil)
+	req.Header.Set("Accept", "text/html,application/xhtml+xml,*/*;q=0.8")
 	if cookie != nil {
 		req.AddCookie(cookie)
 	}
@@ -34,6 +35,23 @@ func testCallback(t *testing.T, s *Server, query url.Values, cookie *http.Cookie
 		t.Fatalf("expected a local sign-in page, got %v (%v)", location, err)
 	}
 	return location
+}
+
+func TestCallbackPreservesJSONErrors(t *testing.T) {
+	app := fiber.New(fiber.Config{ErrorHandler: errorResponse})
+	server := &Server{}
+	app.Get(callbackPath+":key", server.callback)
+	req := httptest.NewRequest("GET", callbackPath+"campus", nil)
+	req.Header.Set("Accept", "application/json")
+	response, err := app.Test(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer response.Body.Close()
+	var body struct{ Error string }
+	if err := json.NewDecoder(response.Body).Decode(&body); err != nil || response.StatusCode != http.StatusBadRequest || body.Error != "invalid_login_state" {
+		t.Fatalf("expected a structured login error, got status %d and body %+v (%v)", response.StatusCode, body, err)
+	}
 }
 
 func TestUnboundCallbackOffersRetry(t *testing.T) {
