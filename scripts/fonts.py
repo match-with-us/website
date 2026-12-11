@@ -38,6 +38,9 @@ def interface_characters():
     for source in (
         MESSAGES / "zh-CN.ts", MESSAGES / "en.ts",
         ROOT / "deploy/development.yaml", ROOT / "deploy/e2e.yaml",
+        *(ROOT / "internal/server/templates").glob("*.tmpl"),
+        *(ROOT / "web/src/components").rglob("*.tsx"),
+        *(ROOT / "web/src/pages").glob("*.tsx"),
     ):
         text += source.read_text(encoding="utf-8")
     return set(range(0x20, 0x7f)) | {ord(c) for c in text if ord(c) >= 0xa0}
