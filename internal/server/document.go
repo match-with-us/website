@@ -166,6 +166,21 @@ type documentModel struct {
 	Content, Navigation, Assets template.HTML
 }
 
+func (d documentModel) CommunityLinks() []SocialLink {
+	links := []SocialLink{{Label: "X"}, {Label: "Discord"}}
+	positions := map[string]int{"x": 0, "discord": 1}
+	for _, link := range d.Links {
+		key := strings.ToLower(strings.TrimSpace(link.Label))
+		if i, ok := positions[key]; ok {
+			links[i].URL = link.URL
+		} else {
+			positions[key] = len(links)
+			links = append(links, link)
+		}
+	}
+	return links
+}
+
 func (d documentModel) SchoolName(s School) string {
 	if d.Lang == "zh-CN" {
 		return s.NameZh

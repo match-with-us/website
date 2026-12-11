@@ -53,7 +53,7 @@ export function Landing({ calendar }: { calendar: ReactNode }) {
   const { t } = useLocale();
   return (
     <>
-      <section className="@container/hero grid-paper border-b">
+      <section className="@container/hero hero-paper relative isolate overflow-hidden border-b">
         <div className="mx-auto grid max-w-7xl items-center gap-10 px-5 py-10 md:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] md:py-20 lg:px-10">
           <div className="space-y-6">
             <div aria-hidden="true" className="h-1 w-14 bg-primary" />
@@ -78,7 +78,7 @@ export function Landing({ calendar }: { calendar: ReactNode }) {
               </ActionLink>
             </div>
           </div>
-          <div className="relative isolate mx-auto w-full max-w-md before:absolute before:inset-0 before:-z-10 before:translate-x-1 before:translate-y-1 before:rotate-1 before:border before:bg-muted">
+          <div className="relative isolate mx-auto w-full max-w-md pr-2.25 pb-2.5 before:absolute before:inset-[0.6875rem_0_0_0.625rem] before:-z-10 before:rotate-[1.3deg] before:border before:border-(--hero-line) before:bg-(--hero-backing)">
             <div data-island="calendar">{calendar}</div>
           </div>
         </div>

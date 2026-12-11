@@ -24,15 +24,16 @@ export function Footer({ socialLinks }: { socialLinks?: ReactNode }) {
   return (
     <footer className="border-t bg-muted/30">
       <div className="mx-auto max-w-7xl space-y-6 px-5 py-8 lg:px-10">
-        <div className="grid grid-cols-2 gap-6 sm:grid-cols-3">
+        <div className="grid grid-cols-2 gap-6 md:grid-cols-4">
           <FooterGroup title={t("navigation.exploreLinks")}>
             <a href="/competition">{t("navigation.competitions")}</a>
             <a href="/#faq">{t("navigation.faq")}</a>
           </FooterGroup>
-          <FooterGroup title={t("navigation.communityLinks")}>
+          <FooterGroup title={t("navigation.projectLinks")}>
             <a href={github}>GitHub</a>
-            {socialLinks}
+            <a href={`${github}/releases`}>{t("navigation.releases")}</a>
           </FooterGroup>
+          <FooterGroup title={t("navigation.communityLinks")}>{socialLinks}</FooterGroup>
           <FooterGroup title={t("navigation.legalLinks")}>
             <a href="/privacy">{t("navigation.privacy")}</a>
             <a href="/terms">{t("navigation.terms")}</a>

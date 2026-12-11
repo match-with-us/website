@@ -35,15 +35,35 @@ test("visitor can use the calendar, language and theme, then search the director
 	await expect(grid).toHaveAttribute("aria-label", initialMonth);
 
 	const footer = page.getByRole("contentinfo");
+	await expect(footer.getByRole("heading")).toHaveText([
+		"Explore",
+		"Project",
+		"Community",
+		"Legal",
+	]);
+	await expect(footer.getByText("X · Coming soon")).toBeVisible();
+	await expect(footer.getByText("Discord · Coming soon")).toBeVisible();
+	await expect(footer.getByRole("link", { name: "Releases" })).toHaveAttribute(
+		"href",
+		"https://github.com/match-with-us/website/releases",
+	);
 	const theme = footer.getByRole("button", { name: /^Theme/ });
 	await expect(theme).toHaveAccessibleName(/System/);
+	await expect(theme).toHaveText("");
 	await theme.click();
 	await expect(theme).toHaveAccessibleName(/Light/);
 	await theme.press("Enter");
 	await expect(theme).toHaveAccessibleName(/Dark/);
 	await expect(page.locator("html")).toHaveClass(/dark/);
-	await page.getByRole("combobox", { name: "Language" }).click();
-	await page.getByRole("option", { name: "简体中文" }).click();
+	const language = footer.getByRole("button", { name: "Language · English" });
+	await language.press("Enter");
+	await expect(
+		page.getByRole("menuitemradio", { name: "English" }),
+	).toBeChecked();
+	await page.keyboard.press("Escape");
+	await expect(language).toBeFocused();
+	await language.click();
+	await page.getByRole("menuitemradio", { name: "简体中文" }).click();
 	await expect(page.locator("html")).toHaveAttribute("lang", "zh-CN");
 	await expect(page.getByRole("heading", { level: 1 })).toContainText(
 		"发现你的",
@@ -56,8 +76,8 @@ test("visitor can use the calendar, language and theme, then search the director
 	await page.reload();
 	await expect(page.locator("html")).toHaveAttribute("lang", "zh-CN");
 	await expect(page.locator("html")).toHaveClass(/dark/);
-	await page.getByRole("combobox", { name: "语言" }).click();
-	await page.getByRole("option", { name: "English" }).click();
+	await page.getByRole("button", { name: "语言 · 简体中文" }).click();
+	await page.getByRole("menuitemradio", { name: "English" }).click();
 	await page
 		.getByRole("link", { name: "Browse competitions", exact: true })
 		.click();
@@ -87,13 +107,45 @@ test("sign-in has its own layout and keyboard-accessible university chooser", as
 		name: "University",
 		exact: true,
 	});
-	await school.focus();
-	await school.press("Enter");
+	const primary = page.getByRole("button", {
+		name: "Continue with university",
+	});
+	const secondary = page.getByRole("link", { name: "Continue browsing" });
+	const primaryBox = (await primary.boundingBox())!;
+	const secondaryBox = (await secondary.boundingBox())!;
+	expect(secondaryBox.x).toBeCloseTo(primaryBox.x, 0);
+	expect(secondaryBox.width).toBeCloseTo(primaryBox.width, 0);
+	await school.click();
 	await expect(
 		page.getByRole("option", { name: "Example University" }),
 	).toBeVisible();
+	const panel = page.locator('[data-slot="select-content"]');
+	await expect(panel).toHaveAttribute("data-side", "bottom");
+	const field = (await school.boundingBox())!;
+	await expect
+		.poll(async () => {
+			const popup = (await panel.boundingBox())!;
+			return Math.max(
+				Math.abs(popup.x - field.x),
+				Math.abs(popup.width - field.width),
+			);
+		})
+		.toBeLessThan(1);
+	expect((await panel.boundingBox())!.y).toBeGreaterThanOrEqual(
+		field.y + field.height,
+	);
 	await page.keyboard.press("Escape");
 	await expect(school).toBeFocused();
+	await page.setViewportSize({
+		width: page.viewportSize()!.width,
+		height: 280,
+	});
+	await school.evaluate((field) =>
+		field.scrollIntoView({ block: "end", behavior: "instant" }),
+	);
+	await school.click();
+	await expect(panel).toHaveAttribute("data-side", "top");
+	await page.keyboard.press("Escape");
 	await expect(page.getByRole("contentinfo")).toHaveCount(0);
 	await expect(page.locator("select:visible")).toHaveCount(0);
 	expect(siteRequests).toHaveLength(0);

@@ -56,7 +56,10 @@
 [[end]]
 
 [[define "links"]]
-  [[range .Links]]<a href="[[.URL]]" target="_blank" rel="noreferrer">[[.Label]]</a>[[end]]
+  [[range .CommunityLinks]]
+    [[if .URL]]<a href="[[.URL]]" target="_blank" rel="noreferrer">[[.Label]]</a>
+    [[else]]<span class="py-1">[[.Label]] · [[T "navigation.comingSoon"]]</span>[[end]]
+  [[end]]
 [[end]]
 
 [[define "providers"]]

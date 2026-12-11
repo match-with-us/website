@@ -86,7 +86,7 @@ export function Login({
           <p className="text-muted-foreground">{t("account.chooseSchool")}</p>
           {alert ?? <LoginAlert code={new URLSearchParams(search).get("error")} />}
           <div data-island="login-form">{form ?? <LoginForm search={search} />}</div>
-          <div className="text-center">
+          <div className="grid">
             <ActionLink href="/competition" variant="secondary">
               {t("account.browse")}
             </ActionLink>

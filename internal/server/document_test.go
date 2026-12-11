@@ -4,12 +4,28 @@ import (
 	"encoding/json"
 	"io/fs"
 	"os"
+	"slices"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/gofiber/fiber/v3"
 )
+
+func TestFooterCommunityLinks(t *testing.T) {
+	d := documentModel{Links: []SocialLink{
+		{Label: "DISCORD", URL: "https://discord.example/community"},
+		{Label: "Mastodon", URL: "https://example.social/@campus"},
+	}}
+	want := []SocialLink{
+		{Label: "X"},
+		{Label: "Discord", URL: "https://discord.example/community"},
+		{Label: "Mastodon", URL: "https://example.social/@campus"},
+	}
+	if got := d.CommunityLinks(); !slices.Equal(got, want) {
+		t.Errorf("community links = %v, want %v", got, want)
+	}
+}
 
 // The binary smoke build has the same generated views as the distribution.
 // Go-only checkouts still exercise the query, authorization and calendar tests.
