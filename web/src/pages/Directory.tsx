@@ -1,77 +1,18 @@
-import {
-  IconAdjustmentsHorizontal,
-  IconArrowUpRight,
-  IconCalendar,
-  IconChevronRight,
-  IconPlus,
-  IconSearch,
-} from "@tabler/icons-react";
+import IconAdjustmentsHorizontal from "@tabler/icons-react/icons/IconAdjustmentsHorizontal";
+import IconChevronRight from "@tabler/icons-react/icons/IconChevronRight";
+import IconPlus from "@tabler/icons-react/icons/IconPlus";
+import IconSearch from "@tabler/icons-react/icons/IconSearch";
 import { useRouter, useRouterState } from "@tanstack/react-router";
-import { ActionLink, ErrorNotice, Loading, PageTitle } from "@/components/common";
+import { ActionLink, ErrorNotice, Loading, Page, PageTitle } from "@/components/common";
+import { EventRows } from "@/components/EventRows";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
-import {
-  type Competition,
-  type Dimension,
-  useCompetitionPage,
-  useMe,
-  useResource,
-} from "@/lib/api";
+import { Label } from "@/components/ui/label";
+import { type Dimension, useCompetitionPage, useMe, useResource } from "@/lib/api";
 import { useLocale } from "@/lib/locale";
-import { formatEndpoint } from "@/lib/time";
-export function Status({ value }: { value: string }) {
-  const { t } = useLocale();
-  return (
-    <span className={`status ${value}`}>
-      <i />
-      {value === "ongoing"
-        ? t("进行中", "Ongoing")
-        : value === "upcoming"
-          ? t("未开始", "Upcoming")
-          : t("已结束", "Ended")}
-    </span>
-  );
-}
-export function EventRows({ items }: { items: Competition[] }) {
-  const { lang, t } = useLocale();
-  if (!items.length)
-    return (
-      <div className="empty">
-        <IconCalendar size={28} stroke={1.3} />
-        <p>{t("没有符合条件的赛事。", "No matching competitions.")}</p>
-      </div>
-    );
-  return (
-    <ul className="event-list">
-      {items.map((c) => (
-        <li key={c.id}>
-          <a href={`/competition/${c.id}`}>
-            <div>
-              <Status value={c.status} />
-              {(c.withdrawn || c.moderated) && (
-                <span className="visibility">
-                  {c.moderated ? t("已下架", "Moderated") : t("已撤回", "Withdrawn")}
-                </span>
-              )}
-            </div>
-            <div className="event-content">
-              <h3>{c.title}</h3>
-              <span>{c.organizer}</span>
-            </div>
-            <div className="date-range">
-              <IconCalendar size={14} />
-              {formatEndpoint(c.start, c.timezone, lang)} –{" "}
-              {formatEndpoint(c.end, c.timezone, lang)}
-            </div>
-            <IconArrowUpRight className="event-arrow" size={17} />
-          </a>
-        </li>
-      ))}
-    </ul>
-  );
-}
 export function Directory() {
-  const { t } = useLocale();
+  const { localized, t } = useLocale();
   const router = useRouter();
   const search = useRouterState({ select: (s) => s.location.searchStr });
   const params = new URLSearchParams(search);
@@ -86,24 +27,21 @@ export function Directory() {
   }
   const currentPage = list.data?.page || 1;
   return (
-    <div className="page">
+    <Page>
       <PageTitle
-        title={t("赛事目录", "Competition directory")}
-        description={t(
-          "查找与你的学科、兴趣和时间安排相合的比赛。",
-          "Find competitions that fit your interests and schedule.",
-        )}
+        title={t("detail.directory")}
+        description={t("directory.description")}
         action={
           me.data?.user?.complete && (
             <ActionLink href="/competition/new" primary>
               <IconPlus />
-              {t("创建赛事", "Create competition")}
+              {t("editor.create")}
             </ActionLink>
           )
         }
       />
       <form
-        className="search-row"
+        className="flex items-center gap-3"
         onSubmit={(e) => {
           e.preventDefault();
           update("q", String(new FormData(e.currentTarget).get("q") || "").trim());
@@ -111,28 +49,29 @@ export function Directory() {
       >
         <IconSearch size={20} />
         <Input
-          aria-label={t("搜索赛事", "Search competitions")}
+          aria-label={t("directory.searchLabel")}
           key={params.get("q")}
           name="q"
           defaultValue={params.get("q") || ""}
-          placeholder={t("搜索赛事名称、摘要或主办方", "Search titles, summaries or organizers")}
+          placeholder={t("directory.searchPlaceholder")}
         />
-        <Button type="submit">{t("搜索", "Search")}</Button>
+        <Button type="submit">{t("directory.search")}</Button>
       </form>
-      <div className="directory-grid">
-        <aside className="filters">
-          <header>
-            <h2>
+      <div className="grid items-start gap-8 md:grid-cols-[12rem_minmax(0,1fr)]">
+        <aside className="space-y-5 border-b pb-5 md:border-r md:border-b-0 md:pr-5">
+          <header className="flex items-center justify-between gap-2">
+            <h2 className="flex items-center gap-2 text-xl">
               <IconAdjustmentsHorizontal size={18} />
-              {t("筛选", "Filters")}
+              {t("directory.filters")}
             </h2>
-            <button
-              className="inline-link"
+            <Button
+              variant="link"
+              size="sm"
               type="button"
               onClick={() => router.history.push("/competition")}
             >
-              {t("重置", "Reset")}
-            </button>
+              {t("directory.reset")}
+            </Button>
           </header>
           {dims.error ? (
             <ErrorNotice error={dims.error} />
@@ -144,34 +83,36 @@ export function Directory() {
                     .filter((tag) => d.key !== "status" || tag.key !== "ended")
                     .map((tag) => tag.key);
               return (
-                <fieldset key={d.key}>
-                  <legend>{t(d.nameZh, d.nameEn)}</legend>
+                <fieldset key={d.key} className="space-y-2">
+                  <legend className="mb-2 text-sm font-semibold">
+                    {localized(d.nameZh, d.nameEn)}
+                  </legend>
                   {d.tags.map((tag) => (
-                    <label key={tag.key}>
-                      <input
-                        type="checkbox"
+                    <Label key={tag.key} htmlFor={`filter-${d.key}-${tag.key}`}>
+                      <Checkbox
+                        id={`filter-${d.key}-${tag.key}`}
                         checked={selected.includes(tag.key)}
-                        onChange={(e) =>
+                        onCheckedChange={(checked) =>
                           update(
                             d.key,
-                            (e.target.checked
+                            (checked
                               ? [...selected, tag.key]
                               : selected.filter((k) => k !== tag.key)
                             ).join(","),
                           )
                         }
                       />
-                      {t(tag.nameZh, tag.nameEn)}
-                    </label>
+                      {localized(tag.nameZh, tag.nameEn)}
+                    </Label>
                   ))}
                 </fieldset>
               );
             })
           )}
         </aside>
-        <div className="directory-results">
-          <div className="result-count" aria-live="polite">
-            {list.data && t(`共 ${list.data.total} 场赛事`, `${list.data.total} competitions`)}
+        <div className="min-w-0 space-y-3">
+          <div className="text-sm text-muted-foreground" aria-live="polite">
+            {list.data && t("directory.total", { count: list.data.total })}
           </div>
           {list.isPending ? (
             <Loading />
@@ -181,13 +122,16 @@ export function Directory() {
             <EventRows items={list.data.items} />
           )}
           {list.data && list.data.total > list.data.pageSize && (
-            <nav className="pagination" aria-label={t("分页", "Pagination")}>
+            <nav
+              className="flex flex-wrap items-center justify-center gap-3 pt-4 text-sm"
+              aria-label={t("directory.pagination")}
+            >
               <Button
                 variant="outline"
                 disabled={currentPage <= 1}
                 onClick={() => update("page", String(currentPage - 1))}
               >
-                {t("上一页", "Previous")}
+                {t("account.previous")}
               </Button>
               <span>
                 {currentPage} / {Math.ceil(list.data.total / list.data.pageSize)}
@@ -197,13 +141,13 @@ export function Directory() {
                 disabled={currentPage * list.data.pageSize >= list.data.total}
                 onClick={() => update("page", String(currentPage + 1))}
               >
-                {t("下一页", "Next")}
+                {t("account.next")}
                 <IconChevronRight />
               </Button>
             </nav>
           )}
         </div>
       </div>
-    </div>
+    </Page>
   );
 }

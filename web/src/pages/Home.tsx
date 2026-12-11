@@ -1,199 +1,108 @@
+import IconArrowRight from "@tabler/icons-react/icons/IconArrowRight";
+import IconBookmark from "@tabler/icons-react/icons/IconBookmark";
+import IconCalendarEvent from "@tabler/icons-react/icons/IconCalendarEvent";
+import IconFilter from "@tabler/icons-react/icons/IconFilter";
+import { lazy, Suspense } from "react";
+import { ActionLink, ErrorNotice, Loading } from "@/components/common";
 import {
-  IconArrowRight,
-  IconBookmark,
-  IconCalendarEvent,
-  IconFilter,
-  IconMinus,
-  IconPlus,
-} from "@tabler/icons-react";
-import { useState } from "react";
-import { Calendar } from "@/components/Calendar";
-import { ActionLink, ErrorNotice, Loading, PageTitle } from "@/components/common";
-import { useCompetitionPage, useMe } from "@/lib/api";
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion";
+import { useMe } from "@/lib/api";
 import { useLocale } from "@/lib/locale";
-import { EventRows } from "./Directory";
+
+const Dashboard = lazy(() => import("./Dashboard"));
+const Calendar = lazy(() =>
+  import("@/components/Calendar").then((module) => ({ default: module.Calendar })),
+);
 
 function Landing() {
   const { t } = useLocale();
   return (
-    <div className="landing">
-      <section className="hero">
-        <div className="hero-in">
-          <div className="hero-copy">
-            <div className="rule-mark" aria-hidden="true" />
-            <h1>
-              {t("发现你的", "Find your next")}
+    <>
+      <section className="border-b bg-muted/25">
+        <div className="mx-auto max-w-7xl px-5 lg:px-10 grid items-center gap-10 py-12 md:grid-cols-[minmax(0,1.3fr)_minmax(18rem,0.8fr)] md:py-20">
+          <div className="space-y-6">
+            <h1 className="font-serif text-5xl leading-none tracking-tight sm:text-6xl xl:text-7xl">
+              {t("home.titleFirst")}
               <br />
-              <em>{t("下一场竞赛。", "competition.")}</em>
+              <em className="text-primary not-italic">{t("home.titleLast")}</em>
             </h1>
-            <p>
-              {t(
-                "在一个地方查找高校赛事，对照赛期与学科方向，把感兴趣的比赛放进自己的日历。",
-                "Discover university competitions across disciplines, compare dates, and keep the opportunities you care about in one calendar.",
-              )}
-            </p>
-            <div className="hero-actions">
+            <p className="max-w-prose text-lg text-muted-foreground">{t("home.introduction")}</p>
+            <div className="flex flex-wrap gap-3">
               <ActionLink href="/login" primary>
-                {t("校园账号登录", "University sign-in")}
+                {t("account.signIn")}
                 <IconArrowRight />
               </ActionLink>
-              <a className="text-action" href="/competition">
-                {t("浏览赛事", "Browse competitions")}
+              <ActionLink href="/competition">
+                {t("account.browseCompetitions")}
                 <IconArrowRight size={16} />
-              </a>
+              </ActionLink>
             </div>
           </div>
-          <div className="hero-calendar">
-            <Calendar />
+          <div className="mx-auto w-full max-w-sm">
+            <Suspense
+              fallback={
+                <div className="min-h-96" aria-busy="true">
+                  <Loading />
+                </div>
+              }
+            >
+              <Calendar />
+            </Suspense>
           </div>
         </div>
       </section>
-      <section id="problem" className="editorial problem">
-        <header>
-          <h2>{t("好赛事，散落在各处。", "Great opportunities are scattered.")}</h2>
-        </header>
-        <p>
-          {t(
-            "一张海报、一篇推送、一条群聊消息。等你找回报名网页，可能已经错过了比赛。赛事目录把分散的公告整理成可查找、可核对的条目。",
-            "A campus poster, a newsletter, a link in a group chat. By the time you find the announcement again, the event may be over. A shared directory keeps the original sources, dates and disciplines together.",
-          )}
-        </p>
-      </section>
-      <section id="solution" className="solution-section">
-        <div className="editorial">
-          <h2>{t("从发现到参加", "From discovery to your calendar")}</h2>
-          <div className="steps">
-            {[
-              [
-                IconFilter,
-                t("按兴趣筛选", "Explore by interest"),
-                t(
-                  "组合学科、赛事类型和状态，缩小查找范围。",
-                  "Combine disciplines, formats and status to narrow your search.",
-                ),
-              ],
-              [
-                IconCalendarEvent,
-                t("核对正式赛期", "Compare the dates"),
-                t(
-                  "阅读赛程、备注与原始公告，前往主办方页面报名。",
-                  "Read the schedule and original notices, then register with the organizer.",
-                ),
-              ],
-              [
-                IconBookmark,
-                t("关注值得投入的赛事", "Follow a competition"),
-                t(
-                  "使用校园账号登录，让关注的比赛出现在个人月历。",
-                  "Sign in with your university and track followed events in your personal calendar.",
-                ),
-              ],
-            ].map(([Icon, title, body]) => {
-              const I = Icon as typeof IconFilter;
-              return (
-                <article key={String(title)}>
-                  <I size={24} stroke={1.5} />
-                  <h3>{String(title)}</h3>
-                  <p>{String(body)}</p>
-                </article>
-              );
-            })}
-          </div>
-        </div>
-      </section>
-      <section className="editorial faq" id="faq">
-        <h2>{t("常见问题", "Common questions")}</h2>
-        <div>
-          {[
-            [
-              t("谁可以查看比赛？", "Who can browse competitions?"),
-              t(
-                "任何人都可以浏览公开赛事、来源和全站月历。",
-                "Anyone can browse public listings, their sources and the global calendar.",
-              ),
-            ],
-            [
-              t("怎样发布一场竞赛？", "How can I publish a competition?"),
-              t(
-                "使用已接入的高校账号登录，完善资料后，在赛事目录选择创建赛事。",
-                "Sign in with a supported university account, complete your profile, then choose Create competition in the directory.",
-              ),
-            ],
-            [
-              t("在哪里报名？", "Where do I register?"),
-              t(
-                "赛事详情提供主办方报名链接或来源公告，由主办方处理报名。",
-                "Open the registration link or original notice on the detail page. The organizer handles enrollment.",
-              ),
-            ],
-          ].map(([q, a]) => (
-            <details key={q}>
-              <summary>
-                {q}
-                <IconPlus className="plus" size={18} />
-                <IconMinus className="minus" size={18} />
-              </summary>
-              <p>{a}</p>
-            </details>
-          ))}
-        </div>
-      </section>
-    </div>
-  );
-}
-function DashboardColumn({ scope }: { scope: "global" | "personal" }) {
-  const { t } = useLocale();
-  const data = useCompetitionPage(`/competitions?scope=${scope}`);
-  return (
-    <section className="dash-column">
-      <h2>{scope === "global" ? t("全站赛事", "All competitions") : t("我的关注", "Following")}</h2>
-      <Calendar scope={scope} />
-      {data.error ? (
-        <ErrorNotice error={data.error} />
-      ) : data.data ? (
-        <EventRows items={data.data.items} />
-      ) : (
-        <Loading />
-      )}
-      <a
-        className="inline-link"
-        href={`/competition${scope === "personal" ? "?scope=personal" : ""}`}
+      <section
+        id="problem"
+        className="mx-auto max-w-7xl px-5 lg:px-10 grid gap-6 py-14 md:grid-cols-2 md:py-20"
       >
-        {t("查看列表", "View directory")}
-        <IconArrowRight size={16} />
-      </a>
-    </section>
-  );
-}
-function Dashboard() {
-  const { t } = useLocale();
-  const [tab, setTab] = useState("personal");
-  return (
-    <div className="page">
-      <PageTitle
-        title={t("我的工作台", "Dashboard")}
-        description={t(
-          "对照个人与全站赛期。",
-          "Your calendar alongside the competition directory.",
-        )}
-      />
-      <fieldset className="dash-tabs" aria-label={t("日历范围", "Calendar scope")}>
-        {(["personal", "global"] as const).map((scope) => (
-          <button
-            type="button"
-            aria-pressed={scope === tab}
-            key={scope}
-            onClick={() => setTab(scope)}
-          >
-            {scope === "global" ? t("全站", "All competitions") : t("个人", "Following")}
-          </button>
-        ))}
-      </fieldset>
-      <div className={`dashboard active-${tab}`}>
-        <DashboardColumn scope="personal" />
-        <DashboardColumn scope="global" />
-      </div>
-    </div>
+        <header>
+          <h2>{t("home.problemTitle")}</h2>
+        </header>
+        <p>{t("home.problemBody")}</p>
+      </section>
+      <section id="solution" className="border-y bg-muted/35">
+        <div className="mx-auto max-w-7xl px-5 lg:px-10 py-14 md:py-20">
+          <h2>{t("home.solutionTitle")}</h2>
+          <div className="mt-8 grid gap-6 md:grid-cols-3">
+            {(
+              [
+                [IconFilter, t("home.exploreTitle"), t("home.exploreBody")],
+                [IconCalendarEvent, t("home.compareTitle"), t("home.compareBody")],
+                [IconBookmark, t("home.followTitle"), t("home.followBody")],
+              ] as const
+            ).map(([Icon, title, body]) => (
+              <article className="space-y-3 border-t pt-5 [&>p]:text-muted-foreground" key={title}>
+                <Icon className="text-primary" size={24} stroke={1.5} />
+                <h3>{title}</h3>
+                <p>{body}</p>
+              </article>
+            ))}
+          </div>
+        </div>
+      </section>
+      <section
+        className="mx-auto max-w-7xl px-5 lg:px-10 grid gap-6 py-14 md:grid-cols-[1fr_2fr] md:py-20"
+        id="faq"
+      >
+        <h2>{t("home.faqTitle")}</h2>
+        <Accordion>
+          {[
+            [t("home.browseQuestion"), t("home.browseAnswer")],
+            [t("home.publishQuestion"), t("home.publishAnswer")],
+            [t("home.registerQuestion"), t("home.registerAnswer")],
+          ].map(([q, a]) => (
+            <AccordionItem key={q}>
+              <AccordionTrigger>{q}</AccordionTrigger>
+              <AccordionContent>{a}</AccordionContent>
+            </AccordionItem>
+          ))}
+        </Accordion>
+      </section>
+    </>
   );
 }
 export function Home() {
@@ -203,7 +112,9 @@ export function Home() {
   ) : me.error ? (
     <ErrorNotice error={me.error} />
   ) : me.data?.user ? (
-    <Dashboard />
+    <Suspense fallback={<Loading />}>
+      <Dashboard />
+    </Suspense>
   ) : (
     <Landing />
   );
