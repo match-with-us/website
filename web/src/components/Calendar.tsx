@@ -7,7 +7,7 @@ import { type CalendarEvent, useResource } from "@/lib/api";
 import { useLocale } from "@/lib/locale";
 import { calendarZone, localDay } from "@/lib/time";
 import { ErrorNotice } from "./common";
-import { Button } from "./ui/button";
+import { Button, buttonVariants } from "./ui/button";
 import { Calendar as MonthGrid } from "./ui/calendar";
 import { Card, CardContent, CardFooter } from "./ui/card";
 
@@ -155,8 +155,18 @@ export function CalendarFrame({
       data-calendar-loaded={loaded}
     >
       <Card size="sm" className="gap-0 border pt-0 shadow-none">
-        <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-1 bg-foreground px-3 py-2 text-background">
-          <IconCalendarMonth size={17} aria-hidden="true" />
+        <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-1 bg-foreground px-3 py-2 text-background">
+          <span aria-hidden="true" className="grid items-center justify-items-start">
+            <span
+              className={buttonVariants({
+                variant: "secondary",
+                className: "invisible col-start-1 row-start-1",
+              })}
+            >
+              {t("calendar.today")}
+            </span>
+            <IconCalendarMonth size={17} className="col-start-1 row-start-1" />
+          </span>
           <strong className="text-center font-mono text-xs font-semibold uppercase">
             {t("calendar.title")}
           </strong>

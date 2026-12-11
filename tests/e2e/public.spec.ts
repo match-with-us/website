@@ -11,6 +11,19 @@ test("visitor can use the calendar, language and theme, then search the director
 	const grid = calendar.getByRole("grid");
 	await expect(grid).toHaveAttribute("aria-label", /.+/);
 	const initialMonth = (await grid.getAttribute("aria-label"))!;
+	const measures = await calendar.evaluate((element) => {
+		const grid = element.querySelector('[role="grid"]')!;
+		return {
+			grid: grid.getBoundingClientRect().width,
+			card: element.getBoundingClientRect().width,
+		};
+	});
+	expect(measures.grid).toBeGreaterThan(measures.card * 0.75);
+	const secondary = page.getByRole("link", {
+		name: "Browse competitions",
+		exact: true,
+	});
+	await expect(secondary).not.toHaveCSS("border-color", "rgba(0, 0, 0, 0)");
 	await page.evaluate(() => document.fonts.ready);
 	await page.screenshot({
 		path: `/artifacts/landing-${info.project.name}-light.png`,

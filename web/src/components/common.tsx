@@ -39,7 +39,9 @@ export function ActionLink({
   return (
     <a
       href={href}
-      className={buttonVariants({ variant: variant ?? (primary ? "default" : "outline"), size })}
+      className={cn(
+        buttonVariants({ variant: variant ?? (primary ? "default" : "outline"), size }),
+      )}
     >
       {children}
     </a>
@@ -99,8 +101,8 @@ export function PageTitle({
   action?: ReactNode;
 }) {
   return (
-    <div className="flex flex-col justify-between gap-4 pb-4 sm:flex-row sm:items-end">
-      <div>
+    <div className="flex flex-col justify-between gap-4 pb-4 sm:flex-row sm:flex-wrap sm:items-end">
+      <div className="min-w-0 sm:flex-1 sm:basis-xs">
         <h1>{title}</h1>
         {description && <p className="mt-3 max-w-prose text-muted-foreground">{description}</p>}
       </div>

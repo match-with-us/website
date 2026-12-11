@@ -53,11 +53,11 @@ export function Landing({ calendar }: { calendar: ReactNode }) {
   const { t } = useLocale();
   return (
     <>
-      <section className="grid-paper border-b">
+      <section className="@container/hero grid-paper border-b">
         <div className="mx-auto grid max-w-7xl items-center gap-10 px-5 py-10 md:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] md:py-20 lg:px-10">
           <div className="space-y-6">
             <div aria-hidden="true" className="h-1 w-14 bg-primary" />
-            <h1 className="font-serif text-5xl leading-none sm:text-6xl xl:text-7xl">
+            <h1 className="font-serif text-4xl leading-none @sm/hero:text-5xl @2xl/hero:text-6xl @7xl/hero:text-7xl">
               {t("home.titleFirst")}
               <br />
               <em className="text-primary not-italic dark:text-sidebar-primary">
