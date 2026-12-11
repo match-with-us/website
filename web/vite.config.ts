@@ -2,7 +2,29 @@ import { fileURLToPath } from "node:url";
 import tailwindcss from "@tailwindcss/vite";
 import { tanstackStart } from "@tanstack/react-start/plugin/vite";
 import react from "@vitejs/plugin-react";
-import { defineConfig, type Plugin } from "vite";
+import compression from "compression";
+import { type Connect, defineConfig, type Plugin } from "vite";
+
+function compressDevAssets(): Plugin {
+  return {
+    name: "compress-dev-assets",
+    configureServer({ middlewares }) {
+      // The middleware uses Node HTTP request/response APIs. Its published
+      // declarations specialize the handler to Express's extended interfaces.
+      const compress = compression({
+        filter: (_req, res) =>
+          /^(?:text\/css|(?:text|application)\/javascript)\b/i.test(
+            String(res.getHeader("Content-Type")),
+          ),
+      }) as Connect.NextHandleFunction;
+      middlewares.use((req, res, next) => {
+        if (req.method !== "GET" || req.url?.startsWith("/api/") || req.headers.range)
+          return next();
+        compress(req, res, next);
+      });
+    },
+  };
+}
 
 function canonicalDevEntry(origin: URL): Plugin {
   return {
@@ -41,6 +63,7 @@ export default defineConfig({
   preview: { host: "127.0.0.1" },
   plugins: [
     canonicalDevEntry(devOrigin),
+    compressDevAssets(),
     tailwindcss(),
     tanstackStart({ spa: { enabled: true } }),
     react(),
