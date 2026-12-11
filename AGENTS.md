@@ -7,7 +7,7 @@ Repository-wide rules for AI agents. Read `docs/README.md` before starting work.
 - Write all documentation in English.
 - At the start of each task, write or update the relevant plan or spec under `docs/` before changing code, and keep it current.
 - Use `docs/README.md` as the documentation entry point.
-- Record durable decisions as ADRs in `docs/adr/`. ADRs may be revised while a version is in development; once that version is committed, they become immutable and can only be superseded by a new ADR.
+- Record durable decisions as ADRs in `docs/adrs/`. ADRs may be revised while a version is in development; once that version is committed, they become immutable and can only be superseded by a new ADR.
 
 ## Git
 
