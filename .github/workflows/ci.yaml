@@ -124,6 +124,7 @@ jobs:
           if (( ${#image_tag} > 128 )); then image_tag="sha-$GITHUB_SHA"; fi
           image="ghcr.io/${GITHUB_REPOSITORY,,}:$image_tag"
           docker buildx build --platform linux/amd64,linux/arm64 --tag "$image" --push .
+          docker logout ghcr.io
           anonymous_config=$(mktemp -d)
           docker --config "$anonymous_config" manifest inspect "$image" |
             jq -e '[.manifests[].platform | select(.os == "linux") | .architecture] | unique == ["amd64", "arm64"]'
