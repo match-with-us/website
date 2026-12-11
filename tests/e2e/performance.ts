@@ -62,7 +62,7 @@ async function sample(page: Page, reload = false) {
 		const offRouteScripts = [...requests.values()].filter(
 			({ type, path }) =>
 				type === "Script" &&
-				/\/(?:@tabler_icons-react\.js|react-day-picker_locale\.js|react-markdown\.js|Markdown(?:-[\w-]+\.js|\.tsx))$/.test(
+				/\/(?:@tabler_icons-react\.js|react-day-picker_locale\.js|react-markdown\.js|(?:Markdown|RichEditor)(?:-[\w-]+\.js|\.tsx)|(?:@milkdown|prosemirror)[^/]*\.js)$/.test(
 					path,
 				),
 		);

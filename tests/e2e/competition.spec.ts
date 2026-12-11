@@ -1,36 +1,5 @@
-import { expect, test, type Page } from "@playwright/test";
-
-const origin = process.env.BASE_URL ?? "http://app.test:8080";
-
-async function campusLogin(page: Page, account: "learner" | "editor") {
-	await expect(
-		page.getByRole("heading", { name: "University sign-in" }),
-	).toBeVisible();
-	await page.getByRole("combobox", { name: "University", exact: true }).click();
-	await page.getByRole("option", { name: "Example University" }).click();
-	await page.getByRole("button", { name: "Continue with university" }).click();
-	await expect(page).toHaveURL(/^http:\/\/dex\.test:5556\/dex\//);
-	await page.locator("#login").fill(`${account}@example.test`);
-	await page.locator("#password").fill("password");
-	await page.locator("form button[type=submit]").click();
-	await page.waitForURL(
-		(url) => url.origin === origin && !url.pathname.startsWith("/api/"),
-	);
-	if (new URL(page.url()).pathname === "/settings/profile") {
-		await page
-			.getByRole("textbox", { name: "Username", exact: true })
-			.fill(account);
-		await page
-			.getByRole("textbox", { name: "Display name", exact: true })
-			.fill(`Test ${account}`);
-		await expect(
-			page.getByRole("checkbox", {
-				name: "Show my university on public listings",
-			}),
-		).not.toBeChecked();
-		await page.getByRole("button", { name: "Save profile" }).click();
-	}
-}
+import { expect, test } from "@playwright/test";
+import { campusLogin, origin } from "./campus";
 
 test("publish, discover, sign in, follow, edit and withdraw", async ({
 	page,
@@ -124,14 +93,52 @@ test("publish, discover, sign in, follow, edit and withdraw", async ({
 	await page
 		.getByRole("textbox", { name: "Link label 2", exact: true })
 		.fill("Contest rules");
-	await page
-		.getByLabel("Markdown notes")
-		.fill("## Equipment\nBring a **notebook**.");
-	await expect(
-		page
-			.getByRole("region", { name: "Preview" })
-			.getByRole("heading", { name: "Equipment" }),
-	).toBeVisible();
+	const notes = page.getByRole("textbox", {
+		name: "Markdown notes",
+		exact: true,
+	});
+	const bold = page.getByRole("button", { name: "Bold", exact: true });
+	if (info.project.name === "mobile") {
+		await notes.click();
+		await page.getByRole("button", { name: "Heading", exact: true }).click();
+		await page.keyboard.insertText("Equipment");
+		await page.keyboard.press("Enter");
+		await page.keyboard.insertText("Bring a ");
+		await bold.click();
+		await page.keyboard.insertText("notebook");
+		await bold.click();
+		await page.keyboard.insertText(". 实验");
+		await expect(notes.locator("strong")).toHaveText("notebook");
+		await page.keyboard.press("Enter");
+		await page
+			.getByRole("button", { name: "Insert table", exact: true })
+			.click();
+		const table = notes.getByRole("table");
+		await table.getByRole("cell").first().click();
+		const before = await table.getByRole("row").count();
+		await page
+			.getByRole("button", { name: "Insert row below", exact: true })
+			.click();
+		await expect(table.getByRole("row")).toHaveCount(before + 1);
+		const columns = await table.getByRole("columnheader").count();
+		await page
+			.getByRole("button", { name: "Insert column to the right", exact: true })
+			.click();
+		await expect(table.getByRole("columnheader")).toHaveCount(columns + 1);
+	} else {
+		await notes.fill("## Equipment\nBring a notebook.");
+		await notes.evaluate((el) => {
+			const input = el as HTMLTextAreaElement;
+			const start = input.value.indexOf("notebook");
+			input.setSelectionRange(start, start + "notebook".length);
+		});
+		await bold.click();
+		const preview = page.getByRole("region", { name: "Preview" });
+		await expect(
+			preview.getByRole("heading", { name: "Equipment" }),
+		).toBeVisible();
+		await expect(preview.locator("strong")).toHaveText("notebook");
+	}
 	await page.getByRole("button", { name: "Publish competition" }).click();
 	await expect(page.getByRole("heading", { name: title })).toBeVisible();
 	const rareGlyphFaces = await page.evaluate(async () => {
