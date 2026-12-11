@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.2.0](https://github.com/match-with-us/website/releases/tag/v0.2.0) — 2026-12-11
+
+- Serve bilingual page content, competition articles and authorized first-page data from the Go application. Populate public calendar markers independently and return document-level error statuses.
+- Share responsive event cards, full-width calendars, localized schedule fields, article typography and preference controls across their entry points.
+- Add a four-destination mobile activity bar, collapsible desktop sidebar and combined member settings with compatible profile and security links.
+- Restore the compact calendar, editorial landing details and independent FAQ expansion. Group public footer links and retain a separate school sign-in layout.
+- Keep first-visit font transfers within the 600 KiB budget in both languages by including the reviewed interface text in the self-hosted font subsets.
+- Quietly restart expired or cancelled school sign-ins. Request online identity scopes and preserve verified return destinations.
+
 ## [0.1.1](https://github.com/match-with-us/website/releases/tag/v0.1.1) — 2026-12-11
 
 - Use the Sera interface components across the directory, including keyboard-accessible selectors, a searchable time-zone picker and a dedicated sign-in layout.

@@ -19,7 +19,7 @@ import (
 
 func command() *cobra.Command {
 	var filename string
-	root := &cobra.Command{Use: "matchwithus", Version: "0.1.1", SilenceUsage: true, SilenceErrors: true}
+	root := &cobra.Command{Use: "matchwithus", Version: "0.2.0", SilenceUsage: true, SilenceErrors: true}
 	root.PersistentFlags().StringVar(&filename, "config", "config.yaml", "application YAML configuration")
 	serve := &cobra.Command{Use: "serve", Args: cobra.NoArgs, Short: "Serve the website and API", RunE: func(cmd *cobra.Command, args []string) error {
 		cfg, e := server.ReadConfig(filename)
