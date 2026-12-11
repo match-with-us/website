@@ -57,6 +57,17 @@ async function sample(page: Page, reload = false) {
 		await page.evaluate(() => document.fonts.ready.then(() => undefined));
 		await page.waitForLoadState("networkidle");
 		if (httpFailures.length) throw new Error(httpFailures.join("\n"));
+		const offRouteScripts = [...requests.values()].filter(
+			({ type, path }) =>
+				type === "Script" &&
+				/\/(?:@tabler_icons-react\.js|react-day-picker_locale\.js|react-markdown\.js|Markdown(?:-[\w-]+\.js|\.tsx))$/.test(
+					path,
+				),
+		);
+		expect(
+			offRouteScripts,
+			"The home page imports only its icons, locales and features",
+		).toEqual([]);
 		const paint = await page.evaluate(() => {
 			const { readPerformance } = window as Window & {
 				readPerformance: () => { lcpMs: number; calendarMs: number };

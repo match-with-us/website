@@ -10,7 +10,7 @@ Development uses Go 1.27.5, Bun 1.4.5, PostgreSQL 18+, Valkey, Docker Compose an
 bun run dev
 ```
 
-Open **http://localhost:5173**. Choose Example University and sign in with `learner@example.test` and password `password`. A second development identity is `editor@example.test` with the same password. Complete the username and display name before publishing or following. The frontend proxies API requests to Go on port 8080. Visiting through the configured localhost origin keeps the OIDC callback and cookies consistent.
+Open **http://localhost:5173**. Choose Example University and sign in with `learner@example.test` and password `password`. A second development identity is `editor@example.test` with the same password. Complete the username and display name before publishing or following. The frontend proxies API requests to Go on port 8080. With SSH, forward ports 5173 and 5556. Vite redirects loopback aliases to the configured app origin before sign-in. The launcher accepts `MATCH_DEV_APP_ORIGIN` and `MATCH_DEV_DEX_ORIGIN` for custom origins. Both the browser and the Go process must be able to reach the configured Dex issuer.
 
 The launcher starts Dex on loopback port 5556 using its official image. PostgreSQL and Valkey use private Unix sockets and data under `.local/`. Set `MATCH_DEV_DIR` to choose another development data directory. Ctrl-C stops the foreground services and preserves development data. Run `docker compose -f compose.dev.yaml down` to stop the separate development issuer. Set `MATCH_DATABASE_URL` and/or `MATCH_REDIS_URL` before starting to use existing local services. For a deliberate pre-1.0 schema rebuild, stop the launcher, move `.local` to a backup path, and launch again.
 

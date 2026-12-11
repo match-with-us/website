@@ -6,9 +6,8 @@ async function campusLogin(page: Page, account: "learner" | "editor") {
 	await expect(
 		page.getByRole("heading", { name: "University sign-in" }),
 	).toBeVisible();
-	await page
-		.getByRole("combobox", { name: "University", exact: true })
-		.selectOption("campus");
+	await page.getByRole("combobox", { name: "University", exact: true }).click();
+	await page.getByRole("option", { name: "Example University" }).click();
 	await page.getByRole("button", { name: "Continue with university" }).click();
 	await expect(page).toHaveURL(/^http:\/\/dex\.test:5556\/dex\//);
 	await page.locator("#login").fill(`${account}@example.test`);
@@ -25,7 +24,9 @@ async function campusLogin(page: Page, account: "learner" | "editor") {
 			.getByRole("textbox", { name: "Display name", exact: true })
 			.fill(`Test ${account}`);
 		await expect(
-			page.getByLabel("Show my university on public listings"),
+			page.getByRole("checkbox", {
+				name: "Show my university on public listings",
+			}),
 		).not.toBeChecked();
 		await page.getByRole("button", { name: "Save profile" }).click();
 	}
@@ -35,7 +36,7 @@ test("publish, discover, sign in, follow, edit and withdraw", async ({
 	page,
 	browser,
 }, info) => {
-	const title = `Photon Challenge ${info.project.name}`;
+	const title = `Photon Challenge ${info.project.name} 龘`;
 	const summary = "Compare diffraction measurements with university teams.";
 	const day = new Intl.DateTimeFormat("en-CA", {
 		timeZone: "Asia/Shanghai",
@@ -57,6 +58,12 @@ test("publish, discover, sign in, follow, edit and withdraw", async ({
 	await page
 		.getByLabel("Registration URL")
 		.fill("https://example.test/register");
+	const zone = page.getByRole("combobox", { name: "Event time zone" });
+	await zone.fill("Shanghai");
+	await page
+		.getByRole("option", { name: "Asia/Shanghai", exact: true })
+		.click();
+	await expect(zone).toHaveValue("Asia/Shanghai");
 	await page.locator('input[aria-label="Start date"]').fill(day);
 	await page.locator('input[aria-label="End date"]').fill(day);
 	await page.getByRole("checkbox", { name: "Physics", exact: true }).check();
@@ -84,6 +91,11 @@ test("publish, discover, sign in, follow, edit and withdraw", async ({
 	).toBeVisible();
 	await page.getByRole("button", { name: "Publish competition" }).click();
 	await expect(page.getByRole("heading", { name: title })).toBeVisible();
+	const rareGlyphFaces = await page.evaluate(async () => {
+		const faces = await document.fonts.load('600 24px "Match Serif"', "龘");
+		return faces.map((face) => face.status);
+	});
+	expect(rareGlyphFaces).toContain("loaded");
 	const path = new URL(page.url()).pathname;
 	const visitor = await browser.newContext({
 		baseURL: origin,
@@ -153,8 +165,11 @@ test("publish, discover, sign in, follow, edit and withdraw", async ({
 		await expect(
 			page.getByText(summary + " Updated.", { exact: true }),
 		).toBeVisible();
-		page.once("dialog", (dialog) => dialog.accept());
 		await page.getByRole("button", { name: "Withdraw competition" }).click();
+		await page
+			.getByRole("alertdialog")
+			.getByRole("button", { name: "Withdraw competition" })
+			.click();
 		await expect(page.getByRole("button", { name: "Republish" })).toBeVisible();
 		expect((await visitor.request.get(path)).status()).toBe(404);
 		await page.goto("/profile");
