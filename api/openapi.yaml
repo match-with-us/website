@@ -51,12 +51,13 @@ paths:
     get:
       operationId: startLogin
       summary: Start a school login
+      description: Starts an independent ten-minute transaction for this browser tab.
       security:
         - {}
         - session: []
       responses:
         "302":
-          description: Redirect to the next step
+          description: Redirect to the university, or to the login page with a recoverable error.
         default:
           description: Request failed
           content:
@@ -74,17 +75,23 @@ paths:
           required: false
           schema:
             type: string
-          description: returnTo
+          description: Local application path to resume after authentication.
   "/auth/callback/{key}":
     get:
       operationId: finishLogin
       summary: Complete a school login
+      description: Binds the returned state to its callback-scoped browser cookie and consumes the transaction once.
       security:
         - {}
         - session: []
       responses:
         "302":
-          description: Redirect to the next step
+          description: >
+            Redirect to the requested page or profile setup on success. On an
+            interrupted login, redirect to /login with an error query parameter
+            (denied, invalid_login_state, expired_login, provider_unavailable,
+            or identity_verification_failed). Only a verified transaction can
+            supply a returnTo path after a callback error.
         default:
           description: Request failed
           content:

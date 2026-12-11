@@ -1,5 +1,5 @@
 listen: "127.0.0.1:8080"
-public_url: "http://localhost:5173"
+public_url: "${MATCH_DEV_APP_ORIGIN}"
 development: true
 database_url: "${MATCH_DATABASE_URL}"
 redis_url: "${MATCH_REDIS_URL}"
@@ -7,7 +7,7 @@ schools:
   - key: campus
     name_zh: 测试大学
     name_en: Example University
-    issuer: "http://localhost:5556/dex"
+    issuer: "${MATCH_DEV_DEX_ORIGIN}/dex"
     client_id: matchwithus-dev
     client_secret: local-client-secret
     name_claim: name

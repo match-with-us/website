@@ -45,7 +45,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Start a school login */
+        /**
+         * Start a school login
+         * @description Starts an independent ten-minute transaction for this browser tab.
+         */
         get: operations["startLogin"];
         put?: never;
         post?: never;
@@ -62,7 +65,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Complete a school login */
+        /**
+         * Complete a school login
+         * @description Binds the returned state to its callback-scoped browser cookie and consumes the transaction once.
+         */
         get: operations["finishLogin"];
         put?: never;
         post?: never;
@@ -456,7 +462,7 @@ export interface operations {
     startLogin: {
         parameters: {
             query?: {
-                /** @description returnTo */
+                /** @description Local application path to resume after authentication. */
                 returnTo?: string;
             };
             header?: never;
@@ -467,7 +473,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Redirect to the next step */
+            /** @description Redirect to the university, or to the login page with a recoverable error. */
             302: {
                 headers: {
                     [name: string]: unknown;
@@ -503,7 +509,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Redirect to the next step */
+            /** @description Redirect to the requested page or profile setup on success. On an interrupted login, redirect to /login with an error query parameter (denied, invalid_login_state, expired_login, provider_unavailable, or identity_verification_failed). Only a verified transaction can supply a returnTo path after a callback error. */
             302: {
                 headers: {
                     [name: string]: unknown;

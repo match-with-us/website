@@ -1,6 +1,19 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
+export MATCH_DEV_APP_ORIGIN="${MATCH_DEV_APP_ORIGIN:-http://localhost:5173}"
+export MATCH_DEV_DEX_ORIGIN="${MATCH_DEV_DEX_ORIGIN:-http://localhost:5556}"
+MATCH_DEV_APP_ORIGIN=${MATCH_DEV_APP_ORIGIN%/}
+MATCH_DEV_DEX_ORIGIN=${MATCH_DEV_DEX_ORIGIN%/}
+# The browser and the Go process must reach Dex at the same issuer URL.
+export MATCH_DEV_DEX_PORT
+MATCH_DEV_DEX_PORT=$(bun -e '
+  const issuer = new URL(process.env.MATCH_DEV_DEX_ORIGIN);
+  if (issuer.protocol !== "http:" || issuer.href !== issuer.origin + "/") {
+    throw Error("MATCH_DEV_DEX_ORIGIN must be an HTTP origin, for example http://localhost:5556");
+  }
+  console.log(issuer.port || "80");
+')
 state=$(realpath -m "${MATCH_DEV_DIR:-$PWD/.local}")
 mkdir -p "$state/socket"
 chmod 700 "$state/socket"
@@ -46,5 +59,5 @@ fi
 children+=("$!")
 ( cd web && exec ./node_modules/.bin/vite --host 127.0.0.1 --port 5173 --strictPort ) &
 children+=("$!")
-echo "Open http://localhost:5173. Local Dex account: learner@example.test / password"
+echo "Open $MATCH_DEV_APP_ORIGIN. Local Dex account: learner@example.test / password"
 wait -n "${children[@]}"

@@ -4,10 +4,12 @@ import (
 	"context"
 	"crypto/rand"
 	"crypto/sha256"
+	"crypto/subtle"
 	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"log/slog"
 	"net/http"
 	"net/url"
 	"regexp"
@@ -26,7 +28,7 @@ import (
 )
 
 const sessionCookie = "mwu_session"
-const stateCookie = "mwu_login"
+const callbackPath = "/api/v1/auth/callback/"
 const sessionTTL = 7 * 24 * time.Hour
 const loginTTL = 10 * time.Minute
 
@@ -54,8 +56,8 @@ func token() string {
 	return base64.RawURLEncoding.EncodeToString(b)
 }
 func digest(raw string) string { sum := sha256.Sum256([]byte(raw)); return hex.EncodeToString(sum[:]) }
-func (s *Server) cookie(c fiber.Ctx, name, value string, duration time.Duration) {
-	c.Cookie(&fiber.Cookie{Name: name, Value: value, Path: "/", HTTPOnly: true, Secure: !s.Config.Development, SameSite: "Lax", MaxAge: int(duration.Seconds()), Expires: time.Now().Add(duration)})
+func (s *Server) cookie(c fiber.Ctx, name, value, path string, duration time.Duration) {
+	c.Cookie(&fiber.Cookie{Name: name, Value: value, Path: path, HTTPOnly: true, Secure: !s.Config.Development, SameSite: "Lax", MaxAge: int(duration.Seconds()), Expires: time.Now().Add(duration)})
 }
 func localPath(raw string) string {
 	u, err := url.ParseRequestURI(raw)
@@ -68,8 +70,23 @@ func redirect(c fiber.Ctx, where string) error {
 	c.Set("Location", where)
 	return c.Status(302).Send(nil)
 }
+
+func loginError(c fiber.Ctx, reason, returnTo string) error {
+	slog.Warn("school sign-in interrupted", "reason", reason)
+	code := reason
+	switch reason {
+	case "invalid_state", "missing_login_cookie", "invalid_login_cookie", "invalid_school":
+		code = "invalid_login_state"
+	}
+	query := url.Values{"error": {code}}
+	if returnTo != "" {
+		query.Set("returnTo", localPath(returnTo))
+	}
+	return redirect(c, "/login?"+query.Encode())
+}
+
 func (s *Server) relyingParty(ctx context.Context, school School, nonce string) (rp.RelyingParty, error) {
-	return rp.NewRelyingPartyOIDC(ctx, school.Issuer, school.ClientID, school.ClientSecret, s.Config.PublicURL+"/api/v1/auth/callback/"+school.Key, school.Scopes,
+	return rp.NewRelyingPartyOIDC(ctx, school.Issuer, school.ClientID, school.ClientSecret, s.Config.PublicURL+callbackPath+school.Key, school.Scopes,
 		rp.WithHTTPClient(&http.Client{Timeout: 10 * time.Second}), rp.WithVerifierOpts(rp.WithNonce(func(context.Context) string { return nonce })))
 }
 func (s *Server) login(c fiber.Ctx) error {
@@ -80,9 +97,12 @@ func (s *Server) login(c fiber.Ctx) error {
 	tx := loginTransaction{School: school.Key, Verifier: oauth2.GenerateVerifier(), Nonce: token(), ReturnTo: localPath(c.Query("returnTo"))}
 	provider, e := s.relyingParty(c.Context(), school, tx.Nonce)
 	if e != nil {
-		return fiber.NewError(502, "provider_unavailable")
+		return loginError(c, "provider_unavailable", tx.ReturnTo)
 	}
-	state := token()
+	// Each tab receives its own callback-scoped cookie. The provider sees only
+	// the digest, so a returned state alone cannot prove browser ownership.
+	proof := token()
+	state := digest(proof)
 	raw, e := json.Marshal(tx)
 	if e != nil {
 		return e
@@ -90,41 +110,54 @@ func (s *Server) login(c fiber.Ctx) error {
 	if e := s.kv.Set(c.Context(), "mwu:login:"+digest(state), raw, loginTTL).Err(); e != nil {
 		return e
 	}
-	s.cookie(c, stateCookie, state, loginTTL)
+	s.cookie(c, "mwu_login_"+state, proof, callbackPath+school.Key, loginTTL)
 	location := provider.OAuthConfig().AuthCodeURL(state, oauth2.S256ChallengeOption(tx.Verifier), oauth2.SetAuthURLParam("nonce", tx.Nonce))
 	return redirect(c, location)
 }
 func (s *Server) callback(c fiber.Ctx) error {
 	state := c.Query("state")
-	if state == "" || state != c.Cookies(stateCookie) {
-		return fiber.NewError(400, "invalid_login_state")
+	// Only our fixed-size hex identifiers can become cookie names.
+	if len(state) != sha256.Size*2 {
+		return loginError(c, "invalid_state", "")
+	}
+	if _, err := hex.DecodeString(state); err != nil {
+		return loginError(c, "invalid_state", "")
+	}
+	cookieName := "mwu_login_" + state
+	proof := c.Cookies(cookieName)
+	if proof == "" {
+		return loginError(c, "missing_login_cookie", "")
+	}
+	if subtle.ConstantTimeCompare([]byte(state), []byte(digest(proof))) != 1 {
+		return loginError(c, "invalid_login_cookie", "")
 	}
 	raw, e := s.kv.GetDel(c.Context(), "mwu:login:"+digest(state)).Bytes()
 	if errors.Is(e, redis.Nil) {
-		return fiber.NewError(400, "expired_login")
+		s.cookie(c, cookieName, "", callbackPath+c.Params("key"), -time.Hour)
+		return loginError(c, "expired_login", "")
 	}
 	if e != nil {
 		return e
 	}
-	s.cookie(c, stateCookie, "", -time.Hour)
+	s.cookie(c, cookieName, "", callbackPath+c.Params("key"), -time.Hour)
 	var tx loginTransaction
 	if e := json.Unmarshal(raw, &tx); e != nil {
 		return e
 	}
 	school, ok := s.schools[c.Params("key")]
 	if !ok || tx.School != school.Key {
-		return fiber.NewError(400, "invalid_school")
+		return loginError(c, "invalid_school", "")
 	}
 	if c.Query("error") != "" || c.Query("code") == "" {
-		return redirect(c, "/login?error=denied&returnTo="+url.QueryEscape(tx.ReturnTo))
+		return loginError(c, "denied", tx.ReturnTo)
 	}
 	provider, e := s.relyingParty(c.Context(), school, tx.Nonce)
 	if e != nil {
-		return fiber.NewError(502, "provider_unavailable")
+		return loginError(c, "provider_unavailable", tx.ReturnTo)
 	}
 	result, e := rp.CodeExchange[*oidc.IDTokenClaims](c.Context(), c.Query("code"), provider, rp.WithCodeVerifier(tx.Verifier))
 	if e != nil || result.IDTokenClaims.Subject == "" {
-		return fiber.NewError(401, "identity_verification_failed")
+		return loginError(c, "identity_verification_failed", tx.ReturnTo)
 	}
 	claims := result.IDTokenClaims
 	name := privateName(school.NameClaim, claims.Name, claims.Claims)
@@ -207,7 +240,7 @@ func (s *Server) newSession(c fiber.Ctx, id string) error {
 		return nil
 	})
 	if e == nil {
-		s.cookie(c, sessionCookie, raw, sessionTTL)
+		s.cookie(c, sessionCookie, raw, "/", sessionTTL)
 	}
 	return e
 }
@@ -336,7 +369,7 @@ func (s *Server) revokeSession(c fiber.Ctx) error {
 		return e
 	}
 	if key == digest(c.Cookies(sessionCookie)) {
-		s.cookie(c, sessionCookie, "", -time.Hour)
+		s.cookie(c, sessionCookie, "", "/", -time.Hour)
 	}
 	return c.SendStatus(204)
 }
@@ -350,6 +383,6 @@ func (s *Server) logout(c fiber.Ctx) error {
 			return e
 		}
 	}
-	s.cookie(c, sessionCookie, "", -time.Hour)
+	s.cookie(c, sessionCookie, "", "/", -time.Hour)
 	return c.SendStatus(204)
 }
