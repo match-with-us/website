@@ -71,8 +71,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Exercise the production image with Dex and a headless browser
         run: ./scripts/test-e2e.sh
+      - name: Exercise the Vite and Dex loopback tunnel
+        run: bash scripts/test-dev-login.sh
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: failure()
+        if: always()
         with:
           name: browser-report
           path: artifacts/e2e/
@@ -122,6 +124,10 @@ jobs:
           if (( ${#image_tag} > 128 )); then image_tag="sha-$GITHUB_SHA"; fi
           image="ghcr.io/${GITHUB_REPOSITORY,,}:$image_tag"
           docker buildx build --platform linux/amd64,linux/arm64 --tag "$image" --push .
+          anonymous_config=$(mktemp -d)
+          docker --config "$anonymous_config" manifest inspect "$image" |
+            jq -e '[.manifests[].platform | select(.os == "linux") | .architecture] | unique == ["amd64", "arm64"]'
+          docker --config "$anonymous_config" pull "$image"
       - name: Publish binaries and checksums
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
