@@ -1,25 +1,25 @@
 import IconArrowRight from "@tabler/icons-react/icons/IconArrowRight";
-import { useSyncExternalStore } from "react";
-import { Calendar } from "@/components/Calendar";
+import { useLayoutEffect, useRef, useState } from "react";
+import { Calendar, useCalendarSelection } from "@/components/Calendar";
 import { ErrorNotice, Loading, Page, PageTitle } from "@/components/common";
 import { EventRows } from "@/components/EventRows";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useCompetitionPage } from "@/lib/api";
 import { useLocale } from "@/lib/locale";
 
-const viewport = "(min-width: 64rem)";
-function subscribeToViewport(update: () => void) {
-  const media = matchMedia(viewport);
-  media.addEventListener("change", update);
-  return () => media.removeEventListener("change", update);
-}
-function DashboardColumn({ scope }: { scope: "global" | "personal" }) {
+function DashboardColumn({
+  scope,
+  selection,
+}: {
+  scope: "global" | "personal";
+  selection: ReturnType<typeof useCalendarSelection>;
+}) {
   const { t } = useLocale();
   const data = useCompetitionPage(`/competitions?scope=${scope}`);
   return (
     <section className="min-w-0 space-y-5 pt-4">
       <h2>{scope === "global" ? t("home.global") : t("home.following")}</h2>
-      <Calendar scope={scope} />
+      <Calendar scope={scope} selection={selection} />
       {data.error ? (
         <ErrorNotice error={data.error} />
       ) : data.data ? (
@@ -39,33 +39,47 @@ function DashboardColumn({ scope }: { scope: "global" | "personal" }) {
 }
 export default function Dashboard() {
   const { t } = useLocale();
-  const largeScreen = useSyncExternalStore(
-    subscribeToViewport,
-    () => matchMedia(viewport).matches,
-    () => false,
-  );
+  const personal = useCalendarSelection();
+  const global = useCalendarSelection();
+  const grid = useRef<HTMLDivElement>(null);
+  const [twoColumns, setTwoColumns] = useState(false);
+  const [active, setActive] = useState("personal");
+  useLayoutEffect(() => {
+    const node = grid.current;
+    if (!node) return;
+    // Read the responsive grid tracks so a sidebar toggle also switches navigation.
+    const measure = () => {
+      setTwoColumns(getComputedStyle(node).gridTemplateColumns.split(" ").length > 1);
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
   return (
-    <Page>
+    <Page className="@container/dashboard">
       <PageTitle title={t("home.dashboard")} description={t("home.dashboardDescription")} />
-      {largeScreen ? (
-        <div className="grid grid-cols-2 gap-8">
-          <DashboardColumn scope="personal" />
-          <DashboardColumn scope="global" />
-        </div>
-      ) : (
-        <Tabs defaultValue="personal">
-          <TabsList aria-label={t("home.scope")}>
-            <TabsTrigger value="personal">{t("home.followingTab")}</TabsTrigger>
-            <TabsTrigger value="global">{t("home.globalTab")}</TabsTrigger>
-          </TabsList>
-          <TabsContent value="personal">
-            <DashboardColumn scope="personal" />
-          </TabsContent>
-          <TabsContent value="global">
-            <DashboardColumn scope="global" />
-          </TabsContent>
-        </Tabs>
-      )}
+      <div ref={grid} className="grid grid-cols-1 gap-8 @4xl/dashboard:grid-cols-2">
+        {twoColumns ? (
+          <>
+            <DashboardColumn scope="personal" selection={personal} />
+            <DashboardColumn scope="global" selection={global} />
+          </>
+        ) : (
+          <Tabs className="col-span-full" value={active} onValueChange={setActive}>
+            <TabsList aria-label={t("home.scope")}>
+              <TabsTrigger value="personal">{t("home.followingTab")}</TabsTrigger>
+              <TabsTrigger value="global">{t("home.globalTab")}</TabsTrigger>
+            </TabsList>
+            <TabsContent value="personal">
+              <DashboardColumn scope="personal" selection={personal} />
+            </TabsContent>
+            <TabsContent value="global">
+              <DashboardColumn scope="global" selection={global} />
+            </TabsContent>
+          </Tabs>
+        )}
+      </div>
     </Page>
   );
 }

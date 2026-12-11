@@ -131,13 +131,13 @@ export function Profile() {
   const { t } = useLocale();
   const user = useMe().data?.user;
   return (
-    <Page>
-      <PageTitle
-        title={t("navigation.profile")}
-        description={user?.complete ? t("account.profileDescription") : t("account.incomplete")}
-      />
+    <section className="space-y-5">
+      <div className="typeset">
+        <h2>{t("navigation.profile")}</h2>
+        <p>{user?.complete ? t("account.profileDescription") : t("account.incomplete")}</p>
+      </div>
       {user && <ProfileForm user={user} />} {user?.complete && <Publications />}
-    </Page>
+    </section>
   );
 }
 export function Security() {
@@ -156,13 +156,15 @@ export function Security() {
     },
   });
   return (
-    <Page>
-      <PageTitle title={t("navigation.security")} />
+    <section className="space-y-6">
+      <h2>{t("navigation.security")}</h2>
       <section className="space-y-4 border-t pt-6">
-        <h2 className="flex items-center gap-2">
-          <IconLockAccess />
-          {t("account.identity")}
-        </h2>
+        <div className="typeset">
+          <h3 className="flex items-center gap-2">
+            <IconLockAccess />
+            {t("account.identity")}
+          </h3>
+        </div>
         <dl className="space-y-1 [&_dt]:mt-3 [&_dt]:text-sm [&_dt]:text-muted-foreground">
           <dt>{t("account.verifiedSchool")}</dt>
           <dd>{user && localized(user.schoolNameZh, user.schoolNameEn)}</dd>
@@ -171,10 +173,12 @@ export function Security() {
         </dl>
       </section>
       <section className="space-y-4 border-t pt-6">
-        <h2 className="flex items-center gap-2">
-          <IconDeviceLaptop />
-          {t("account.sessions")}
-        </h2>
+        <div className="typeset">
+          <h3 className="flex items-center gap-2">
+            <IconDeviceLaptop />
+            {t("account.sessions")}
+          </h3>
+        </div>
         {sessions.error ? (
           <ErrorNotice error={sessions.error} />
         ) : (
@@ -205,7 +209,7 @@ export function Security() {
         )}
         {revoke.error && <ErrorNotice error={revoke.error} />}
       </section>
-    </Page>
+    </section>
   );
 }
 export function Forum() {
@@ -218,7 +222,7 @@ export function Forum() {
         <h2>{t("account.forumHeading")}</h2>
         <p>{t("account.forumDescription")}</p>
         <a
-          className="inline-flex items-center gap-1.5 text-sm text-primary underline-offset-4 hover:underline"
+          className="inline-flex items-center gap-1.5 text-sm text-foreground underline-offset-4 hover:underline"
           href="/competition"
         >
           {t("account.browseCompetitions")}

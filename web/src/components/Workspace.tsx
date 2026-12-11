@@ -1,14 +1,10 @@
 import IconLayoutDashboard from "@tabler/icons-react/icons/IconLayoutDashboard";
 import IconMessages from "@tabler/icons-react/icons/IconMessages";
-import IconShield from "@tabler/icons-react/icons/IconShield";
+import IconSettings from "@tabler/icons-react/icons/IconSettings";
 import IconTrophy from "@tabler/icons-react/icons/IconTrophy";
-import IconUser from "@tabler/icons-react/icons/IconUser";
-import { Link, useRouterState } from "@tanstack/react-router";
-import type { ReactNode } from "react";
 import type { User } from "@/lib/api";
 import { useLocale } from "@/lib/locale";
 import { Brand } from "./common";
-import { PreferencesControls } from "./PreferencesControls";
 import {
   Sidebar,
   SidebarContent,
@@ -22,68 +18,96 @@ import {
   useSidebar,
 } from "./ui/sidebar";
 
-function Navigation({ user }: { user: User }) {
+const destinations = [
+  { href: "/", label: "navigation.dashboard", icon: IconLayoutDashboard },
+  { href: "/competition", label: "navigation.competitions", icon: IconTrophy },
+  { href: "/forum", label: "navigation.forum", icon: IconMessages },
+  { href: "/settings", label: "navigation.settings", icon: IconSettings },
+] as const;
+
+function WorkspaceLinks({ path, bottom = false }: { path: string; bottom?: boolean }) {
   const { t } = useLocale();
-  const { setOpenMobile } = useSidebar();
-  const path = useRouterState({ select: (s) => s.location.pathname });
-  const nav = [
-    ["/", t("navigation.dashboard"), IconLayoutDashboard],
-    ["/competition", t("navigation.competitions"), IconTrophy],
-    ["/forum", t("navigation.forum"), IconMessages],
-    ["/profile", t("navigation.profile"), IconUser],
-    ["/setting", t("navigation.security"), IconShield],
-  ] as const;
   return (
-    <Sidebar label={t("navigation.navigation")} closeLabel={t("navigation.closeMenu")}>
-      <SidebarHeader className="p-4">
-        <Brand />
+    <nav
+      aria-label={t("navigation.navigation")}
+      className={
+        bottom
+          ? "sticky inset-x-0 bottom-0 z-20 order-last border-t bg-sidebar pb-[env(safe-area-inset-bottom)] text-sidebar-foreground md:hidden"
+          : "px-2"
+      }
+    >
+      <SidebarMenu className={bottom ? "grid grid-cols-4" : ""}>
+        {destinations.map(({ href, label, icon: Icon }) => {
+          const active = path === href || (href !== "/" && path.startsWith(`${href}/`));
+          const name = t(label);
+          return (
+            <SidebarMenuItem key={href}>
+              <SidebarMenuButton
+                isActive={active}
+                title={name}
+                className={
+                  bottom
+                    ? "h-auto min-h-14 flex-col justify-center gap-1 px-1 text-xs"
+                    : "group-data-[collapsible=icon]/sidebar:justify-center group-data-[collapsible=icon]/sidebar:px-1"
+                }
+                render={
+                  <a href={href} aria-label={name} aria-current={active ? "page" : undefined} />
+                }
+              >
+                <Icon aria-hidden="true" />
+                <span
+                  className={
+                    bottom ? "text-center" : "group-data-[collapsible=icon]/sidebar:sr-only"
+                  }
+                >
+                  {name}
+                </span>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          );
+        })}
+      </SidebarMenu>
+    </nav>
+  );
+}
+
+function MemberSidebar({ user, path }: { user: User; path: string }) {
+  const { t } = useLocale();
+  const { open } = useSidebar();
+  const name = user.displayName || t("navigation.setupProfile");
+  return (
+    <Sidebar label={t("navigation.navigation")}>
+      <SidebarHeader className="items-start">
+        {open && <Brand />}
+        <SidebarTrigger label={t("navigation.sidebar")} />
       </SidebarHeader>
       <SidebarContent>
-        <nav className="px-2" aria-label={t("navigation.navigation")}>
-          <SidebarMenu>
-            {nav.map(([to, label, Icon]) => {
-              const active = path === to || (to !== "/" && path.startsWith(`${to}/`));
-              return (
-                <SidebarMenuItem key={to}>
-                  <SidebarMenuButton
-                    isActive={active}
-                    render={<Link to={to} aria-current={active ? "page" : undefined} />}
-                    onClick={() => setOpenMobile(false)}
-                  >
-                    <Icon />
-                    <span>{label}</span>
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-              );
-            })}
-          </SidebarMenu>
-        </nav>
+        <WorkspaceLinks path={path} />
       </SidebarContent>
-      <SidebarFooter className="flex-row items-center justify-between gap-2 border-t p-4">
-        <Link
-          className="min-w-0 truncate text-sm"
-          to="/profile"
-          onClick={() => setOpenMobile(false)}
+      <SidebarFooter className="border-t">
+        <a
+          href="/settings/profile"
+          aria-label={name}
+          title={name}
+          className="flex min-w-0 items-center gap-2 p-1 text-sm"
         >
-          {user.displayName || t("navigation.setupProfile")}
-        </Link>
-        <PreferencesControls />
+          <span
+            aria-hidden="true"
+            className="grid size-8 shrink-0 place-items-center bg-sidebar-accent font-semibold"
+          >
+            {Array.from(name)[0]}
+          </span>
+          {open && <span className="truncate">{name}</span>}
+        </a>
       </SidebarFooter>
     </Sidebar>
   );
 }
-export default function Workspace({ user, children }: { user: User; children: ReactNode }) {
-  const { t } = useLocale();
+export function MemberNavigation({ user, pathname }: { user: User; pathname: string }) {
   return (
-    <SidebarProvider>
-      <Navigation user={user} />
-      <div className="min-w-0 flex-1">
-        <header className="flex items-center justify-between border-b px-5 py-3 md:hidden">
-          <Brand />
-          <SidebarTrigger label={t("navigation.toggleMenu")} />
-        </header>
-        {children}
-      </div>
+    <SidebarProvider className="contents md:contents">
+      <MemberSidebar user={user} path={pathname} />
+      <WorkspaceLinks bottom path={pathname} />
     </SidebarProvider>
   );
 }

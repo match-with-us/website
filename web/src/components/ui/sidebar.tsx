@@ -1,31 +1,12 @@
 import { mergeProps } from "@base-ui/react/merge-props";
 import { useRender } from "@base-ui/react/use-render";
 import IconLayoutSidebar from "@tabler/icons-react/icons/IconLayoutSidebar";
-import IconX from "@tabler/icons-react/icons/IconX";
 import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "cn";
 import * as React from "react";
 import { Button } from "./button";
-import { Sheet, SheetClose, SheetContent, SheetTitle, SheetTrigger } from "./sheet";
 
-const mobileQuery = "(width < 48rem)";
-function subscribeToViewport(update: () => void) {
-  const media = matchMedia(mobileQuery);
-  media.addEventListener("change", update);
-  return () => media.removeEventListener("change", update);
-}
-function useIsMobile() {
-  return React.useSyncExternalStore(
-    subscribeToViewport,
-    () => matchMedia(mobileQuery).matches,
-    () => false,
-  );
-}
-type SidebarContextProps = {
-  isMobile: boolean;
-  openMobile: boolean;
-  setOpenMobile: React.Dispatch<React.SetStateAction<boolean>>;
-};
+type SidebarContextProps = { open: boolean; toggle: () => void };
 
 const SidebarContext = React.createContext<SidebarContextProps | null>(null);
 
@@ -39,89 +20,62 @@ function useSidebar() {
 }
 
 function SidebarProvider({ children, className, ...props }: React.ComponentProps<"div">) {
-  const isMobile = useIsMobile();
-  const [openMobile, setOpenMobile] = React.useState(false);
+  const [open, setOpen] = React.useState(true);
+  React.useEffect(() => {
+    setOpen(localStorage.getItem("sidebar") !== "collapsed");
+  }, []);
+  const toggle = () => {
+    const next = !open;
+    setOpen(next);
+    localStorage.setItem("sidebar", next ? "expanded" : "collapsed");
+  };
   return (
-    <SidebarContext.Provider value={{ isMobile, openMobile, setOpenMobile }}>
-      <Sheet open={isMobile && openMobile} onOpenChange={setOpenMobile}>
-        <div
-          data-slot="sidebar-wrapper"
-          className={cn(
-            "group/sidebar-wrapper flex min-h-svh w-full [--sidebar-width:16rem]",
-            className,
-          )}
-          {...props}
-        >
-          {children}
-        </div>
-      </Sheet>
+    <SidebarContext.Provider value={{ open, toggle }}>
+      <div
+        data-slot="sidebar-wrapper"
+        className={cn(
+          "flex min-h-dvh w-full flex-col [--sidebar-width:16rem] md:flex-row",
+          className,
+        )}
+        {...props}
+      >
+        {children}
+      </div>
     </SidebarContext.Provider>
   );
 }
 
-function Sidebar({
-  children,
-  label,
-  closeLabel,
-}: {
-  children: React.ReactNode;
-  label: string;
-  closeLabel: string;
-}) {
-  const { isMobile } = useSidebar();
-  if (isMobile)
-    return (
-      <SheetContent
-        side="left"
-        data-mobile="true"
-        data-sidebar="sidebar"
-        data-slot="sidebar"
-        showCloseButton={false}
-        className="w-72 bg-sidebar p-0 text-sidebar-foreground"
-      >
-        <SheetTitle className="sr-only">{label}</SheetTitle>
-        <SheetClose
-          render={<Button className="absolute right-3 top-3" variant="ghost" size="icon-sm" />}
-          aria-label={closeLabel}
-        >
-          <IconX />
-        </SheetClose>
-        <div className="flex h-full w-full flex-col">{children}</div>
-      </SheetContent>
-    );
+function Sidebar({ children, label }: { children: React.ReactNode; label: string }) {
+  const { open } = useSidebar();
   return (
     <aside
+      id="workspace-sidebar"
+      aria-label={label}
       data-slot="sidebar"
-      data-variant="sidebar"
-      className="group peer hidden shrink-0 text-sidebar-foreground md:block"
+      data-state={open ? "expanded" : "collapsed"}
+      data-collapsible={open ? undefined : "icon"}
+      className="group/sidebar sticky top-0 hidden h-dvh w-(--sidebar-width) shrink-0 flex-col border-r bg-sidebar text-sidebar-foreground transition-[width] motion-reduce:transition-none data-[collapsible=icon]:w-14 md:flex"
     >
-      <div data-slot="sidebar-gap" className="relative w-(--sidebar-width) bg-transparent" />
-      <div
-        data-slot="sidebar-container"
-        className="fixed inset-y-0 left-0 z-10 hidden h-svh w-(--sidebar-width) border-r md:flex"
-      >
-        <div
-          data-sidebar="sidebar"
-          data-slot="sidebar-inner"
-          className="flex size-full flex-col bg-sidebar"
-        >
-          {children}
-        </div>
-      </div>
+      {children}
     </aside>
   );
 }
 
 function SidebarTrigger({ label }: { label: string }) {
+  const { open, toggle } = useSidebar();
   return (
-    <SheetTrigger
-      data-sidebar="trigger"
-      data-slot="sidebar-trigger"
-      render={<Button variant="ghost" size="icon-sm" />}
+    <Button
+      type="button"
+      variant="ghost"
+      size="icon-sm"
       aria-label={label}
+      title={label}
+      aria-controls="workspace-sidebar"
+      aria-expanded={open}
+      onClick={toggle}
     >
       <IconLayoutSidebar />
-    </SheetTrigger>
+    </Button>
   );
 }
 

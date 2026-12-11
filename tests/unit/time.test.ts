@@ -2,6 +2,7 @@ import { expect, test } from "bun:test";
 import type { Competition } from "../../web/src/lib/api";
 import {
 	endpointInput,
+	formatZoneOffset,
 	localDay,
 	makeEndpoint,
 	nextStatusRefresh,
@@ -44,4 +45,18 @@ test("precise starts are stored as instants and marked on the Shanghai calendar"
 			Date.parse("2027-03-31T21:59:58Z"),
 		),
 	).toBe(2100);
+});
+
+test("time zone choices show the event's seasonal offset, including fractional offsets", () => {
+  const summer = new Date("2027-07-01T12:00:00Z");
+  const winter = new Date("2027-01-01T12:00:00Z");
+  expect(formatZoneOffset("America/New_York", summer)).toBe("UTC-04:00");
+  expect(formatZoneOffset("America/New_York", winter)).toBe("UTC-05:00");
+  expect(formatZoneOffset("Asia/Kathmandu", winter)).toBe("UTC+05:45");
+  expect(formatZoneOffset("UTC", winter)).toBe("UTC+00:00");
+});
+
+test("localized date segments must still form a real calendar date", () => {
+  expect(makeEndpoint("2028-02-29", false, "Asia/Shanghai")).toEqual({date:"2028-02-29"});
+  expect(() => makeEndpoint("2027-02-29", false, "Asia/Shanghai")).toThrow();
 });

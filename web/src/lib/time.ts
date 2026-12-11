@@ -22,6 +22,13 @@ export function formatEndpoint(e: Endpoint, zone: string, lang: string) {
     }).format(new Date(e.at));
   return "";
 }
+export function formatZoneOffset(zone: string, date: Date) {
+  const offset = new Intl.DateTimeFormat("en", { timeZone: zone, timeZoneName: "longOffset" })
+    .formatToParts(date)
+    .find((p) => p.type === "timeZoneName")?.value;
+  return offset === "GMT" ? "UTC+00:00" : offset?.replace("GMT", "UTC");
+}
+
 export function endpointInput(e: Endpoint | undefined, zone: string) {
   if (!e) return "";
   if ("date" in e && e.date) return e.date;
@@ -43,7 +50,7 @@ export function endpointInput(e: Endpoint | undefined, zone: string) {
 export function makeEndpoint(value: string, precise: boolean, zone: string): Endpoint {
   return precise
     ? { at: toZoned(parseDateTime(value), zone, "reject").toAbsoluteString() }
-    : { date: value };
+    : { date: parseDate(value).toString() };
 }
 
 export function nextStatusRefresh(items: Competition[], now = Date.now()) {
