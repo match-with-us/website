@@ -1,8 +1,8 @@
 import IconArrowLeft from "@tabler/icons-react/icons/IconArrowLeft";
 import { useMutation } from "@tanstack/react-query";
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useRef, useState } from "react";
 import { ErrorNotice, Loading, Page, PageTitle } from "@/components/common";
-import { MarkdownEditor } from "@/components/Markdown";
+import { MarkdownEditor, type NotesHandle } from "@/components/Markdown";
 import { ScheduleFields } from "@/components/ScheduleFields";
 import { SourceFields } from "@/components/SourceFields";
 import { TagFields } from "@/components/TagFields";
@@ -25,7 +25,7 @@ import { calendarZone, makeEndpoint } from "@/lib/time";
 function Editor({ initial }: { initial?: Competition }) {
   const { t } = useLocale();
   const dims = useResource<Dimension[]>("/tags");
-  const [notes, setNotes] = useState(initial?.notes || "");
+  const notes = useRef<NotesHandle>(null);
   const [validation, setValidation] = useState<
     "editor.requiredTags" | "editor.invalidTime" | "editor.invalidLinks" | null
   >(null);
@@ -81,7 +81,7 @@ function Editor({ initial }: { initial?: Competition }) {
       summary: get("summary"),
       organizer: get("organizer"),
       registrationUrl: get("registrationUrl"),
-      notes,
+      notes: notes.current?.read() ?? initial?.notes ?? "",
       timezone: zone,
       start,
       end,
@@ -159,7 +159,7 @@ function Editor({ initial }: { initial?: Competition }) {
         <SourceFields initial={initial?.sources} />
         <section className="grid gap-5 border-t pt-6">
           <h2>{t("editor.additional")}</h2>
-          <MarkdownEditor value={notes} onChange={setNotes} />
+          <MarkdownEditor ref={notes} initialValue={initial?.notes ?? ""} />
         </section>
         {validation && (
           <p className="text-sm text-destructive" role="alert">

@@ -10,6 +10,7 @@ import { ActionLink, ErrorPage } from "@/components/common";
 import { DetailAction } from "@/components/DetailAction";
 import { EventCardLayout, EventRows, Status } from "@/components/EventRows";
 import { Footer, Header } from "@/components/Layout";
+import { StaticMarkdownEditor } from "@/components/Markdown";
 import { TagFilterLink, TagGroup } from "@/components/TagFields";
 import { MemberNavigation } from "@/components/Workspace";
 import type { User } from "@/lib/api";
@@ -90,6 +91,13 @@ for (const lang of ["en", "zh-CN"] as const)
       .replaceAll("MWUFIRSTSCHOOL", "[[(index .Schools 0).Key]]")
       .replaceAll("MWUSCHOOLNAME", "[[.SchoolName (index .Schools 0)]]")
       .replaceAll("/MWUDESTINATION", "[[.ReturnTo]]");
+    build(
+      "markdown-editor",
+      <StaticMarkdownEditor
+        value={slot("with .Item") + slot(".Notes") + slot("end")}
+        preview={fragment("notes-preview")}
+      />,
+    );
     build("alert-state", <LoginAlert code="invalid_login_state" />);
     build("alert-identity", <LoginAlert code="identity_verification_failed" />);
     build("alert-provider", <LoginAlert code="provider_unavailable" />);
