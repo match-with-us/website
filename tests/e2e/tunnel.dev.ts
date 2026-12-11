@@ -14,6 +14,11 @@ test("compressed Vite modules retain source maps and the HMR connection", async 
 	expect(await module.text()).toContain("sourceMappingURL=");
 	const providers = await request.get("/api/v1/auth/providers", { headers });
 	expect(providers.headers()["content-encoding"]).toBeUndefined();
+	const missing = await request.get("/old.directory");
+	expect(missing.status()).toBe(404);
+	expect(await missing.text()).toContain(
+		'<meta name="robots" content="noindex">',
+	);
 
 	const connected = page
 		.waitForEvent(
@@ -70,7 +75,7 @@ test("both loopback entries and two simultaneous Dex sign-ins preserve the sessi
 
 	await submitPassword(page);
 	await expect(page).toHaveURL(
-		(url) => url.origin === app && url.pathname === "/profile",
+		(url) => url.origin === app && url.pathname === "/settings/profile",
 	);
 	await page.getByLabel("Username", { exact: true }).fill("tunnel_learner");
 	await page.getByLabel("Display name", { exact: true }).fill("Tunnel Learner");
@@ -78,7 +83,7 @@ test("both loopback entries and two simultaneous Dex sign-ins preserve the sessi
 	await expect(page).toHaveURL(`${app}/competition`);
 
 	await submitPassword(other);
-	await expect(other).toHaveURL(`${app}/profile`);
+	await expect(other).toHaveURL(`${app}/settings/profile`);
 	const profile = await context.request.get(`${app}/api/v1/me`);
 	expect((await profile.json()).user.username).toBe("tunnel_learner");
 	const remaining = await context.cookies(`${app}/api/v1/auth/callback/campus`);

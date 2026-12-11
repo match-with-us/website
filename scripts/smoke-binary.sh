@@ -26,5 +26,10 @@ if ! curl --silent --show-error --fail --retry 20 --retry-connrefused --retry-de
   exit 1
 fi
 curl --fail --silent http://127.0.0.1:18080/competition >"$work/page.html"
+grep -iq '<main' "$work/page.html"
+grep -iq '<h1' "$work/page.html"
 grep -iq '</html>' "$work/page.html"
+status=$(curl --silent --output "$work/missing.html" --write-out '%{http_code}' http://127.0.0.1:18080/not-an-application-route)
+[[ "$status" == 404 ]]
+grep -q '404' "$work/missing.html"
 "$binary" --version

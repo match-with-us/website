@@ -55,6 +55,7 @@ async function sample(page: Page, reload = false) {
 		else await page.goto(url, options);
 		const next = page.getByRole("button", { name: /^(下个月|Next month)$/ });
 		await expect(next).toBeVisible({ timeout: 30_000 });
+		await expect(page.locator("[data-calendar-loaded]").first()).toBeVisible();
 		await page.evaluate(() => document.fonts.ready.then(() => undefined));
 		await page.waitForLoadState("networkidle");
 		if (httpFailures.length) throw new Error(httpFailures.join("\n"));
@@ -71,7 +72,12 @@ async function sample(page: Page, reload = false) {
 		).toEqual([]);
 		const paint = await page.evaluate(() => {
 			const { readPerformance } = window as Window & {
-				readPerformance: () => { lcpMs: number; calendarMs: number };
+				readPerformance: () => {
+					lcpMs: number;
+					contentMs: number;
+					calendarMs: number;
+					markersMs: number;
+				};
 			};
 			return { ...readPerformance(), lang: document.documentElement.lang };
 		});
@@ -115,18 +121,33 @@ try {
 			await context.addInitScript(() => {
 				let lcpMs = 0;
 				let calendarMs = 0;
+				let markersMs = 0;
+				let contentMs = 0;
 				const observer = new PerformanceObserver((list) => {
 					for (const entry of list.getEntries()) lcpMs = entry.startTime;
 				});
 				observer.observe({ type: "largest-contentful-paint", buffered: true });
 				const dom = new MutationObserver(() => {
-					const button = document.querySelector<HTMLButtonElement>(
-						'[data-slot="calendar"] button[data-day]:not(:disabled)',
-					);
-					if (button?.getClientRects().length) {
-						calendarMs = performance.now();
-						dom.disconnect();
-					}
+					const now = performance.now();
+					if (
+						!contentMs &&
+						document.querySelector("main h1")?.getClientRects().length
+					)
+						contentMs = now;
+					if (
+						!calendarMs &&
+						document
+							.querySelector('[data-calendar-interactive="true"]')
+							?.getClientRects().length
+					)
+						calendarMs = now;
+					if (
+						!markersMs &&
+						document.querySelector("[data-calendar-loaded]")?.getClientRects()
+							.length
+					)
+						markersMs = now;
+					if (contentMs && calendarMs && markersMs) dom.disconnect();
 				});
 				dom.observe(document, {
 					childList: true,
@@ -134,7 +155,7 @@ try {
 					attributes: true,
 				});
 				Object.assign(window, {
-					readPerformance: () => ({ lcpMs, calendarMs }),
+					readPerformance: () => ({ lcpMs, contentMs, calendarMs, markersMs }),
 				});
 			});
 			try {
@@ -145,6 +166,8 @@ try {
 					metrics.lang !== language ||
 					!metrics.lcpMs ||
 					!metrics.calendarMs ||
+					!metrics.contentMs ||
+					!metrics.markersMs ||
 					!metrics.fontBytes
 				) {
 					failures.push(
