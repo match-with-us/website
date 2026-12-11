@@ -1,4 +1,6 @@
-import { IconChevronDown, IconChevronLeft, IconChevronRight } from "@tabler/icons-react";
+import IconChevronDown from "@tabler/icons-react/icons/IconChevronDown";
+import IconChevronLeft from "@tabler/icons-react/icons/IconChevronLeft";
+import IconChevronRight from "@tabler/icons-react/icons/IconChevronRight";
 import { cn } from "cn";
 import * as React from "react";
 import {
