@@ -175,9 +175,9 @@ export function CalendarFrame({
           </Button>
         </div>
         <CardContent className="min-w-0 py-3">{grid}</CardContent>
-        <CardFooter className="items-start">
+        <CardFooter className="@container/agenda items-start">
           <div
-            className="grid min-h-16 w-full content-start gap-1 border-t pt-3 text-sm"
+            className="grid min-h-24 w-full content-start gap-1 border-t pt-3 text-sm @2xs/agenda:min-h-16"
             aria-live="polite"
           >
             {agenda}

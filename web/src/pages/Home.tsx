@@ -27,7 +27,7 @@ export function FAQ() {
               {t(`home.${key}Question`)}
               <span
                 aria-hidden="true"
-                className="after:content-['+'] group-open:after:content-['−']"
+                className="size-3.5 shrink-0 text-muted-foreground after:content-['+'] group-open:after:content-['−']"
               />
             </summary>
             <p className="pb-4 text-sm">{t(`home.${key}Answer`)}</p>
