@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { markAlerts } from "../../web/src/components/markdown/alerts";
 import type { Command } from "../../web/src/components/markdown/commands";
 import {
 	formatSource,
@@ -17,6 +18,43 @@ function edit(s: SourceSelection, command: Command, argument?: string) {
 }
 
 describe("Markdown source toolbar", () => {
+	test("alerts wrap complete lines without splitting links or taking the next line", () => {
+		const body = "Read [the rules](https://example.test).\nBring **ID**.";
+		const value = `Before\n${body}\nAfter`;
+		const tip = edit(
+			{ value, start: value.indexOf("rules"), end: value.indexOf("After") },
+			"insertAlert",
+			"tip",
+		);
+		expect(tip.value).toBe(
+			"Before\n\n> [!TIP]\n> Read [the rules](https://example.test).\n> Bring **ID**.\n\nAfter",
+		);
+		expect(tip.start).toBe(tip.value.indexOf("\n\nAfter"));
+		expect(tip.end).toBe(tip.start);
+	});
+	test("an empty selection places the alert after the current line or on the blank line", () => {
+		const at = (value: string, pos: number) =>
+			edit({ value, start: pos, end: pos }, "insertAlert", "note").value;
+		expect(at("", 0)).toBe("> [!NOTE]\n> ");
+		expect(at("**Title**\n\nNext", 4)).toBe(
+			"**Title**\n\n> [!NOTE]\n> \n\nNext",
+		);
+		expect(at("A\n\nB", 2)).toBe("A\n\n> [!NOTE]\n> \n\nB");
+		expect(at("A\nB", 3)).toBe("A\nB\n\n> [!NOTE]\n> ");
+	});
+	test("a horizontal rule at the start of an alert survives setext parsing", () => {
+		const rule = edit(
+			{ value: "---", start: 0, end: 3 },
+			"insertAlert",
+			"important",
+		);
+		const tree = parseSource(rule.value);
+		markAlerts(tree, rule.value);
+		expect(tree.children[0]).toMatchObject({
+			data: { hProperties: { "data-alert": "important" } },
+			children: [{ type: "thematicBreak" }],
+		});
+	});
 	test("toggles the selected formatting and keeps the selection", () => {
 		const s = { value: "中文 draft", start: 3, end: 8 };
 		const bold = edit(s, "bold");
@@ -44,6 +82,18 @@ describe("Markdown source toolbar", () => {
 		const s = { value: "alpha\nbeta", start: 0, end: 10 };
 		expect(edit(s, "taskList").value).toBe("- [ ] alpha\n- [ ] beta");
 		expect(edit(s, "orderedList").value).toBe("1. alpha\n2. beta");
+	});
+	test("tables and fences share block spacing and retain their cursor positions", () => {
+		const block = { value: "A\ncode\nB", start: 2, end: 6 };
+		const code = edit(block, "codeBlock");
+		expect(code.value).toBe("A\n\n```\ncode\n```\n\nB");
+		expect(code.value.slice(code.start, code.end)).toBe("code");
+		const table = edit({ value: "A\n\nB", start: 2, end: 2 }, "table");
+		expect(table.value).toBe("A\n\n|  |  |\n| --- | --- |\n|  |  |\n\nB");
+		expect(table.start).toBe(5);
+		for (const inside of [code, table]) {
+			expect(edit(inside, "insertAlert", "tip")).toBe(inside);
+		}
 	});
 });
 

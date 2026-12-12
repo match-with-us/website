@@ -15,9 +15,14 @@ export type Command =
   | (typeof formats)[number]
   | (typeof tableEdits)[number]
   | "link"
+  | "insertAlert"
   | "table"
   | "undo"
   | "redo";
+
+export function alertSource(kind: string, selected = "") {
+  return `> [!${kind.toUpperCase()}]\n> ${selected.replaceAll("\n", "\n> ")}`;
+}
 
 export interface EditorControls {
   active: ReadonlySet<Command>;

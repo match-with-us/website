@@ -24,6 +24,9 @@ test("editing preserves untouched Markdown, editable source blocks and drafts ac
 		"",
 		"- [x] 已完成",
 		"",
+		"> [!WARNING]",
+		"> Bring **photo ID**.",
+		"",
 		"![Rules](https://images.example.org/rules.png)",
 		"",
 		"|Name|Value|",
@@ -97,6 +100,10 @@ test("editing preserves untouched Markdown, editable source blocks and drafts ac
 	).notes;
 	expect(stored).toContain("A <kbd>Enter</kbd> shortcut.");
 	expect(stored).toContain("[organizer]: https://example.org/rules");
+	expect(stored).toContain("> [!WARNING]");
+	await expect(
+		page.getByRole("note", { name: "Warning" }).locator("strong"),
+	).toHaveText("photo ID");
 	await expect(
 		page.getByRole("link", { name: "rules", exact: true }),
 	).toHaveAttribute("href", "https://example.org/rules");
@@ -107,6 +114,70 @@ test("editing preserves untouched Markdown, editable source blocks and drafts ac
 		await page.evaluate(() => document.documentElement.scrollWidth),
 	).toBeLessThanOrEqual(390);
 	expect(externalRequests).toEqual([]);
+});
+
+test("resize and edit an alert in full screen without losing the draft", async ({
+	page,
+}, info) => {
+	await page.goto("/competition/new");
+	await campusLogin(page, "editor");
+	const resize = page.getByRole("separator", { name: "Resize editor height" });
+	await resize.press("ArrowDown");
+	await expect(resize).toHaveAttribute("aria-valuenow", "360");
+	const enter = page.getByRole("button", { name: "Full screen", exact: true });
+	const desktop = info.project.name === "desktop";
+	const input = page.getByRole("textbox", {
+		name: "Markdown notes",
+		exact: true,
+	});
+	if (desktop) {
+		await input.fill("Bring **ID**");
+		await input.selectText();
+	} else {
+		await expect(input).toHaveAttribute("contenteditable", "true");
+	}
+	await enter.click();
+	const editor = page.getByRole("dialog", { name: "Markdown notes" });
+	await expect(input).toBeFocused();
+	expect(await editor.boundingBox()).toEqual({
+		x: 0,
+		y: 0,
+		...page.viewportSize(),
+	});
+	const alert = editor.getByRole("button", { name: "Insert alert" });
+	await alert.click();
+	await expect(page.getByRole("menu")).toBeVisible();
+	await page.keyboard.press("Escape");
+	await expect(page.getByRole("menu")).toBeHidden();
+	await alert.click();
+	await page.getByRole("menuitem", { name: "Tip", exact: true }).click();
+	const field = desktop
+		? input
+		: page.getByRole("textbox", { name: "Original Markdown block" });
+	if (desktop) {
+		await expect(
+			editor.getByRole("note", { name: "Tip" }).locator("strong"),
+		).toHaveText("ID");
+		const divider = editor.getByRole("separator", {
+			name: "Resize source pane",
+		});
+		const before = await input.evaluate((el) => el.clientWidth);
+		await divider.hover();
+		await page.mouse.down();
+		await page.mouse.move(before + 100, 400);
+		await page.mouse.up();
+		expect(await input.evaluate((el) => el.clientWidth)).toBeGreaterThan(
+			before,
+		);
+	} else {
+		await expect(field).toBeFocused();
+		await page.keyboard.insertText("Bring **ID**");
+	}
+	await page.screenshot({ path: `/artifacts/editor-${info.project.name}.png` });
+	await field.press("Escape");
+	await expect(enter).toBeFocused();
+	await expect(field).toHaveValue("> [!TIP]\n> Bring **ID**");
+	await expect(resize).toHaveAttribute("aria-valuenow", "360");
 });
 
 test("a failed phone editor chunk leaves a usable source field and intact draft", async ({

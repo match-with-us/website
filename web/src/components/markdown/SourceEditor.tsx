@@ -112,7 +112,7 @@ export function SourceEditor({
       aria-label={t("markdown.notes")}
       ref={input}
       value={value}
-      className="min-h-48 rounded-none border-0 font-mono focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+      className="h-full min-h-0 flex-1 field-sizing-fixed overflow-auto overscroll-contain rounded-none border-0 font-mono focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
       onSelect={() => {
         const next = selection();
         setRange((last) => (last.start === next.start && last.end === next.end ? last : next));

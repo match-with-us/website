@@ -11,6 +11,7 @@ import IconItalic from "@tabler/icons-react/icons/IconItalic";
 import IconLink from "@tabler/icons-react/icons/IconLink";
 import IconList from "@tabler/icons-react/icons/IconList";
 import IconListNumbers from "@tabler/icons-react/icons/IconListNumbers";
+import IconMessageExclamation from "@tabler/icons-react/icons/IconMessageExclamation";
 import IconRowInsertBottom from "@tabler/icons-react/icons/IconRowInsertBottom";
 import IconRowRemove from "@tabler/icons-react/icons/IconRowRemove";
 import IconSourceCode from "@tabler/icons-react/icons/IconSourceCode";
@@ -19,9 +20,16 @@ import IconTablePlus from "@tabler/icons-react/icons/IconTablePlus";
 import { useRef, useState } from "react";
 import { defaultUrlTransform } from "react-markdown";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { useLocale } from "@/lib/locale";
+import { alertTypes } from "./alerts";
 import { type Command, type EditorControls, formats, tableEdits } from "./commands";
 
 const icons = {
@@ -36,6 +44,7 @@ const icons = {
   orderedList: IconListNumbers,
   taskList: IconCheckbox,
   link: IconLink,
+  insertAlert: IconMessageExclamation,
   table: IconTablePlus,
   rowAfter: IconRowInsertBottom,
   deleteRow: IconRowRemove,
@@ -50,6 +59,8 @@ export function Toolbar({ controls }: { controls?: EditorControls | null }) {
   const [url, setUrl] = useState<string | null>(null);
   const [invalid, setInvalid] = useState(false);
   const linkButton = useRef<HTMLButtonElement>(null);
+  const toolbar = useRef<HTMLDivElement>(null);
+  const inserting = useRef(false);
   function applyLink() {
     const href = url?.trim();
     if (!href || !defaultUrlTransform(href) || Array.from(href).some((c) => c.charCodeAt(0) < 32)) {
@@ -85,7 +96,7 @@ export function Toolbar({ controls }: { controls?: EditorControls | null }) {
     );
   }
   return (
-    <div className="border-b bg-muted/30 p-2">
+    <div ref={toolbar} className="border-b bg-muted/30 p-2">
       <fieldset aria-label={t("markdown.tools")} className="flex flex-wrap items-center gap-1">
         <ToggleGroup
           multiple
@@ -116,6 +127,42 @@ export function Toolbar({ controls }: { controls?: EditorControls | null }) {
           })}
         </ToggleGroup>
         {button("link")}
+        <DropdownMenu
+          modal={false}
+          onOpenChange={(open) => {
+            if (open) inserting.current = false;
+          }}
+        >
+          <DropdownMenuTrigger
+            render={<Button type="button" variant="ghost" size="icon-sm" />}
+            aria-label={t("markdown.insertAlert")}
+            title={t("markdown.insertAlert")}
+            disabled={!controls || controls.disabled.has("insertAlert")}
+          >
+            <IconMessageExclamation aria-hidden="true" />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent
+            container={toolbar}
+            finalFocus={() => !inserting.current}
+            className="w-auto"
+          >
+            {alertTypes.map((kind) => (
+              <DropdownMenuItem
+                key={kind}
+                onClick={() => {
+                  inserting.current = true;
+                  // Let the menu finish processing its click before moving focus into Milkdown.
+                  queueMicrotask(() => controls?.run("insertAlert", kind));
+                }}
+              >
+                {t(`alerts.${kind}`)}
+                <code aria-hidden="true" className="ml-auto text-xs text-muted-foreground">
+                  [!{kind.toUpperCase()}]
+                </code>
+              </DropdownMenuItem>
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
         {button("table")}
         {controls &&
           tableEdits.some((cmd) => !controls.disabled.has(cmd)) &&
@@ -146,6 +193,7 @@ export function Toolbar({ controls }: { controls?: EditorControls | null }) {
               }
               if (event.key === "Escape") {
                 event.preventDefault();
+                event.stopPropagation();
                 setUrl(null);
                 linkButton.current?.focus();
               }

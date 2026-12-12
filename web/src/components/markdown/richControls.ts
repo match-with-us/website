@@ -25,7 +25,7 @@ import { NodeSelection } from "@milkdown/kit/prose/state";
 import { deleteColumn, deleteRow, isInTable, selectedRect } from "@milkdown/kit/prose/tables";
 import type { EditorView } from "@milkdown/kit/prose/view";
 import { defaultUrlTransform } from "react-markdown";
-import { type Command, type EditorControls, formats, tableEdits } from "./commands";
+import { alertSource, type Command, type EditorControls, formats, tableEdits } from "./commands";
 
 export function richControls(ctx: Ctx, view: EditorView): EditorControls {
   const { state } = view;
@@ -48,6 +48,7 @@ export function richControls(ctx: Ctx, view: EditorView): EditorControls {
   if (!undoDepth(state)) disabled.add("undo");
   if (!redoDepth(state)) disabled.add("redo");
   const raw = format.block === "raw_markdown";
+  if (format.block === "code_block") disabled.add("insertAlert");
   if (raw) {
     for (const command of formats) disabled.add(command);
     disabled.add("link");
@@ -56,6 +57,7 @@ export function richControls(ctx: Ctx, view: EditorView): EditorControls {
   if (isInTable(state)) {
     const rect = selectedRect(state);
     disabled.add("table");
+    disabled.add("insertAlert");
     if (rect.top === 0 || rect.map.height - (rect.bottom - rect.top) < 2) disabled.add("deleteRow");
     if (rect.map.width === rect.right - rect.left) disabled.add("deleteColumn");
   } else {
@@ -77,6 +79,19 @@ export function richControls(ctx: Ctx, view: EditorView): EditorControls {
     bulletList: () => manager.call(toggleBulletListCommand.key),
     orderedList: () => manager.call(toggleOrderedListCommand.key),
     taskList: () => manager.call(toggleTaskListCommand.key),
+    insertAlert: (kind) => {
+      if (!kind) return;
+      // Keep the current rich block intact. An empty paragraph can become the new alert.
+      const { $from, to } = state.selection;
+      const empty = $from.depth === 1 && $from.parent.isTextblock && !$from.parent.content.size;
+      const from = empty ? $from.before(1) : $from.depth ? $from.after(1) : to;
+      const node = state.schema.nodes.raw_markdown.create({ source: alertSource(kind) });
+      const tr = state.tr.replaceWith(from, empty ? $from.after(1) : from, node);
+      const after = from + node.nodeSize;
+      if (after === tr.doc.content.size) tr.insert(after, state.schema.nodes.paragraph.create());
+      tr.setSelection(NodeSelection.create(tr.doc, from));
+      view.dispatch(tr.scrollIntoView());
+    },
     link: (href) => {
       if (!href || !defaultUrlTransform(href)) return;
       const { selection, tr } = state;
@@ -110,9 +125,12 @@ export function richControls(ctx: Ctx, view: EditorView): EditorControls {
     run(command, argument) {
       if (disabled.has(command)) return;
       actions[command](argument);
-      if (raw && view.state.selection instanceof NodeSelection) {
+      if ((raw || command === "insertAlert") && view.state.selection instanceof NodeSelection) {
         const element = view.nodeDOM(view.state.selection.from);
-        if (element instanceof HTMLElement) element.querySelector("textarea")?.focus();
+        const field = element instanceof HTMLElement ? element.querySelector("textarea") : null;
+        field?.focus();
+        if (field && command === "insertAlert")
+          field.setSelectionRange(field.value.length, field.value.length);
       } else view.focus();
     },
     read: () =>

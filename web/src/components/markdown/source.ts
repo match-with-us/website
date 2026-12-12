@@ -2,7 +2,7 @@ import type { Nodes, Root, Table } from "mdast";
 import remarkGfm from "remark-gfm";
 import remarkParse from "remark-parse";
 import { unified } from "unified";
-import { type Command, tableEdits } from "./commands";
+import { alertSource, type Command, tableEdits } from "./commands";
 
 const parser = unified().use(remarkParse).use(remarkGfm);
 export const parseSource = (value: string) => parser.parse(value);
@@ -69,6 +69,7 @@ export function sourceContext(tree: Root, s: SourceSelection) {
   const row = table?.children.findIndex((node) => nodes.includes(node)) ?? -1;
   const column = table?.children[row]?.children.findIndex((node) => nodes.includes(node)) ?? -1;
   const disabled = new Set<Command>();
+  if (table || active.has("codeBlock")) disabled.add("insertAlert");
   if (!table || row < 0 || column < 0) {
     for (const command of tableEdits) disabled.add(command);
   } else {
@@ -140,10 +141,16 @@ const prefixes = {
   taskList: { pattern: /^[-*+] \[[ xX]\]\s*/, prefix: "- [ ] " },
 } as const;
 
-function prefixLines(s: SourceSelection, command: keyof typeof prefixes) {
+function selectedLines(s: SourceSelection) {
   const from = s.start ? s.value.lastIndexOf("\n", s.start - 1) + 1 : 0;
+  // A selection ending at column zero excludes the following line.
   const lineEnd = s.value.indexOf("\n", Math.max(s.start, s.end - 1));
   const to = lineEnd < 0 ? s.value.length : lineEnd;
+  return { from, to };
+}
+
+function prefixLines(s: SourceSelection, command: keyof typeof prefixes) {
+  const { from, to } = selectedLines(s);
   const lines = s.value.slice(from, to).split("\n");
   const { pattern, prefix } = prefixes[command];
   const split = lines.map((line) => {
@@ -161,6 +168,19 @@ function prefixLines(s: SourceSelection, command: keyof typeof prefixes) {
     })
     .join("\n");
   return replace(s, from, to, text, s.start === s.end ? text.length : 0, text.length);
+}
+
+// Add only the line breaks missing between a standalone block and its neighbors.
+function insertBlock(s: SourceSelection, block: string, cursor = block.length, length = 0) {
+  const { value, start, end } = s;
+  function gap(edge?: string, next?: string) {
+    if (!edge || (edge === "\n" && next === "\n")) return "";
+    return edge === "\n" ? "\n" : "\n\n";
+  }
+  const before = gap(value[start - 1], value[start - 2]);
+  const after = gap(value[end], value[end + 1]);
+  const offset = before.length + cursor;
+  return replace(s, start, end, before + block + after, offset, offset + length);
 }
 
 function changeTable(s: SourceSelection, command: Command, table: Table, row: number, col: number) {
@@ -224,6 +244,14 @@ export function formatSource(
   if (Object.hasOwn(marks, command))
     return delimit(s, command as keyof typeof marks, ctx.active.get(command));
   if (Object.hasOwn(prefixes, command)) return prefixLines(s, command as keyof typeof prefixes);
+  if (command === "insertAlert" && argument) {
+    const { from, to } = selectedLines(s);
+    const start = s.start === s.end ? to : from;
+    return insertBlock(
+      { value: s.value, start, end: to },
+      alertSource(argument, s.value.slice(start, to)),
+    );
+  }
   const selected = s.value.slice(s.start, s.end);
   if (command === "link" && argument) {
     const link = ctx.active.get("link");
@@ -243,9 +271,10 @@ export function formatSource(
     const text = `[${label}](<${url}>${title})`;
     return replace(s, start, end, text, 1, label.length + 1);
   }
-  if (command === "table" || command === "codeBlock") {
+  if (command === "table") return insertBlock(s, "|  |  |\n| --- | --- |\n|  |  |", 2);
+  if (command === "codeBlock") {
     const active = ctx.active.get("codeBlock");
-    if (command === "codeBlock" && active?.type === "code") {
+    if (active?.type === "code") {
       const range = sourceRange(active);
       if (!range) return s;
       return replace(s, range.from, range.to, active.value, 0, active.value.length);
@@ -253,20 +282,7 @@ export function formatSource(
     const ticks = "`".repeat(
       Math.max(3, ...(selected.match(/`+/g) ?? []).map((run) => run.length + 1)),
     );
-    const block =
-      command === "table" ? "|  |  |\n| --- | --- |\n|  |  |" : `${ticks}\n${selected}\n${ticks}`;
-    const leading = s.start && !s.value.slice(0, s.start).endsWith("\n\n") ? "\n\n" : "";
-    const trailing =
-      s.end < s.value.length && !s.value.slice(s.end).startsWith("\n\n") ? "\n\n" : "";
-    const cursor = leading.length + (command === "table" ? 2 : ticks.length + 1);
-    return replace(
-      s,
-      s.start,
-      s.end,
-      leading + block + trailing,
-      cursor,
-      cursor + (command === "table" ? 0 : selected.length),
-    );
+    return insertBlock(s, `${ticks}\n${selected}\n${ticks}`, ticks.length + 1, selected.length);
   }
   if (ctx.table && (tableEdits as readonly Command[]).includes(command))
     return changeTable(s, command, ctx.table, ctx.row, ctx.column);

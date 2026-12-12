@@ -85,7 +85,7 @@ export default function RichEditor({ initialValue, onChange, onControls }: Props
             "aria-label": label,
             "aria-multiline": "true",
             class:
-              "typeset min-h-48 min-w-0 p-4 outline-none focus-visible:ring-inset focus-visible:ring-2 focus-visible:ring-ring [&_td]:min-w-10 [&_th]:min-w-10 [&_li[data-item-type=task]]:list-none [&_li[data-item-type=task]>p]:inline",
+              "typeset min-h-full min-w-0 p-4 outline-none focus-visible:ring-inset focus-visible:ring-2 focus-visible:ring-ring [&_td]:min-w-10 [&_th]:min-w-10 [&_li[data-item-type=task]]:list-none [&_li[data-item-type=task]>p]:inline",
           },
         }));
       })
@@ -124,11 +124,11 @@ export default function RichEditor({ initialValue, onChange, onControls }: Props
 
   if (failed) {
     return (
-      <div className="space-y-2 p-4">
+      <div className="flex h-full flex-col gap-2 p-4">
         <p role="alert">{t("common.retry")}</p>
         <textarea
           aria-label={rawLabel}
-          className="min-h-48 w-full border p-3 font-mono"
+          className="min-h-0 w-full flex-1 resize-none border p-3 font-mono"
           defaultValue={original.current}
           onChange={(event) => {
             original.current = event.target.value;
@@ -141,11 +141,15 @@ export default function RichEditor({ initialValue, onChange, onControls }: Props
   return (
     <>
       {!editable && (
-        <div className="p-4">
+        <div className="h-full overflow-auto p-4">
           <Markdown text={original.current} />
         </div>
       )}
-      <div ref={mount} hidden={!editable} className="min-w-0 overflow-x-auto" />
+      <div
+        ref={mount}
+        hidden={!editable}
+        className="h-full min-w-0 overflow-auto overscroll-contain [&_.milkdown]:h-full [&>div]:h-full"
+      />
     </>
   );
 }

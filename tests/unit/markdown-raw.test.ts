@@ -1,9 +1,61 @@
 import { expect, test } from "bun:test";
+import { markAlerts } from "../../web/src/components/markdown/alerts";
 import {
 	editedSource,
 	keepRawMarkdown,
 } from "../../web/src/components/markdown/rawMarkdown";
 import { parseSource } from "../../web/src/components/markdown/source";
+
+test("alert headings leave Markdown children intact and stay editable as exact source on mobile", () => {
+	const blocks = [
+		"> [!NOTE]\r\n> **Deadline**",
+		"  > [!tip]  \r\n  > Read [the rules](https://example.test).",
+		"> [!IMPORTANT]\r\n>\r\n> - [x] Register",
+		"> [!WARNING]\r\n> First\r\n>\r\n> Second",
+		"> [!CAUTION]\r\n> `rm`",
+	];
+	const source = blocks.join("\r\n\r\n");
+	const article = parseSource(source);
+	markAlerts(article, source);
+	expect(
+		article.children.map((node) => node.data?.hProperties?.["data-alert"]),
+	).toEqual(["note", "tip", "important", "warning", "caution"]);
+	expect(article.children).toMatchObject([
+		{ children: [{ children: [{ type: "strong" }] }] },
+		{
+			children: [
+				{ children: [{ value: "Read " }, { type: "link" }, { value: "." }] },
+			],
+		},
+		{ children: [{ type: "list", children: [{ checked: true }] }] },
+		{
+			children: [
+				{ children: [{ value: "First" }] },
+				{ children: [{ value: "Second" }] },
+			],
+		},
+		{ children: [{ type: "paragraph", children: [{ type: "inlineCode" }] }] },
+	]);
+	const mobile = parseSource(source);
+	keepRawMarkdown(mobile, source);
+	expect(mobile.children).toMatchObject(
+		blocks.map((value) => ({ type: "rawMarkdown", value })),
+	);
+});
+
+test("only a literal marker on its own line opens a top-level alert", () => {
+	const source = [
+		"> \\[!TIP]\n> Keep the brackets",
+		"> [!NOTE] and more text",
+		"> [!UNKNOWN]\n> Other",
+		"> An ordinary quote\n> [!CAUTION]",
+		"- > [!WARNING]\n  > Nested",
+		"```md\n> [!IMPORTANT]\n> Example\n```",
+	].join("\n\n");
+	const tree = parseSource(source);
+	markAlerts(tree, source);
+	expect(tree).toEqual(parseSource(source));
+});
 
 test("unsupported Markdown keeps its independent source blocks, indentation and UTF-16 offsets", () => {
 	const blocks = [

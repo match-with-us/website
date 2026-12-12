@@ -1,3 +1,5 @@
+import IconMaximize from "@tabler/icons-react/icons/IconMaximize";
+import IconMinimize from "@tabler/icons-react/icons/IconMinimize";
 import {
   Component,
   lazy,
@@ -15,8 +17,10 @@ import {
 import { useLocale } from "@/lib/locale";
 import { Markdown } from "./Article";
 import type { EditorControls } from "./markdown/commands";
+import { ResizeHandle } from "./markdown/ResizeHandle";
 import { SourceEditor } from "./markdown/SourceEditor";
 import { Toolbar } from "./markdown/Toolbar";
+import { Button } from "./ui/button";
 import { Card } from "./ui/card";
 
 const RichEditor = lazy(() => import("./markdown/RichEditor"));
@@ -34,7 +38,10 @@ class EditorBoundary extends Component<{ children: ReactNode; fallback: ReactNod
 function Preview({ children }: { children: ReactNode }) {
   const { t } = useLocale();
   return (
-    <section aria-label={t("markdown.preview")} className="min-h-48 min-w-0 overflow-auto p-3">
+    <section
+      aria-label={t("markdown.preview")}
+      className="h-full min-w-0 flex-1 overflow-auto overscroll-contain p-3"
+    >
       <p className="mb-2 hidden text-xs font-semibold text-muted-foreground @2xl/markdown:block">
         {t("markdown.preview")}
       </p>
@@ -51,43 +58,99 @@ function EditorCard({
   children: ReactNode;
 }) {
   const { t } = useLocale();
-  return (
-    <Card
-      data-slot="markdown-editor"
-      className="@container/markdown min-w-0 gap-0 border py-0 shadow-none"
-    >
-      <h3 className="px-3 pt-3 text-sm font-semibold">{t("markdown.notes")}</h3>
-      <Toolbar controls={controls} />
-      {children}
-    </Card>
-  );
-}
+  const card = useRef<HTMLDivElement>(null);
+  const toggle = useRef<HTMLButtonElement>(null);
+  const [height, setHeight] = useState(336);
+  const [placeholder, setPlaceholder] = useState<number>();
+  const fullScreen = placeholder !== undefined;
+  const label = t(fullScreen ? "markdown.exitFullScreen" : "markdown.fullScreen");
+  const Icon = fullScreen ? IconMinimize : IconMaximize;
 
-function SourcePane({ children }: { children: ReactNode }) {
-  const { t } = useLocale();
+  // Keep the same editor mounted so that undo, selection and the draft survive a toggle.
+  useLayoutEffect(() => {
+    const editor = card.current;
+    if (!fullScreen || !editor) return;
+    const trigger = toggle.current;
+    const siblings: HTMLElement[] = [];
+    for (let node: HTMLElement = editor; node.parentElement; node = node.parentElement) {
+      for (const sibling of node.parentElement.children) {
+        if (sibling !== node && sibling instanceof HTMLElement && !sibling.inert) {
+          sibling.inert = true;
+          siblings.push(sibling);
+        }
+      }
+      if (node.parentElement === document.body) break;
+    }
+    const root = document.documentElement;
+    const overflow = root.style.overflow;
+    root.style.overflow = "hidden";
+    const input = editor.querySelector<HTMLElement>('[contenteditable="true"], textarea');
+    (input ?? trigger)?.focus({ preventScroll: true });
+    // Nested controls (including Base UI's document listener) handle Escape first.
+    function exit(event: KeyboardEvent) {
+      if (event.key === "Escape" && !event.defaultPrevented && !event.isComposing) {
+        event.preventDefault();
+        setPlaceholder(undefined);
+      }
+    }
+    window.addEventListener("keydown", exit);
+    return () => {
+      window.removeEventListener("keydown", exit);
+      root.style.overflow = overflow;
+      for (const sibling of siblings) sibling.inert = false;
+      // React restores the previous text selection during the same DOM commit.
+      queueMicrotask(() => trigger?.focus({ preventScroll: true }));
+    };
+  }, [fullScreen]);
+
   return (
-    <div className="hidden min-w-0 border-e @2xl/markdown:block">
-      <p className="px-3 pt-3 text-xs font-semibold text-muted-foreground">
-        {t("markdown.source")}
-      </p>
-      {children}
+    <div className="min-w-0" style={{ height: placeholder }}>
+      <Card
+        ref={card}
+        data-slot="markdown-editor"
+        role={fullScreen ? "dialog" : undefined}
+        aria-modal={fullScreen || undefined}
+        aria-label={fullScreen ? t("markdown.notes") : undefined}
+        className={`@container/markdown min-w-0 gap-0 py-0 shadow-none ${fullScreen ? "fixed inset-0 z-40 h-dvh pb-[env(safe-area-inset-bottom)]" : "border"}`}
+      >
+        <div className="flex shrink-0 items-center justify-between gap-2 py-1 pr-2 pl-3">
+          <h3 className="text-sm font-semibold">{t("markdown.notes")}</h3>
+          <Button
+            ref={toggle}
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            title={label}
+            aria-label={label}
+            onClick={() => setPlaceholder(fullScreen ? undefined : card.current?.offsetHeight)}
+          >
+            <Icon aria-hidden="true" className="size-4" />
+          </Button>
+        </div>
+        <div className={fullScreen ? "max-h-[40dvh] shrink-0 overflow-auto" : undefined}>
+          <Toolbar controls={controls} />
+        </div>
+        <div className="min-h-0 grow" style={{ height: fullScreen ? 0 : height }}>
+          {children}
+        </div>
+        {!fullScreen && <ResizeHandle value={height} onChange={setHeight} />}
+      </Card>
     </div>
   );
 }
 
-function StaticBody({ value, preview }: { value: string; preview: ReactNode }) {
+function SplitBody({ children, preview }: { children: ReactNode; preview: ReactNode }) {
   const { t } = useLocale();
+  const [width, setWidth] = useState(50);
   return (
-    <div className="grid @2xl/markdown:grid-cols-2">
-      <SourcePane>
-        <textarea
-          readOnly
-          aria-label={t("markdown.notes")}
-          value={value}
-          rows={8}
-          className="w-full resize-none p-3 font-mono"
-        />
-      </SourcePane>
+    <div className="flex h-full">
+      <div className="hidden min-w-0 flex-col @2xl/markdown:flex" style={{ width: `${width}%` }}>
+        <p className="px-3 pt-3 text-xs font-semibold text-muted-foreground">
+          {t("markdown.source")}
+        </p>
+        {children}
+      </div>
+      <ResizeHandle vertical value={width} onChange={setWidth} />
       <Preview>{preview}</Preview>
     </div>
   );
@@ -104,6 +167,7 @@ export function MarkdownEditor({
   initialValue: string;
   ref: Ref<NotesHandle>;
 }) {
+  const { t } = useLocale();
   const [draft, setDraft] = useState(initialValue);
   const latest = useRef(initialValue);
   const [wide, setWide] = useState<boolean | null>(null);
@@ -139,22 +203,25 @@ export function MarkdownEditor({
 
   const deferred = useDeferredValue(draft);
   const preview = useMemo(() => (deferred ? <Markdown text={deferred} /> : null), [deferred]);
+  const source = <SourceEditor value={draft} onChange={onChange} onControls={onControls} />;
   return (
     <EditorCard controls={controls}>
-      <div ref={body} className="[--split:0] @2xl/markdown:[--split:1]">
-        {wide === null ? (
-          <StaticBody value={draft} preview={preview} />
-        ) : wide ? (
-          <div className="grid grid-cols-2">
-            <SourcePane>
-              <SourceEditor value={draft} onChange={onChange} onControls={onControls} />
-            </SourcePane>
-            <Preview>{preview}</Preview>
-          </div>
+      <div ref={body} className="h-full [--split:0] @2xl/markdown:[--split:1]">
+        {wide !== false ? (
+          <SplitBody preview={preview}>
+            {wide ? (
+              source
+            ) : (
+              <textarea
+                readOnly
+                aria-label={t("markdown.notes")}
+                value={draft}
+                className="min-h-0 w-full flex-1 resize-none p-3 font-mono"
+              />
+            )}
+          </SplitBody>
         ) : (
-          <EditorBoundary
-            fallback={<SourceEditor value={draft} onChange={onChange} onControls={onControls} />}
-          >
+          <EditorBoundary fallback={source}>
             <Suspense fallback={<Preview>{preview}</Preview>}>
               <RichEditor initialValue={draft} onChange={onChange} onControls={onControls} />
             </Suspense>

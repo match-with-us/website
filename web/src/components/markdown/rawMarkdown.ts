@@ -3,6 +3,7 @@ import { NodeSelection } from "@milkdown/kit/prose/state";
 import { $node, $remark, $view } from "@milkdown/kit/utils";
 import type { Literal, Nodes, Root } from "mdast";
 import { defaultUrlTransform } from "react-markdown";
+import { alertMarker } from "./alerts";
 
 interface RawMarkdown extends Literal {
   type: "rawMarkdown";
@@ -57,7 +58,9 @@ function canEdit(node: Nodes): boolean {
 export function keepRawMarkdown(tree: Root, source: string) {
   tree.children = tree.children.map((block) => {
     const { start, end } = block.position ?? {};
-    if (canEdit(block) || start?.offset == null || end?.offset == null) return block;
+    if (start?.offset == null || end?.offset == null) return block;
+    // Milkdown's quote serializer escapes alert markers as ordinary text.
+    if (!alertMarker(block, source) && canEdit(block)) return block;
     let from = start.offset;
     let to = end.offset;
     while (from > 0 && (source[from - 1] === " " || source[from - 1] === "\t")) from--;
