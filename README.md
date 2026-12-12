@@ -4,7 +4,7 @@ Find university competitions, compare deadlines and publish announcements in Sim
 
 TanStack Start serves the pages and the [v1 API](api/openapi.yaml). Bun runs the production server. PostgreSQL holds competition and identity data. Valkey or Redis stores sessions and pending sign-ins.
 
-[v0.3.1](https://github.com/match-with-us/website/releases/tag/v0.3.1) changes the Docker network and default host port. Read the [deployment notes](#deploy-with-docker-compose) before upgrading.
+[Run locally](#run-locally) · [Deploy](#deploy-with-docker-compose) · [Engineering guides](docs/README.md) · [Latest release](https://github.com/match-with-us/website/releases/latest)
 
 ## Run locally
 
@@ -37,6 +37,8 @@ See the [engineering documentation](docs/README.md) for the current plan, archit
 ## Deploy with Docker Compose
 
 [Compose](compose.yaml) runs the migration and Bun application on a project-specific bridge. Only the application publishes a port, `127.0.0.1:27431` by default, for the host's HTTPS proxy. Provision PostgreSQL and Valkey or Redis separately. The [deployment guide](docs/guides/deployment.md) covers connectivity, OIDC, backups and health checks.
+
+Use TCP by default. On a Linux host you can [mount PostgreSQL and Valkey sockets independently](docs/guides/connections.md#unix-sockets) or [give the bridge a stable name for UFW](docs/guides/connections.md#tcp-and-ufw).
 
 **Moving from v0.3.0 host networking?** Point the proxy at port 27431 or set `MATCH_HTTP_PORT=8080` to keep the previous upstream. [Update the listener and data service addresses together](docs/guides/deployment.md#move-from-host-networking) before recreating the containers.
 
