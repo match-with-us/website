@@ -4,11 +4,10 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "vite --host 127.0.0.1",
-    "build": "vite build",
-    "check": "tsc --noEmit",
-    "lint": "biome ci .",
-    "typecheck": "tsc --noEmit",
+    "dev": "bun --bun vite --host 127.0.0.1",
+    "build": "bun --bun vite build && bun src/build/precompress.ts",
+    "check": "bun --bun tsc --noEmit",
+    "lint": "bun --bun biome ci .",
     "start": "bun server.ts",
     "migrate": "bun src/server/migrate.ts",
     "moderate": "bun src/server/moderate.ts"

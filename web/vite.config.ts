@@ -54,7 +54,8 @@ function canonicalDevEntry(origin: URL): Plugin {
 }
 
 const devOrigin = new URL(process.env.MATCH_DEV_APP_ORIGIN ?? "http://localhost:5173");
-export default defineConfig({
+export default defineConfig(({ command }) => ({
+  ssr: { noExternal: command === "build" ? true : undefined },
   resolve: { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } },
   server: {
     allowedHosts: [devOrigin.hostname],
@@ -67,4 +68,4 @@ export default defineConfig({
     tanstackStart(),
     react(),
   ],
-});
+}));

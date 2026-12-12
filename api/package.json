@@ -3,7 +3,7 @@
   "version": "0.3.0",
   "private": true,
   "scripts": {
-    "generate": "openapi-typescript openapi.yaml -o ../web/src/api-schema.d.ts"
+    "generate": "bun --bun openapi-typescript openapi.yaml -o ../web/src/api-schema.d.ts"
   },
   "devDependencies": {
     "openapi-typescript": "7.10.1"

@@ -11,12 +11,13 @@ for await (const path of new Bun.Glob("**/*").scan("dist/client")) {
   paths.set(`/${path}`, Bun.file(`dist/client/${path}`));
 }
 
-const compressed = new Map<string, Uint8Array<ArrayBuffer>>();
 async function serve(request: Request): Promise<Response> {
   const { pathname } = new URL(request.url);
-  const gzip = /\bgzip\b(?!\s*;\s*q=0(?:\.0*)?(?:,|$))/.test(
-    request.headers.get("accept-encoding") ?? "",
-  );
+  if (pathname.endsWith(".gz")) return new Response(null, { status: 404 });
+  const encoding = request.headers
+    .get("accept-encoding")
+    ?.match(/(?:^|,)\s*gzip(?:\s*;\s*q\s*=\s*([\d.]+))?\s*(?:,|$)/i);
+  const gzip = encoding && Number(encoding[1] ?? 1) > 0;
   const file = paths.get(pathname);
   if (file && (request.method === "GET" || request.method === "HEAD")) {
     const headers = new Headers({
@@ -26,13 +27,9 @@ async function serve(request: Request): Promise<Response> {
         : "public, max-age=3600",
       Vary: "Accept-Encoding",
     });
-    if (gzip && /\.(js|css|svg|txt)$/.test(pathname)) {
-      if (!compressed.has(pathname))
-        compressed.set(pathname, Bun.gzipSync(await file.arrayBuffer()));
-      headers.set("Content-Encoding", "gzip");
-      return new Response(compressed.get(pathname), { headers });
-    }
-    return new Response(file, { headers });
+    const compressed = gzip ? paths.get(`${pathname}.gz`) : undefined;
+    if (compressed) headers.set("Content-Encoding", "gzip");
+    return new Response(compressed ?? file, { headers });
   }
   if (pathname.startsWith("/assets/")) return new Response(null, { status: 404 });
   const response: Response = await start.fetch(request);

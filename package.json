@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "bash scripts/dev.sh",
     "build": "cd web && bun run build",
-    "check": "cd web && bun run check && bun run lint && cd .. && web/node_modules/.bin/biome ci tests",
+    "check": "cd web && bun run check && bun run lint && cd .. && bun web/node_modules/.bin/biome ci tests",
     "api:generate": "cd api && bun install --frozen-lockfile && bun run generate",
     "test": "bun test tests/unit",
     "test:integration": "bash scripts/test-integration.sh",
