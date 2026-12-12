@@ -2,7 +2,15 @@ import { parseDateTime, toZoned } from "@internationalized/date";
 import { useMemo, useState } from "react";
 import type { Competition, Endpoint } from "@/lib/api";
 import { useLocale } from "@/lib/locale";
-import { endpointInput, formatZoneOffset } from "@/lib/time";
+import { calendarZone, endpointInput, formatZoneOffset } from "@/lib/time";
+import {
+  Combobox,
+  ComboboxContent,
+  ComboboxEmpty,
+  ComboboxInput,
+  ComboboxItem,
+  ComboboxList,
+} from "./ui/combobox";
 import { Field, FieldLabel } from "./ui/field";
 import { Input } from "./ui/input";
 
@@ -16,48 +24,44 @@ function TimeZoneField({
   reference: Date;
 }) {
   const { t } = useLocale();
-  const [search, setSearch] = useState(zone);
-  const [active, setActive] = useState(false);
   const zones = useMemo(
-    () => new Set([zone, "Asia/Shanghai", "UTC", ...Intl.supportedValuesOf("timeZone")]),
+    () => Array.from(new Set([zone, calendarZone, "UTC", ...Intl.supportedValuesOf("timeZone")])),
     [zone],
   );
-  const options = active
-    ? Array.from(zones)
-        .filter((id) => id.toLowerCase().includes(search.toLowerCase()))
-        .slice(0, 16)
-    : [];
   return (
     <Field>
       <FieldLabel htmlFor="event-zone">
         {t("editor.timeZone")} · {formatZoneOffset(zone, reference)}
       </FieldLabel>
-      <Input
-        id="event-zone"
+      <Combobox
+        items={zones}
+        value={zone}
         required
-        autoComplete="off"
-        aria-label={t("editor.timeZone")}
-        list="zones"
-        value={search}
-        onFocus={(e) => {
-          setActive(true);
-          e.target.select();
+        autoHighlight
+        limit={32}
+        onValueChange={(next) => {
+          if (next) onChange(next);
         }}
-        onBlur={() => setActive(false)}
-        onChange={(e) => {
-          const next = e.target.value;
-          setSearch(next);
-          e.target.setCustomValidity(zones.has(next) ? "" : t("editor.emptyTimeZones"));
-          if (zones.has(next)) onChange(next);
-        }}
-      />
-      <datalist id="zones">
-        {options.map((id) => (
-          <option key={id} value={id}>
-            {formatZoneOffset(id, reference)}
-          </option>
-        ))}
-      </datalist>
+      >
+        <ComboboxInput
+          id="event-zone"
+          aria-label={t("editor.timeZone")}
+          onFocus={(event) => event.currentTarget.select()}
+        />
+        <ComboboxContent>
+          <ComboboxEmpty>{t("editor.emptyTimeZones")}</ComboboxEmpty>
+          <ComboboxList>
+            {(id: string) => (
+              <ComboboxItem key={id} value={id}>
+                <span className="break-all">{id}</span>
+                <span className="ml-auto text-xs whitespace-nowrap text-muted-foreground tabular-nums">
+                  {formatZoneOffset(id, reference)}
+                </span>
+              </ComboboxItem>
+            )}
+          </ComboboxList>
+        </ComboboxContent>
+      </Combobox>
     </Field>
   );
 }
