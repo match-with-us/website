@@ -1,31 +1,14 @@
-import {
-  createContext,
-  type ReactNode,
-  useContext,
-  useEffect,
-  useState,
-  useSyncExternalStore,
-} from "react";
-import { I18nextProvider, useTranslation } from "react-i18next";
+import { createContext, type ReactNode, useContext, useEffect, useMemo, useState } from "react";
 import { createTranslations, type Language } from "./i18n";
 
 export type Theme = "system" | "light" | "dark";
-const ThemeContext = createContext<{ theme: Theme; setTheme: (value: Theme) => void } | null>(null);
 
-function saved(key: string) {
-  const cookie = document.cookie
-    .split("; ")
-    .find((pair) => pair.startsWith(`mwu_${key}=`))
-    ?.split("=")[1];
-  if (cookie) return cookie;
-  try {
-    return localStorage.getItem(key);
-  } catch {
-    return null;
-  }
-}
+// A fixed translator never changes another concurrent SSR request's language.
+const translations = createTranslations("en");
+const LocaleContext = createContext<ReturnType<typeof usePreferences> | null>(null);
+
 function persist(key: string, value: string) {
-  // biome-ignore lint/suspicious/noDocumentCookie: The document navigation must see this non-sensitive preference synchronously.
+  // biome-ignore lint/suspicious/noDocumentCookie: The next server-rendered navigation needs the preference.
   document.cookie = `mwu_${key}=${value}; Path=/; Max-Age=31536000; SameSite=Lax${location.protocol === "https:" ? "; Secure" : ""}`;
   try {
     localStorage.setItem(key, value);
@@ -34,59 +17,22 @@ function persist(key: string, value: string) {
   }
 }
 
-function currentTheme(): Theme {
-  const value = saved("theme");
-  return value === "dark" || value === "light" ? value : "system";
-}
-function changeTheme(value: Theme) {
-  persist("theme", value);
-  window.dispatchEvent(new Event("mwu-theme"));
-}
-function subscribeTheme(update: () => void) {
-  window.addEventListener("mwu-theme", update);
-  window.addEventListener("storage", update);
-  return () => {
-    window.removeEventListener("mwu-theme", update);
-    window.removeEventListener("storage", update);
-  };
-}
-
-export function useLocale() {
-  const theme = useContext(ThemeContext);
-  const { i18n, t } = useTranslation();
-  if (!theme) throw new Error("Missing Preferences provider");
-  const lang: Language = i18n.resolvedLanguage === "zh-CN" ? "zh-CN" : "en";
-  function setLang(next: Language) {
-    persist("lang", next);
-    void i18n.changeLanguage(next);
-  }
-  function localized(zh: string, en: string) {
-    return lang === "zh-CN" ? zh || en : en || zh;
-  }
-  return { ...theme, lang, t, setLang, localized };
-}
-
-export function Preferences({
-  children,
-  initialLanguage = "en",
-  initialTheme = "system",
-}: {
-  children: ReactNode;
-  initialLanguage?: Language;
-  initialTheme?: Theme;
-}) {
-  const [i18n] = useState(() => createTranslations(initialLanguage));
-  const theme = useSyncExternalStore(subscribeTheme, currentTheme, () => initialTheme);
+function usePreferences(initialLanguage: Language, initialTheme: Theme) {
+  const [lang, updateLanguage] = useState(initialLanguage);
+  const [theme, updateTheme] = useState(initialTheme);
   useEffect(() => {
-    document.documentElement.lang = i18n.language;
-    const update = (lang: string) => {
-      document.documentElement.lang = lang;
-    };
-    i18n.on("languageChanged", update);
-    return () => {
-      i18n.off("languageChanged", update);
-    };
-  }, [i18n]);
+    document.documentElement.lang = lang;
+  }, [lang]);
+  useEffect(() => {
+    function sync(event: StorageEvent) {
+      const value = event.newValue;
+      if (event.key === "theme" && (value === "dark" || value === "light" || value === "system"))
+        updateTheme(value);
+      if (event.key === "lang" && (value === "en" || value === "zh-CN")) updateLanguage(value);
+    }
+    window.addEventListener("storage", sync);
+    return () => window.removeEventListener("storage", sync);
+  }, []);
   useEffect(() => {
     const media = matchMedia("(prefers-color-scheme: dark)");
     const update = () =>
@@ -98,11 +44,42 @@ export function Preferences({
     media.addEventListener("change", update);
     return () => media.removeEventListener("change", update);
   }, [theme]);
-  return (
-    <I18nextProvider i18n={i18n}>
-      <ThemeContext.Provider value={{ theme, setTheme: changeTheme }}>
-        {children}
-      </ThemeContext.Provider>
-    </I18nextProvider>
+  return useMemo(
+    () => ({
+      lang,
+      theme,
+      t: translations.getFixedT(lang),
+      setLang(next: Language) {
+        persist("lang", next);
+        updateLanguage(next);
+      },
+      setTheme(next: Theme) {
+        persist("theme", next);
+        updateTheme(next);
+      },
+      localized(zh: string, en: string) {
+        return lang === "zh-CN" ? zh || en : en || zh;
+      },
+    }),
+    [lang, theme],
   );
+}
+
+export function useLocale() {
+  const locale = useContext(LocaleContext);
+  if (!locale) throw new Error("Missing Preferences provider");
+  return locale;
+}
+
+export function Preferences({
+  children,
+  initialLanguage = "en",
+  initialTheme = "system",
+}: {
+  children: ReactNode;
+  initialLanguage?: Language;
+  initialTheme?: Theme;
+}) {
+  const value = usePreferences(initialLanguage, initialTheme);
+  return <LocaleContext value={value}>{children}</LocaleContext>;
 }

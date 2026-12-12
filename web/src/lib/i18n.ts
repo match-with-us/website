@@ -1,5 +1,4 @@
 import { createInstance } from "i18next";
-import { initReactI18next } from "react-i18next";
 import en from "./messages/en";
 import zhCN from "./messages/zh-CN";
 
@@ -38,7 +37,7 @@ export function preferredLanguage(
 
 export function createTranslations(language: Language) {
   const instance = createInstance();
-  void instance.use(initReactI18next).init({
+  void instance.init({
     lng: language,
     supportedLngs: ["en", "zh-CN"],
     load: "currentOnly",

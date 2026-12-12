@@ -25,15 +25,18 @@ test("catalogs have matching keys and interpolation parameters", () => {
 	expect(signature(resources["zh-CN"].translation)).toEqual(english);
 });
 
-test("stored language takes precedence and directory counts follow locale plural rules", async () => {
+test("stored language takes precedence and directory counts follow locale plural rules", () => {
 	expect(preferredLanguage("en", ["zh-CN"])).toBe("en");
 	expect(preferredLanguage(null, ["fr", "zh-Hans"])).toBe("zh-CN");
 	expect(preferredLanguage(null, ["fr"])).toBe("en");
 	const i18n = createTranslations("en");
-	expect<string>(i18n.t("directory.total", { count: 1 })).toBe("1 competition");
-	expect<string>(i18n.t("directory.total", { count: 2 })).toBe(
+	const english = i18n.getFixedT("en");
+	const chinese = i18n.getFixedT("zh-CN");
+	expect<string>(english("directory.total", { count: 1 })).toBe(
+		"1 competition",
+	);
+	expect<string>(chinese("directory.total", { count: 1 })).toBe("共 1 场赛事");
+	expect<string>(english("directory.total", { count: 2 })).toBe(
 		"2 competitions",
 	);
-	await i18n.changeLanguage("zh-CN");
-	expect<string>(i18n.t("directory.total", { count: 1 })).toBe("共 1 场赛事");
 });
