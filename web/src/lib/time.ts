@@ -1,4 +1,4 @@
-import { parseDate, parseDateTime, toZoned } from "@internationalized/date";
+import { parseDateTime, toZoned } from "@internationalized/date";
 import type { Competition, Endpoint } from "./api";
 export const calendarZone = "Asia/Shanghai";
 export function localDay(date: Date, zone = calendarZone) {
@@ -10,17 +10,11 @@ export function localDay(date: Date, zone = calendarZone) {
   }).format(date);
 }
 export function formatEndpoint(e: Endpoint, zone: string, lang: string) {
-  if ("date" in e && e.date)
-    return new Intl.DateTimeFormat(lang, { dateStyle: "medium", timeZone: "UTC" }).format(
-      new Date(`${e.date}T12:00:00Z`),
-    );
-  if ("at" in e && e.at)
-    return new Intl.DateTimeFormat(lang, {
-      dateStyle: "medium",
-      timeStyle: "short",
-      timeZone: zone,
-    }).format(new Date(e.at));
-  return "";
+  return new Intl.DateTimeFormat(lang, {
+    dateStyle: "medium",
+    timeStyle: "medium",
+    timeZone: zone,
+  }).format(new Date(e.at));
 }
 export function formatZoneOffset(zone: string, date: Date) {
   const offset = new Intl.DateTimeFormat("en", { timeZone: zone, timeZoneName: "longOffset" })
@@ -31,41 +25,33 @@ export function formatZoneOffset(zone: string, date: Date) {
 
 export function endpointInput(e: Endpoint | undefined, zone: string) {
   if (!e) return "";
-  if ("date" in e && e.date) return e.date;
-  if ("at" in e && e.at)
-    return new Intl.DateTimeFormat("sv-SE", {
-      timeZone: zone,
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit",
-      hour: "2-digit",
-      minute: "2-digit",
-      second: "2-digit",
-      hourCycle: "h23",
-    })
-      .format(new Date(e.at))
-      .replace(" ", "T");
-  return "";
+  return new Intl.DateTimeFormat("sv-SE", {
+    timeZone: zone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hourCycle: "h23",
+  })
+    .format(new Date(e.at))
+    .replace(" ", "T");
 }
-export function makeEndpoint(value: string, precise: boolean, zone: string): Endpoint {
-  return precise
-    ? { at: toZoned(parseDateTime(value), zone, "reject").toAbsoluteString() }
-    : { date: parseDate(value).toString() };
+export function makeEndpoint(value: string, zone: string, original?: Endpoint): Endpoint {
+  // Preserve precision and the selected side of a repeated local hour.
+  if (original && endpointInput(original, zone) === value) return original;
+  return { at: toZoned(parseDateTime(value), zone, "reject").toAbsoluteString() };
 }
 
-export function nextStatusRefresh(items: Competition[], now = Date.now()) {
+export function nextStatusRefresh(
+  items: Pick<Competition, "start" | "end" | "status">[],
+  now = Date.now(),
+) {
   let delay = 30_000;
   for (const event of items) {
     if (event.status === "ended") continue;
-    const ending = event.status === "ongoing";
-    const value = ending ? event.end : event.start;
-    const boundary =
-      "at" in value
-        ? Date.parse(value.at)
-        : parseDate(value.date)
-            .add({ days: ending ? 1 : 0 })
-            .toDate(event.timezone)
-            .getTime();
+    const boundary = Date.parse((event.status === "ongoing" ? event.end : event.start).at);
     if (boundary > now) delay = Math.min(delay, boundary - now + 100);
   }
   return delay;

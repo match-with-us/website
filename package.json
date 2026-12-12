@@ -1,13 +1,13 @@
 {
   "name": "matchwithus",
   "private": true,
-  "version": "0.2.1",
+  "version": "0.3.0",
   "scripts": {
     "dev": "bash scripts/dev.sh",
-    "build": "bash scripts/build.sh",
-    "check": "cd web && bun run check && bun run lint",
+    "build": "cd web && bun run build",
+    "check": "cd web && bun run check && bun run lint && cd .. && web/node_modules/.bin/biome ci tests",
     "api:generate": "cd api && bun install --frozen-lockfile && bun run generate",
-    "test": "bun test tests/unit && go test ./...",
+    "test": "bun test tests/unit",
     "test:integration": "bash scripts/test-integration.sh",
     "test:e2e": "bash scripts/test-e2e.sh"
   }

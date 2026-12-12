@@ -32,7 +32,6 @@ services:
     environment:
       DEX_ISSUER: http://dex.test:5556/dex
       DEX_CALLBACK: http://app.test:8080/api/v1/auth/callback/campus
-      DEX_BINARY_CALLBACK: ""
     volumes:
       - ./deploy/dex.yaml:/etc/dex/match.yaml:ro
     healthcheck:
@@ -42,7 +41,7 @@ services:
       retries: 45
   migrate:
     <<: *app
-    command: ["--config", "/etc/matchwithus/config.yaml", "db", "migrate"]
+    command: ["src/server/migrate.ts"]
     depends_on:
       db:
         condition: service_healthy
@@ -59,7 +58,9 @@ services:
       dex:
         condition: service_healthy
   browser:
-    build: tests/e2e
+    build:
+      context: .
+      target: browser
     init: true
     shm_size: 1gb
     command: ["sh", "-ec", "bun performance.ts production \"$$BASE_URL\" && ./node_modules/.bin/playwright test"]

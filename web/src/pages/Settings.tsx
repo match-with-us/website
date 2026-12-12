@@ -1,4 +1,4 @@
-import { Page, PageTitle } from "@/components/common";
+import { AppLink, Page, PageTitle } from "@/components/common";
 import { PreferenceControls } from "@/components/PreferencesControls";
 import { buttonVariants } from "@/components/ui/button";
 import { useLocale } from "@/lib/locale";
@@ -16,14 +16,14 @@ export function SettingsNavigation({ section }: { section: SettingsSection }) {
   return (
     <nav className="flex flex-wrap gap-2" aria-label={t("navigation.settings")}>
       {Object.entries(sections).map(([key, label]) => (
-        <a
+        <AppLink
           key={key}
           href={`/settings/${key}`}
           aria-current={key === section ? "page" : undefined}
           className={buttonVariants({ variant: key === section ? "secondary" : "ghost" })}
         >
           {t(label)}
-        </a>
+        </AppLink>
       ))}
     </nav>
   );

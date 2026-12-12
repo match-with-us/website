@@ -1,7 +1,6 @@
 .git
 **/node_modules
 web/dist
-internal/web/dist
 test-results
 artifacts
 bin
@@ -13,3 +12,4 @@ deploy/config.yaml
 tests/e2e/playwright-report
 tests/e2e/test-results
 .local
+web/.tanstack

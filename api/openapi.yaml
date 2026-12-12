@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Match with Us
-  version: 0.2.1
+  version: 0.3.0
 servers:
   - url: /api/v1
 paths:
@@ -20,11 +20,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/Site"
         default:
-          description: Request failed
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
+          $ref: "#/components/responses/Failure"
   /auth/providers:
     get:
       operationId: listProviders
@@ -42,11 +38,7 @@ paths:
                 items:
                   $ref: "#/components/schemas/Provider"
         default:
-          description: Request failed
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
+          $ref: "#/components/responses/Failure"
   "/auth/login/{key}":
     get:
       operationId: startLogin
@@ -59,11 +51,7 @@ paths:
         "302":
           description: Redirect to the university, or to the login page with a recoverable error.
         default:
-          description: Request failed
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
+          $ref: "#/components/responses/Failure"
       parameters:
         - name: key
           in: path
@@ -93,11 +81,7 @@ paths:
             invalid_login_state, provider_unavailable or identity_verification_failed.
             Only a verified transaction supplies a returnTo path after a callback.
         default:
-          description: Request failed
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
+          $ref: "#/components/responses/Failure"
       parameters:
         - name: key
           in: path
@@ -125,6 +109,8 @@ paths:
   /auth/logout:
     post:
       operationId: logout
+      parameters:
+        - $ref: "#/components/parameters/ExpectedUser"
       summary: End the current session
       security:
         - session: []
@@ -132,11 +118,51 @@ paths:
         "204":
           description: Success
         default:
-          description: Request failed
+          $ref: "#/components/responses/Failure"
+  /viewer:
+    get:
+      operationId: getViewer
+      summary: Read a minimal account for site navigation
+      security:
+        - {}
+        - session: []
+      responses:
+        "200":
+          description: The signed-in viewer, or null for visitors.
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Error"
+                type: object
+                properties:
+                  user:
+                    oneOf:
+                      - $ref: "#/components/schemas/Viewer"
+                      - type: "null"
+                required: [user]
+        default:
+          $ref: "#/components/responses/Failure"
+  /me/profile:
+    get:
+      operationId: getProfileViewer
+      summary: Read editable profile data without private identity claims
+      security:
+        - {}
+        - session: []
+      responses:
+        "200":
+          description: The signed-in viewer, or null for visitors.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  user:
+                    oneOf:
+                      - $ref: "#/components/schemas/ProfileViewer"
+                      - type: "null"
+                required: [user]
+        default:
+          $ref: "#/components/responses/Failure"
   /me:
     get:
       operationId: getMe
@@ -152,13 +178,17 @@ paths:
               schema:
                 $ref: "#/components/schemas/Me"
         default:
-          description: Request failed
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
+          $ref: "#/components/responses/Failure"
     patch:
       operationId: updateProfile
+      parameters:
+        - $ref: "#/components/parameters/ExpectedUser"
+        - name: view
+          in: query
+          description: Request editable fields only. Omitting this parameter returns the full user.
+          schema:
+            type: string
+            enum: [profile]
       summary: "Save the current user's public profile"
       security:
         - session: []
@@ -168,13 +198,15 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Me"
+                anyOf:
+                  - $ref: "#/components/schemas/Me"
+                  - type: object
+                    properties:
+                      user:
+                        $ref: "#/components/schemas/ProfileViewer"
+                    required: [user]
         default:
-          description: Request failed
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
+          $ref: "#/components/responses/Failure"
       requestBody:
         required: true
         content:
@@ -197,11 +229,7 @@ paths:
                 items:
                   $ref: "#/components/schemas/Session"
         default:
-          description: Request failed
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
+          $ref: "#/components/responses/Failure"
   "/me/sessions/{id}":
     delete:
       operationId: revokeSession
@@ -212,12 +240,9 @@ paths:
         "204":
           description: Success
         default:
-          description: Request failed
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
+          $ref: "#/components/responses/Failure"
       parameters:
+        - $ref: "#/components/parameters/ExpectedUser"
         - name: id
           in: path
           required: true
@@ -240,11 +265,7 @@ paths:
                 items:
                   $ref: "#/components/schemas/Dimension"
         default:
-          description: Request failed
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
+          $ref: "#/components/responses/Failure"
   /competitions:
     get:
       operationId: listCompetitions
@@ -258,14 +279,20 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/CompetitionPage"
+                anyOf:
+                  - $ref: "#/components/schemas/CompetitionPage"
+                  - $ref: "#/components/schemas/SummaryPage"
         default:
-          description: Request failed
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
+          $ref: "#/components/responses/Failure"
       parameters:
+        - name: view
+          in: query
+          description: >
+            Omit for complete listings. Directory returns summaries with the exact total.
+            Dashboard returns up to five summaries and reports only the current item count.
+          schema:
+            type: string
+            enum: [directory, dashboard]
         - name: q
           in: query
           required: false
@@ -309,6 +336,14 @@ paths:
           description: page
     post:
       operationId: createCompetition
+      parameters:
+        - $ref: "#/components/parameters/ExpectedUser"
+        - name: Idempotency-Key
+          in: header
+          description: Reuse the same UUID to retry a submission. Reusing a key with different content for this author returns 409.
+          schema:
+            type: string
+            format: uuid
       summary: Publish a sourced competition
       security:
         - session: []
@@ -320,11 +355,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/Competition"
         default:
-          description: Request failed
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
+          $ref: "#/components/responses/Failure"
       requestBody:
         required: true
         content:
@@ -346,11 +377,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/Competition"
         default:
-          description: Request failed
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
+          $ref: "#/components/responses/Failure"
       parameters:
         - name: id
           in: path
@@ -371,12 +398,16 @@ paths:
               schema:
                 $ref: "#/components/schemas/Competition"
         default:
-          description: Request failed
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
+          $ref: "#/components/responses/Failure"
       parameters:
+        - $ref: "#/components/parameters/ExpectedUser"
+        - name: If-Match
+          in: header
+          description: Quoted revision from the last read. A stale revision returns 409.
+          schema:
+            type: string
+            pattern: '^"[1-9][0-9]*"$'
+          example: '"3"'
         - name: id
           in: path
           required: true
@@ -399,12 +430,9 @@ paths:
         "204":
           description: Success
         default:
-          description: Request failed
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
+          $ref: "#/components/responses/Failure"
       parameters:
+        - $ref: "#/components/parameters/ExpectedUser"
         - name: id
           in: path
           required: true
@@ -420,12 +448,9 @@ paths:
         "204":
           description: Success
         default:
-          description: Request failed
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
+          $ref: "#/components/responses/Failure"
       parameters:
+        - $ref: "#/components/parameters/ExpectedUser"
         - name: id
           in: path
           required: true
@@ -442,12 +467,9 @@ paths:
         "204":
           description: Success
         default:
-          description: Request failed
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
+          $ref: "#/components/responses/Failure"
       parameters:
+        - $ref: "#/components/parameters/ExpectedUser"
         - name: id
           in: path
           required: true
@@ -463,12 +485,9 @@ paths:
         "204":
           description: Success
         default:
-          description: Request failed
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
+          $ref: "#/components/responses/Failure"
       parameters:
+        - $ref: "#/components/parameters/ExpectedUser"
         - name: id
           in: path
           required: true
@@ -492,11 +511,7 @@ paths:
                 items:
                   $ref: "#/components/schemas/CalendarEvent"
         default:
-          description: Request failed
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
+          $ref: "#/components/responses/Failure"
       parameters:
         - name: month
           in: query
@@ -515,6 +530,21 @@ paths:
               - personal
           description: scope
 components:
+  parameters:
+    ExpectedUser:
+      name: X-Match-User
+      in: header
+      description: The account that started this action. A different signed-in account returns 409 account_changed.
+      schema:
+        type: string
+        format: uuid
+  responses:
+    Failure:
+      description: Request failed
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
   securitySchemes:
     session:
       type: apiKey
@@ -565,7 +595,7 @@ components:
         - nameZh
         - nameEn
         - tags
-    User:
+    Viewer:
       type: object
       properties:
         id:
@@ -575,28 +605,31 @@ components:
           type: string
         displayName:
           type: string
-        showSchool:
-          type: boolean
-        schoolKey:
-          type: string
-        schoolNameZh:
-          type: string
-        schoolNameEn:
-          type: string
-        realName:
-          type: string
         complete:
           type: boolean
-      required:
-        - id
-        - username
-        - displayName
-        - showSchool
-        - schoolKey
-        - schoolNameZh
-        - schoolNameEn
-        - realName
-        - complete
+      required: [id, username, displayName, complete]
+    ProfileViewer:
+      allOf:
+        - $ref: "#/components/schemas/Viewer"
+        - type: object
+          properties:
+            showSchool:
+              type: boolean
+          required: [showSchool]
+    User:
+      allOf:
+        - $ref: "#/components/schemas/ProfileViewer"
+        - type: object
+          properties:
+            schoolKey:
+              type: string
+            schoolNameZh:
+              type: string
+            schoolNameEn:
+              type: string
+            realName:
+              type: string
+          required: [schoolKey, schoolNameZh, schoolNameEn, realName]
     ProfileInput:
       type: object
       properties:
@@ -609,10 +642,8 @@ components:
           maxLength: 80
         showSchool:
           type: boolean
-      required:
-        - username
-        - displayName
-        - showSchool
+          default: false
+      required: [username, displayName]
     Me:
       type: object
       properties:
@@ -658,31 +689,23 @@ components:
         - current
         - createdAt
     Endpoint:
-      oneOf:
-        - type: object
-          properties:
-            date:
-              type: string
-              format: date
-          required:
-            - date
-          additionalProperties: false
-        - type: object
-          properties:
-            at:
-              type: string
-              format: date-time
-          required:
-            - at
-          additionalProperties: false
+      type: object
+      properties:
+        at:
+          type: string
+          format: date-time
+      required: [at]
+      additionalProperties: false
     Source:
       type: object
       properties:
         url:
           type: string
           format: uri
+          maxLength: 4096
         label:
           type: string
+          maxLength: 200
       required:
         - url
     Status:
@@ -691,167 +714,132 @@ components:
         - upcoming
         - ongoing
         - ended
+    CompetitionSchedule:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+        organizer:
+          type: string
+          minLength: 1
+          maxLength: 200
+        timezone:
+          type: string
+          default: Asia/Shanghai
+        start:
+          $ref: "#/components/schemas/Endpoint"
+        end:
+          $ref: "#/components/schemas/Endpoint"
+      required: [title, organizer, start, end]
     CompetitionInput:
-      type: object
-      properties:
-        title:
-          type: string
-          minLength: 1
-          maxLength: 200
-        summary:
-          type: string
-          minLength: 1
-          maxLength: 2000
-        organizer:
-          type: string
-          minLength: 1
-          maxLength: 200
-        registrationUrl:
-          type: string
-        notes:
-          type: string
-        timezone:
-          type: string
-        start:
-          $ref: "#/components/schemas/Endpoint"
-        end:
-          $ref: "#/components/schemas/Endpoint"
-        sources:
-          type: array
-          items:
-            $ref: "#/components/schemas/Source"
-          minItems: 1
-        tags:
-          type: object
+      allOf:
+        - $ref: "#/components/schemas/CompetitionSchedule"
+        - type: object
           properties:
-            discipline:
-              type: array
-              items:
-                type: string
-              minItems: 1
-            type:
-              type: array
-              items:
-                type: string
-              minItems: 1
-          required:
-            - discipline
-            - type
-          additionalProperties:
-            type: array
-            items:
+            summary:
               type: string
-      required:
-        - title
-        - summary
-        - organizer
-        - timezone
-        - start
-        - end
-        - sources
-        - tags
+              minLength: 1
+              maxLength: 2000
+            registrationUrl:
+              type: string
+              maxLength: 4096
+            notes:
+              type: string
+            sources:
+              type: array
+              maxItems: 32
+              items:
+                $ref: "#/components/schemas/Source"
+              minItems: 1
+            tags:
+              type: object
+              properties:
+                discipline:
+                  type: array
+                  items:
+                    type: string
+                  minItems: 1
+                type:
+                  type: array
+                  items:
+                    type: string
+                  minItems: 1
+              required:
+                - discipline
+                - type
+              additionalProperties:
+                type: array
+                items:
+                  type: string
+          required: [summary, sources, tags]
+    CompetitionSummary:
+      allOf:
+        - $ref: "#/components/schemas/CompetitionSchedule"
+        - type: object
+          properties:
+            id:
+              type: string
+              format: uuid
+            status:
+              $ref: "#/components/schemas/Status"
+            followed:
+              type: boolean
+            withdrawn:
+              type: boolean
+            moderated:
+              type: boolean
+          required: [timezone, id, status, followed, withdrawn, moderated]
     Competition:
-      type: object
-      properties:
-        title:
-          type: string
-          minLength: 1
-          maxLength: 200
-        summary:
-          type: string
-          minLength: 1
-          maxLength: 2000
-        organizer:
-          type: string
-          minLength: 1
-          maxLength: 200
-        registrationUrl:
-          type: string
-        notes:
-          type: string
-        timezone:
-          type: string
-        start:
-          $ref: "#/components/schemas/Endpoint"
-        end:
-          $ref: "#/components/schemas/Endpoint"
-        sources:
-          type: array
-          items:
-            $ref: "#/components/schemas/Source"
-          minItems: 1
-        tags:
-          type: object
+      allOf:
+        - $ref: "#/components/schemas/CompetitionSummary"
+        - $ref: "#/components/schemas/CompetitionInput"
+        - type: object
           properties:
-            discipline:
-              type: array
-              items:
-                type: string
-              minItems: 1
-            type:
-              type: array
-              items:
-                type: string
-              minItems: 1
-          required:
-            - discipline
-            - type
-          additionalProperties:
-            type: array
-            items:
+            registrationUrl:
               type: string
-        id:
-          type: string
-          format: uuid
-        author:
-          $ref: "#/components/schemas/Author"
-        status:
-          $ref: "#/components/schemas/Status"
-        followed:
-          type: boolean
-        withdrawn:
-          type: boolean
-        moderated:
-          type: boolean
-        createdAt:
-          type: string
-          format: date-time
-      required:
-        - title
-        - summary
-        - organizer
-        - registrationUrl
-        - notes
-        - timezone
-        - start
-        - end
-        - sources
-        - tags
-        - id
-        - author
-        - status
-        - followed
-        - withdrawn
-        - moderated
-        - createdAt
-    CompetitionPage:
+            notes:
+              type: string
+            author:
+              $ref: "#/components/schemas/Author"
+            revision:
+              type: integer
+              minimum: 1
+            createdAt:
+              type: string
+              format: date-time
+          required: [author, revision, createdAt, registrationUrl, notes]
+    Pagination:
       type: object
       properties:
-        items:
-          type: array
-          items:
-            $ref: "#/components/schemas/Competition"
         total:
           type: integer
         page:
           type: integer
         pageSize:
           type: integer
-      required:
-        - items
-        - total
-        - page
-        - pageSize
+      required: [total, page, pageSize]
+    CompetitionPage:
+      allOf:
+        - $ref: "#/components/schemas/Pagination"
+        - type: object
+          properties:
+            items:
+              type: array
+              items:
+                $ref: "#/components/schemas/Competition"
+          required: [items]
+    SummaryPage:
+      allOf:
+        - $ref: "#/components/schemas/Pagination"
+        - type: object
+          properties:
+            items:
+              type: array
+              items:
+                $ref: "#/components/schemas/CompetitionSummary"
+          required: [items]
     CalendarEvent:
       type: object
       properties:
@@ -876,6 +864,7 @@ components:
         - title
         - kind
         - day
+        - time
     Site:
       type: object
       properties:

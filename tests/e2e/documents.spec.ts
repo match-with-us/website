@@ -3,7 +3,11 @@ import { expect, test } from "@playwright/test";
 test("document navigation delivers readable pages and meaningful status codes without JavaScript", async ({
 	browser,
 	baseURL,
-}) => {
+}, info) => {
+	test.skip(
+		info.project.name !== "desktop",
+		"HTTP status codes are device-independent.",
+	);
 	const context = await browser.newContext({
 		baseURL,
 		javaScriptEnabled: false,
@@ -18,6 +22,14 @@ test("document navigation delivers readable pages and meaningful status codes wi
 			await expect(page.locator("main h1")).toBeVisible();
 			if (path === "/") {
 				await expect(page.getByRole("grid")).toBeVisible();
+				const css = await page
+					.locator('link[rel="stylesheet"]')
+					.first()
+					.getAttribute("href");
+				if (!css) throw new Error("Missing stylesheet");
+				const sheet = await context.request.get(css);
+				expect(sheet.ok()).toBeTruthy();
+				expect(sheet.headers()["cache-control"]).toContain("immutable");
 				expect(
 					await page.locator('a[href="/competition"]').count(),
 				).toBeGreaterThan(0);
@@ -38,27 +50,27 @@ test("document navigation delivers readable pages and meaningful status codes wi
 	}
 });
 
-test("a slow event response leaves the landing content and month grid available", async ({
+test("early search keeps text and focus when the client attaches", async ({
 	page,
 }) => {
-	let release!: () => void;
+	let ready!: () => void;
 	const gate = new Promise<void>((resolve) => {
-		release = resolve;
+		ready = resolve;
 	});
-	let requests = 0;
-	await page.route("**/api/v1/calendar?**", async (route) => {
-		requests++;
+	await page.route("**/assets/*.js", async (route) => {
 		await gate;
 		await route.continue();
 	});
-	try {
-		await page.goto("/", { waitUntil: "domcontentloaded" });
-		await expect(page.locator("main h1")).toBeVisible();
-		await expect(page.getByRole("grid")).toBeVisible();
-		await expect.poll(() => requests).toBe(1);
-	} finally {
-		release();
-	}
-	await expect(page.locator("[data-calendar-loaded]").first()).toBeVisible();
-	expect(requests).toBe(1);
+	await page.goto("/competition", { waitUntil: "commit" });
+	const search = page.getByRole("searchbox");
+	await search.fill("early search");
+	ready();
+	await page.waitForLoadState("networkidle");
+	await expect(search).toHaveValue("early search");
+	await expect(search).toBeFocused();
+	await search.press("Enter");
+	await expect(page).toHaveURL(/q=early(\+|%20)search/);
+	await expect(
+		page.locator("header a[href^='/login']").first(),
+	).toHaveAttribute("href", /early/);
 });

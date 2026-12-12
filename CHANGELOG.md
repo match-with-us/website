@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.0
+
+- Replace the Go renderer and API with TanStack Start, Bun and a Compose deployment.
+- Rebuild the bilingual landing page and agenda, bound font downloads and preserve search during hydration.
+- Store competition times as instants. Replace date-only input with required local times defaulting to midnight.
+- Add revision checks and retry protection for publishing, reduce private profile data and fix session revocation.
+
 ## [0.2.1](https://github.com/match-with-us/website/releases/tag/v0.2.1) — 2026-12-11
 
 - Use an outlined language menu and an icon-only theme switch throughout the interface. Align the university menu with its field and the browse action with the sign-in button.

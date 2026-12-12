@@ -13,9 +13,6 @@ staticClients:
     secret: local-client-secret
     redirectURIs:
       - "{{ .Env.DEX_CALLBACK }}"
-      {{ if .Env.DEX_BINARY_CALLBACK }}
-      - "{{ .Env.DEX_BINARY_CALLBACK }}"
-      {{ end }}
 staticPasswords:
   - email: learner@example.test
     username: Campus Learner

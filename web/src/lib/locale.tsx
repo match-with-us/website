@@ -7,7 +7,7 @@ import {
   useSyncExternalStore,
 } from "react";
 import { I18nextProvider, useTranslation } from "react-i18next";
-import { createTranslations, type Language, preferredLanguage } from "./i18n";
+import { createTranslations, type Language } from "./i18n";
 
 export type Theme = "system" | "light" | "dark";
 const ThemeContext = createContext<{ theme: Theme; setTheme: (value: Theme) => void } | null>(null);
@@ -59,8 +59,6 @@ export function useLocale() {
   function setLang(next: Language) {
     persist("lang", next);
     void i18n.changeLanguage(next);
-    // A document can contain several separately mounted controls and server-rendered copy.
-    if (document.querySelector("[data-island]")) location.reload();
   }
   function localized(zh: string, en: string) {
     return lang === "zh-CN" ? zh || en : en || zh;
@@ -77,18 +75,7 @@ export function Preferences({
   initialLanguage?: Language;
   initialTheme?: Theme;
 }) {
-  const [i18n] = useState(() =>
-    createTranslations(
-      typeof window === "undefined"
-        ? initialLanguage
-        : preferredLanguage(
-            saved("lang"),
-            document.documentElement.hasAttribute("data-document")
-              ? [document.documentElement.lang]
-              : navigator.languages,
-          ),
-    ),
-  );
+  const [i18n] = useState(() => createTranslations(initialLanguage));
   const theme = useSyncExternalStore(subscribeTheme, currentTheme, () => initialTheme);
   useEffect(() => {
     document.documentElement.lang = i18n.language;

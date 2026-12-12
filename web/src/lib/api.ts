@@ -1,9 +1,10 @@
-import { queryOptions, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import type { components } from "@/api-schema";
 import { nextStatusRefresh } from "./time";
 
 type Data = components["schemas"];
 export type User = Data["User"];
+export type Viewer = Data["Viewer"];
 export type Competition = Data["Competition"];
 export type CompetitionInput = Data["CompetitionInput"];
 export type Endpoint = CompetitionInput["start"];
@@ -11,6 +12,7 @@ export type Dimension = Data["Dimension"];
 export type Session = Data["Session"];
 export type Provider = Data["Provider"];
 export type CalendarEvent = Data["CalendarEvent"];
+export type CompetitionSummary = Data["CompetitionSummary"];
 export type CompetitionPage = Data["CompetitionPage"];
 export type Site = Data["Site"];
 export class ApiError extends Error {
@@ -21,11 +23,16 @@ export class ApiError extends Error {
     super(message);
   }
 }
-export async function api<T>(path: string, method = "GET", body?: unknown): Promise<T> {
+export async function api<T>(
+  path: string,
+  method = "GET",
+  body?: unknown,
+  headers: Record<string, string> = {},
+): Promise<T> {
   const response = await fetch(`/api/v1${path}`, {
     method,
     credentials: "same-origin",
-    headers: body ? { "Content-Type": "application/json" } : undefined,
+    headers: body ? { ...headers, "Content-Type": "application/json" } : headers,
     body: body ? JSON.stringify(body) : undefined,
   });
   if (!response.ok) {
@@ -42,7 +49,7 @@ export function resourceKey(path: string) {
   const [pathname, search] = path.split("?");
   const params = new URLSearchParams(search);
   params.sort();
-  return params.size ? pathname + "?" + params : pathname;
+  return params.size ? `${pathname}?${params}` : pathname;
 }
 export function useResource<T>(path: string, refresh: boolean | ((data: T) => number) = false) {
   return useQuery({
@@ -56,22 +63,21 @@ export function useResource<T>(path: string, refresh: boolean | ((data: T) => nu
           : false,
   });
 }
-export function useCompetitionPage(path: string) {
-  return useResource<CompetitionPage>(path, (page) => nextStatusRefresh(page.items));
+export function pagePath(path: string, view: "dashboard" | "directory" = "directory") {
+  const [base, search] = path.split("?");
+  const query = new URLSearchParams(search);
+  query.set("view", view);
+  return `${base}?${query}`;
 }
-export const meQuery = queryOptions({
-  queryKey: ["/me"],
-  queryFn: () => api<{ user: User | null }>("/me"),
-});
-
+export function useCompetitionPage(path: string, view?: "dashboard" | "directory") {
+  return useResource<Data["SummaryPage"]>(pagePath(path, view), (page) =>
+    nextStatusRefresh(page.items),
+  );
+}
 export function useMe() {
-  return useQuery(meQuery);
+  return useResource<{ user: Viewer | null }>("/viewer");
 }
-export function safeReturnTo(input: string | null) {
-  if (!input?.startsWith("/") || input.startsWith("//") || input.includes(String.fromCharCode(92)))
-    return "/";
-  return Array.from(input).some((char) => char.charCodeAt(0) < 32) ? "/" : input;
-}
+export { safeReturnTo } from "./return";
 export function loginHref(destination: string) {
   return `/login?returnTo=${encodeURIComponent(destination)}`;
 }

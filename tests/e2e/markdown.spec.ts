@@ -3,7 +3,16 @@ import { campusLogin } from "./campus";
 
 test("editing preserves untouched Markdown, editable source blocks and drafts across layouts", async ({
 	page,
-}) => {
+}, info) => {
+	test.skip(
+		info.project.name !== "desktop",
+		"This case resizes through both editor layouts.",
+	);
+	const externalRequests: string[] = [];
+	await page.route("https://images.example.org/**", (route) => {
+		externalRequests.push(route.request().url());
+		return route.abort();
+	});
 	const original = [
 		"# 原始 🚀",
 		"",
@@ -15,6 +24,12 @@ test("editing preserves untouched Markdown, editable source blocks and drafts ac
 		"",
 		"- [x] 已完成",
 		"",
+		"![Rules](https://images.example.org/rules.png)",
+		"",
+		"|Name|Value|",
+		"|---|---|",
+		`|Title|${"long-word".repeat(32)}|`,
+		"",
 	].join("\r\n");
 	await page.goto("/competition/new");
 	await campusLogin(page, "editor");
@@ -25,8 +40,8 @@ test("editing preserves untouched Markdown, editable source blocks and drafts ac
 			summary: "A Markdown round trip",
 			organizer: "Campus club",
 			timezone: "Asia/Shanghai",
-			start: { date: "2030-01-01" },
-			end: { date: "2030-01-02" },
+			start: { at: "2030-01-01T00:00:00Z" },
+			end: { at: "2030-01-02T00:00:00Z" },
 			sources: [{ url: "https://example.org" }],
 			tags: { discipline: ["physics"], type: ["academic"] },
 			notes: original,
@@ -47,22 +62,21 @@ test("editing preserves untouched Markdown, editable source blocks and drafts ac
 	const save = page.getByRole("button", { name: "Save changes" });
 
 	await page.setViewportSize({ width: 390, height: 844 });
-	await page.goto(path + "/edit");
+	await page.goto(`${path}/edit`);
 	await expect(notes).toHaveAttribute("contenteditable", "true");
 	await expect(blocks.first()).toBeVisible();
 	await page
 		.getByLabel("Title", { exact: true })
 		.fill("Retitled without changing notes");
 	await save.click();
-	await expect(page).toHaveURL(new RegExp(path + "$"));
+	await expect(page).toHaveURL(new RegExp(`${path}$`));
 	expect(
-		(await (await page.request.get("/api/v1/competitions/" + id)).json()).notes,
+		(await (await page.request.get(`/api/v1/competitions/${id}`)).json()).notes,
 	).toBe(original);
 
 	await page.setViewportSize({ width: 1440, height: 900 });
-	await page.goto(path + "/edit");
-	const draft =
-		original.replaceAll("\r\n", "\n") + "\nDraft from the wide editor.";
+	await page.goto(`${path}/edit`);
+	const draft = `${original.replaceAll("\r\n", "\n")}\nDraft from the wide editor.`;
 	await source.fill(draft);
 	await page.setViewportSize({ width: 390, height: 844 });
 	await expect(notes).toHaveAttribute("contenteditable", "true");
@@ -77,9 +91,9 @@ test("editing preserves untouched Markdown, editable source blocks and drafts ac
 	await page.setViewportSize({ width: 1440, height: 900 });
 	await expect(source).toHaveValue(/A <kbd>Enter<\/kbd> shortcut\./);
 	await save.click();
-	await expect(page).toHaveURL(new RegExp(path + "$"));
+	await expect(page).toHaveURL(new RegExp(`${path}$`));
 	const stored = (
-		await (await page.request.get("/api/v1/competitions/" + id)).json()
+		await (await page.request.get(`/api/v1/competitions/${id}`)).json()
 	).notes;
 	expect(stored).toContain("A <kbd>Enter</kbd> shortcut.");
 	expect(stored).toContain("[organizer]: https://example.org/rules");
@@ -87,4 +101,29 @@ test("editing preserves untouched Markdown, editable source blocks and drafts ac
 		page.getByRole("link", { name: "rules", exact: true }),
 	).toHaveAttribute("href", "https://example.org/rules");
 	await expect(page.locator("article kbd")).toHaveCount(0);
+	await page.setViewportSize({ width: 390, height: 844 });
+	await expect(page.locator("article .typeset-scroll table")).toBeVisible();
+	expect(
+		await page.evaluate(() => document.documentElement.scrollWidth),
+	).toBeLessThanOrEqual(390);
+	expect(externalRequests).toEqual([]);
+});
+
+test("a failed phone editor chunk leaves a usable source field and intact draft", async ({
+	page,
+}, info) => {
+	test.skip(
+		info.project.name !== "mobile",
+		"Only narrow layouts import the rich editor.",
+	);
+	await page.route("**/assets/RichEditor-*.js", (route) => route.abort());
+	await page.goto("/competition/new");
+	await campusLogin(page, "editor");
+	const title = page.getByLabel("Title", { exact: true });
+	await title.fill("Unsaved");
+	const raw = page.locator("textarea#competition-notes");
+	await raw.fill("Original **draft**");
+	await expect(title).toHaveValue("Unsaved");
+	await page.setViewportSize({ width: 1400, height: 900 });
+	await expect(raw).toHaveValue("Original **draft**");
 });

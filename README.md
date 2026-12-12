@@ -1,41 +1,77 @@
 # Match with Us
 
-A university competition directory with school single sign-on, public submissions, tag filters and personal calendars. The interface is available in Simplified Chinese and English. The application ships as a Go executable with its web frontend and migrations embedded.
+Find university competitions, follow deadlines and publish announcements in Simplified Chinese or English. TanStack Start renders the pages and serves the [v1 API](api/openapi.yaml). Bun runs the production server. PostgreSQL holds directory and identity data, and Valkey stores sessions and pending sign-ins.
 
 ## Run locally
 
-Development uses Go 1.27.5, Bun 1.4.5, PostgreSQL 18+, Valkey, Docker Compose and Bash. The default launcher expects PostgreSQL's server tools, the Valkey server and CLI, and `flock` on the path. Run it as your own user.
+Use Bun 1.4.5, Node.js 24 for Vite, Docker Compose, Bash and `flock`. The default launcher also needs PostgreSQL 18 server tools (`initdb`, `pg_ctl`), `valkey-server` and `valkey-cli`. Run as an unprivileged user from the repository root.
 
 ```sh
 bun run dev
 ```
 
-Open **http://localhost:5173**. Choose Example University and sign in with `learner@example.test` and password `password`. A second development identity is `editor@example.test` with the same password. Complete the username and display name before publishing or following. Vite serves development assets and sends page navigations and API requests to Go on port 8080. With SSH, forward ports 5173 and 5556. Vite redirects loopback aliases to the configured app origin before sign-in. The launcher accepts `MATCH_DEV_APP_ORIGIN` and `MATCH_DEV_DEX_ORIGIN` for custom origins. Both the browser and the Go process must be able to reach the configured Dex issuer.
+Open [localhost:5173](http://localhost:5173), choose Example University and sign in with `learner@example.test` or `editor@example.test`. Both local accounts use `password`. Set a username and display name to publish or follow competitions.
 
-The launcher starts Dex on loopback port 5556 using its official image. PostgreSQL and Valkey use private Unix sockets and data under `.local/`. Set `MATCH_DEV_DIR` to choose another development data directory. Ctrl-C stops the foreground services and preserves development data. Run `docker compose -f compose.dev.yaml down` to stop the separate development issuer. Set `MATCH_DATABASE_URL` and/or `MATCH_REDIS_URL` before starting to use existing local services. For a deliberate pre-1.0 schema rebuild, stop the launcher, move `.local` to a backup path, and launch again.
+The launcher installs locked dependencies, starts Dex, migrates the development database and runs Vite. PostgreSQL and Valkey use private sockets under `.local/`. Set `MATCH_DEV_DIR` to change that directory. Supplying `MATCH_DATABASE_URL` or `MATCH_REDIS_URL` replaces the corresponding local service. **Startup also migrates a supplied database.**
+
+For SSH development, forward ports 5173 and 5556. The browser and server must reach Dex at the same issuer URL. Use `MATCH_DEV_APP_ORIGIN` and `MATCH_DEV_DEX_ORIGIN` to configure the public development origins. Ctrl-C stops the launcher and preserves data. Stop Dex separately with `docker compose -f compose.dev.yaml down`.
 
 ## Build and verify
 
 ```sh
+bun install --cwd web --frozen-lockfile
 bun run api:generate
 bun run build
 bun run check
+bun run test
 bun run test:integration
 bun run test:e2e
+bash scripts/test-dev-login.sh
 ```
 
-The build writes `bin/matchwithus`. `bun run test` runs the frontend date-boundary and Go unit tests. The integration runner provisions a disposable PostgreSQL cluster and Valkey instance and covers identity, visibility, schedule boundaries, filters and session revocation. The browser runner uses an isolated Compose project with the built application, Dex, PostgreSQL, Valkey and a headless Playwright container. Desktop and phone viewport tests run without a display server. Reports, failure screenshots, traces and Compose logs are copied into `artifacts/e2e/`. Test accounts are local fixtures.
+The build generates the route tree and writes client and server bundles to `web/dist/`. Regenerate [API types](web/src/api-schema.d.ts) after changing OpenAPI. TypeScript, Biome and unit tests run locally. Integration tests create disposable PostgreSQL and Valkey instances. Playwright dependencies and browser test type checking stay inside Docker. The last two commands exercise the production image and the Vite sign-in flow in headless Compose projects. Find reports in `artifacts/e2e/`.
 
-The OpenAPI source is [api/openapi.yaml](api/openapi.yaml). Regenerate the checked-in TypeScript definitions after edits. The database schema and curated bilingual tag dictionary are in [the v0.1.0 migration](internal/store/migrations/00001_initial.sql). Run sqlc against `sqlc.yaml` after editing typed queries. See [engineering documentation](docs/README.md) for the architecture and product model.
+See [engineering documentation](docs/README.md) for architecture, migration decisions and font maintenance.
 
-## Production configuration
+## Deploy with Docker Compose
 
-Prepare PostgreSQL 18 or newer, a Redis-compatible service supporting Redis OSS 7.2 commands, Nginx with HTTPS, and OIDC credentials granted by the participating institution. Copy [the YAML example](deploy/config.example.yaml) and [environment example](deploy/matchwithus.env.example), then set the public origin, database URLs and school credentials. Each issuer needs its exact callback URL registered, for example `https://matchwith.us/api/v1/auth/callback/campus` for school key `campus`. Configure `name_claim` only for a claim the issuer verifies as a real name. School authorization establishes a local session. The application filters `offline_access` from requested scopes and stores the local identity and authorized profile fields. To run a public catalogue before onboarding the first issuer, set `schools: []`.
+[Compose](compose.yaml) runs a one-shot `migrate` job and the `app` service on the Linux host network. Provision PostgreSQL 18+, Valkey or Redis 7.2, and an HTTPS reverse proxy separately. The [Nginx example](deploy/nginx.conf) targets `127.0.0.1:8080` and excludes the OIDC callback from access logs.
 
-**Compose on Linux.** Save the configured files as `deploy/config.yaml` and `deploy/matchwithus.env`. Supply the desired release image with `MATCH_IMAGE`. Run `docker compose up -d` to run the migration job and start the application. The container uses host networking and binds the configured loopback address so the existing host database, Redis and reverse proxy can reach it. Protect the environment file and keep it outside version control. The example mounted YAML contains references to environment variables and must be readable by the container's runtime UID 65532.
+1. Copy [config.example.yaml](deploy/config.example.yaml) to `deploy/config.yaml` and [matchwithus.env.example](deploy/matchwithus.env.example) to `deploy/matchwithus.env`. Keep credentials in the private environment file. The container's `bun` user needs read access to the mounted YAML.
+2. Set the database URLs, HTTPS public origin and school credentials. Register each school's exact callback URL with its OIDC provider, such as `https://matchwith.us/api/v1/auth/callback/campus` for key `campus`. Use `name_claim` only for a verified real-name claim. Set `schools: []` for a public directory without sign-in.
+3. Choose a release image. Compose defaults to the version tag in `compose.yaml`. To pin both services to a published digest, set `MATCH_IMAGE=ghcr.io/match-with-us/website@sha256:<digest>` in the project-root `.env` or export it in the shell. Use the image index digest for the release.
 
-**Single binary.** Verify the release binary against `SHA256SUMS` and install the appropriate architecture as `/usr/local/bin/matchwithus`. Place the configured YAML and environment file under `/etc/matchwithus/` as `config.yaml` and `matchwithus.env`. Install [the systemd unit](deploy/matchwithus.service), reload systemd and start `matchwithus.service`. The unit passes credentials to its dynamic user and runs migrations before serving. Use [the Nginx example](deploy/nginx.conf) with your domain and certificate paths.
+### Upgrade from v0.2.x
 
-Operators with the database configuration can use `matchwithus --config <file> competition hide <uuid>` and `competition restore <uuid>`. Restoration preserves an author's independent withdrawal. Run these commands in an environment that supplies the configuration's secret references.
+Stop the old application and take a restorable database backup before migrating. [Migration 00002](web/migrations/00002_instants.sql) keeps the stored start and exclusive end instants, then drops the date-only columns. An old all-day end becomes midnight after the final day in its original time zone. Rolling back to v0.2.x requires restoring the matching database backup.
 
-PRs validate builds and behavior. SemVer tags publish the container and Linux amd64/arm64 binaries with checksums through GitHub Actions. Production deployment is manual.
+When creating or editing a competition, supply an instant for both `start` and `end`, for example `"start": {"at": "2027-05-01T09:00:00+08:00"}`. Calendar days use Asia/Shanghai.
+
+### Start and operate
+
+For a published image, run `docker compose pull`. To test an unpublished working tree, build the local image in the same shell you will use for Compose and skip the pull.
+
+```sh
+export MATCH_IMAGE=matchwithus:local
+docker build -t "$MATCH_IMAGE" .
+```
+
+After configuring the services and backing up any existing database, start the selected image.
+
+```sh
+docker compose config --quiet
+docker compose up -d
+docker compose ps -a
+curl -fsS http://127.0.0.1:8080/healthz
+```
+
+The app starts after migration succeeds. Check `docker compose logs migrate app` for failures. The health check probes PostgreSQL and the session store.
+
+To moderate a competition, replace `UUID` with its ID. Restoring a moderated listing preserves any author withdrawal.
+
+```sh
+docker compose exec app bun src/server/moderate.ts hide UUID
+docker compose exec app bun src/server/moderate.ts restore UUID
+```
+
+SemVer release tags publish container images to GHCR. Deployment is manual.

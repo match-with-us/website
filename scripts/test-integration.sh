@@ -2,7 +2,8 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 # Socket-only temporary services allow parallel runs without touching developer data.
-state=$(mktemp -d "${TMPDIR:-/tmp}/matchwithus-test.XXXXXX")
+mkdir -p artifacts/qa
+state=$(mktemp -d "$PWD/artifacts/qa/db.XXXXXX")
 pg_started=false
 kv_pid=""
 cleanup() {
@@ -20,7 +21,4 @@ kv_pid=$!
 for _ in {1..100}; do [[ -S "$state/valkey.sock" ]] && break; sleep 0.1; done
 export MATCH_TEST_DATABASE_URL="postgresql://matchwithus@/postgres?host=$state"
 export MATCH_TEST_REDIS_URL="unix://$state/valkey.sock"
-go test -count=1 ./...
-if [[ $# -gt 0 ]]; then
-  bash scripts/smoke-binary.sh "$1"
-fi
+bash scripts/integration.sh

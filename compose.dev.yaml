@@ -8,6 +8,5 @@ services:
     environment:
       DEX_ISSUER: ${MATCH_DEV_DEX_ORIGIN:-http://localhost:5556}/dex
       DEX_CALLBACK: ${MATCH_DEV_APP_ORIGIN:-http://localhost:5173}/api/v1/auth/callback/campus
-      DEX_BINARY_CALLBACK: http://localhost:8080/api/v1/auth/callback/campus
     volumes:
       - ./deploy/dex.yaml:/etc/dex/match.yaml:ro

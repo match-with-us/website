@@ -1,26 +1,67 @@
 import IconAlertCircle from "@tabler/icons-react/icons/IconAlertCircle";
-import IconArrowUpRight from "@tabler/icons-react/icons/IconArrowUpRight";
-import IconCompass from "@tabler/icons-react/icons/IconCompass";
 import IconLoader2 from "@tabler/icons-react/icons/IconLoader2";
+import { Link } from "@tanstack/react-router";
 import type { VariantProps } from "class-variance-authority";
 import { cn } from "cn";
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { ApiError } from "@/lib/api";
 import { useLocale } from "@/lib/locale";
+import { parseSearch } from "@/lib/search";
 import { Alert, AlertDescription } from "./ui/alert";
 import { buttonVariants } from "./ui/button";
+
+export function AppLink({ href, className, ...props }: ComponentProps<"a"> & { href: string }) {
+  if (!href.startsWith("/") || href.startsWith("//") || href.startsWith("/api/")) {
+    return <a href={href} className={cn(className)} {...props} />;
+  }
+  const [path, hash] = href.split("#", 2);
+  const [to, query] = path.split("?", 2);
+  return (
+    <Link
+      to={to}
+      hash={hash}
+      search={parseSearch(query ?? "")}
+      activeProps={{}}
+      className={cn(className)}
+      {...props}
+    />
+  );
+}
+
 export function Brand({ compact = false }: { compact?: boolean }) {
   return (
-    <a
+    <AppLink
       href="/"
-      className="inline-flex items-center gap-2 whitespace-nowrap font-serif text-base sm:text-xl font-semibold"
+      className="inline-flex items-center gap-1.5 whitespace-nowrap font-serif text-sm font-semibold min-[360px]:text-base sm:gap-2 sm:text-xl"
       aria-label="Match with Us"
     >
-      <span className="grid size-7 place-items-center bg-primary text-primary-foreground [&>svg]:size-5">
-        <IconCompass aria-hidden="true" />
+      <svg
+        viewBox="0 0 36 24"
+        className="w-7 shrink-0 sm:w-8"
+        fill="currentColor"
+        aria-hidden="true"
+      >
+        <path
+          className="text-primary dark:text-sidebar-primary"
+          d="M0 23 6 1h6l2.5 10L23 1h7l-6 22h-6l3.3-12.3L12 21 9.4 11 6 23Z"
+        />
+        <circle cx="32" cy="20" r="3" />
+      </svg>
+      <span
+        className={
+          compact ? "hidden @sm:inline group-data-[state=expanded]/sidebar:inline" : undefined
+        }
+      >
+        Match with Us
       </span>
-      <span className={compact ? "hidden @sm:inline" : undefined}>Match with Us</span>
-    </a>
+    </AppLink>
+  );
+}
+export function Eyebrow({ children }: { children: ReactNode }) {
+  return (
+    <p className="flex items-center gap-3 text-xs font-semibold tracking-wider text-link uppercase before:h-0.5 before:w-8 before:bg-current sm:text-sm">
+      {children}
+    </p>
   );
 }
 export function ActionLink({
@@ -37,27 +78,14 @@ export function ActionLink({
   size?: VariantProps<typeof buttonVariants>["size"];
 }) {
   return (
-    <a
+    <AppLink
       href={href}
       className={cn(
         buttonVariants({ variant: variant ?? (primary ? "default" : "outline"), size }),
       )}
     >
       {children}
-    </a>
-  );
-}
-export function External({ href, children }: { href: string; children: ReactNode }) {
-  return (
-    <a
-      className="inline-flex items-center gap-1.5 break-all text-primary underline-offset-4 hover:underline"
-      href={href}
-      target="_blank"
-      rel="noopener noreferrer"
-    >
-      {children}
-      <IconArrowUpRight size={15} />
-    </a>
+    </AppLink>
   );
 }
 export function Loading() {

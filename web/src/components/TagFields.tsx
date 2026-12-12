@@ -1,4 +1,3 @@
-import IconCheck from "@tabler/icons-react/icons/IconCheck";
 import type { ReactNode } from "react";
 import type { Dimension } from "@/lib/api";
 import { useLocale } from "@/lib/locale";
@@ -17,29 +16,6 @@ export function TagGroup({ title, children }: { title: string; children: ReactNo
   );
 }
 
-// The initial directory offers real navigation before client-side filtering starts.
-export function TagFilterLink({
-  name,
-  href,
-  checked,
-}: {
-  name: string;
-  href: string;
-  checked: boolean;
-}) {
-  return (
-    <a className={choiceClass} href={href}>
-      <span
-        aria-hidden
-        className="grid size-4.5 shrink-0 place-items-center border border-input data-checked:border-primary data-checked:bg-primary data-checked:text-primary-foreground"
-        data-checked={checked ? "" : undefined}
-      >
-        {checked && <IconCheck className="size-3.5" />}
-      </span>
-      {name}
-    </a>
-  );
-}
 export function TagFields({
   dimension,
   selected,

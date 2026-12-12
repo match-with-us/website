@@ -1,118 +1,231 @@
-import IconLayoutDashboard from "@tabler/icons-react/icons/IconLayoutDashboard";
+import IconAdjustmentsHorizontal from "@tabler/icons-react/icons/IconAdjustmentsHorizontal";
+import IconArticle from "@tabler/icons-react/icons/IconArticle";
+import IconBookmark from "@tabler/icons-react/icons/IconBookmark";
+import IconLayoutGrid from "@tabler/icons-react/icons/IconLayoutGrid";
+import IconLogout from "@tabler/icons-react/icons/IconLogout";
 import IconMessages from "@tabler/icons-react/icons/IconMessages";
-import IconSettings from "@tabler/icons-react/icons/IconSettings";
-import IconTrophy from "@tabler/icons-react/icons/IconTrophy";
-import type { User } from "@/lib/api";
+import IconPlus from "@tabler/icons-react/icons/IconPlus";
+import IconSearch from "@tabler/icons-react/icons/IconSearch";
+import { useMutation } from "@tanstack/react-query";
+import { cn } from "cn";
+import type { ReactNode } from "react";
+import { api, useMe, type Viewer } from "@/lib/api";
 import { useLocale } from "@/lib/locale";
-import { Brand } from "./common";
-import {
-  Sidebar,
-  SidebarContent,
-  SidebarFooter,
-  SidebarHeader,
-  SidebarMenu,
-  SidebarMenuButton,
-  SidebarMenuItem,
-  SidebarProvider,
-  SidebarTrigger,
-  useSidebar,
-} from "./ui/sidebar";
+import { AppLink, Brand, ErrorNotice } from "./common";
+import { PreferenceControls } from "./PreferencesControls";
+import { Button, buttonVariants } from "./ui/button";
+import { Sidebar, SidebarProvider, SidebarTrigger } from "./ui/sidebar";
 
 const destinations = [
-  { href: "/", label: "navigation.dashboard", icon: IconLayoutDashboard },
-  { href: "/competition", label: "navigation.competitions", icon: IconTrophy },
-  { href: "/forum", label: "navigation.forum", icon: IconMessages },
-  { href: "/settings", label: "navigation.settings", icon: IconSettings },
+  { href: "/", label: "navigation.dashboard", mobile: "navigation.home", icon: IconLayoutGrid },
+  {
+    href: "/competition",
+    label: "navigation.competitions",
+    mobile: "navigation.exploreLinks",
+    icon: IconSearch,
+  },
+  {
+    href: "/competition?scope=personal",
+    label: "home.following",
+    mobile: "home.following",
+    icon: IconBookmark,
+  },
+  {
+    href: "/competition?scope=authored",
+    label: "account.publications",
+    mobile: "navigation.publications",
+    icon: IconArticle,
+  },
+  {
+    href: "/settings/profile",
+    label: "navigation.settings",
+    mobile: "navigation.settings",
+    icon: IconAdjustmentsHorizontal,
+  },
 ] as const;
 
-function WorkspaceLinks({ path, bottom = false }: { path: string; bottom?: boolean }) {
+function currentDestination(url: string) {
+  const [path, search] = url.split("?");
+  if (path.startsWith("/settings")) return destinations[4];
+  if (path.startsWith("/competition")) {
+    const scope = new URLSearchParams(search).get("scope");
+    if (scope === "personal") return destinations[2];
+    if (scope === "authored") return destinations[3];
+    return destinations[1];
+  }
+  if (path === "/") return destinations[0];
+}
+
+function WorkspaceLinks({
+  active,
+  bottom = false,
+}: {
+  active: ReturnType<typeof currentDestination>;
+  bottom?: boolean;
+}) {
   const { t } = useLocale();
   return (
     <nav
       aria-label={t("navigation.navigation")}
       className={
         bottom
-          ? "sticky inset-x-0 bottom-0 z-20 order-last border-t bg-sidebar pb-[env(safe-area-inset-bottom)] text-sidebar-foreground md:hidden"
-          : "px-2"
+          ? "sticky inset-x-0 bottom-0 z-20 border-t bg-sidebar pb-[env(safe-area-inset-bottom)] text-sidebar-foreground md:hidden"
+          : "px-3"
       }
     >
-      <SidebarMenu className={bottom ? "grid grid-cols-4" : ""}>
-        {destinations.map(({ href, label, icon: Icon }) => {
-          const active = path === href || (href !== "/" && path.startsWith(`${href}/`));
+      <ul className={bottom ? "grid grid-cols-5" : "grid gap-1.5"}>
+        {destinations.map(({ href, label, mobile, icon: Icon }) => {
+          const current = active?.href === href;
           const name = t(label);
           return (
-            <SidebarMenuItem key={href}>
-              <SidebarMenuButton
-                isActive={active}
+            <li
+              key={href}
+              className={
+                !bottom && label === "navigation.settings" ? "mt-4 border-t pt-4" : undefined
+              }
+            >
+              <AppLink
+                href={href}
+                aria-current={current ? "page" : undefined}
+                aria-label={name}
                 title={name}
-                className={
+                className={cn(
+                  "flex items-center text-sm hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-ring aria-[current=page]:font-medium aria-[current=page]:text-link",
                   bottom
-                    ? "h-auto min-h-14 flex-col justify-center gap-1 px-1 text-xs"
-                    : "group-data-[collapsible=icon]/sidebar:justify-center group-data-[collapsible=icon]/sidebar:px-1"
-                }
-                render={
-                  <a href={href} aria-label={name} aria-current={active ? "page" : undefined} />
-                }
+                    ? "h-16 flex-col justify-center gap-1 text-[0.6875rem] min-[390px]:text-xs [&_svg]:size-5"
+                    : "h-11 gap-3 px-3 group-data-[collapsible=icon]/sidebar:justify-center group-data-[collapsible=icon]/sidebar:px-2 aria-[current=page]:bg-primary/10 [&_svg]:size-4.5",
+                )}
               >
-                <Icon aria-hidden="true" />
+                <Icon aria-hidden="true" stroke={1.6} />
                 <span
                   className={
                     bottom ? "text-center" : "group-data-[collapsible=icon]/sidebar:sr-only"
                   }
                 >
-                  {name}
+                  {bottom ? t(mobile) : name}
                 </span>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
+              </AppLink>
+            </li>
           );
         })}
-      </SidebarMenu>
+      </ul>
     </nav>
   );
 }
 
-function MemberSidebar({ user, path }: { user: User; path: string }) {
+export function MemberNavigation({
+  user,
+  pathname,
+  collapsed,
+  children,
+}: {
+  user: Viewer;
+  pathname: string;
+  collapsed: boolean;
+  children: ReactNode;
+}) {
   const { t } = useLocale();
-  const { open } = useSidebar();
-  const name = user.displayName || t("navigation.setupProfile");
-  return (
-    <Sidebar label={t("navigation.navigation")}>
-      {open && (
-        <SidebarHeader className="items-start">
-          <Brand />
-        </SidebarHeader>
-      )}
-      <SidebarContent>
-        <WorkspaceLinks path={path} />
-      </SidebarContent>
-      <SidebarFooter className="border-t">
-        <a
-          href="/settings/profile"
-          aria-label={name}
-          title={name}
-          className="flex min-w-0 items-center gap-2 p-1 text-sm"
-        >
-          <span
-            aria-hidden="true"
-            className="grid size-8 shrink-0 place-items-center bg-sidebar-accent font-semibold"
-          >
-            {Array.from(name)[0]}
-          </span>
-          {open && <span className="truncate">{name}</span>}
-        </a>
-      </SidebarFooter>
-    </Sidebar>
+  const viewer = useMe().data?.user ?? user;
+  const active = currentDestination(pathname);
+  const fallback = pathname === "/forum" ? "navigation.forum" : "navigation.navigation";
+  const name = viewer.displayName || t("navigation.setupProfile");
+  const logout = useMutation({
+    mutationFn: () => api("/auth/logout", "POST", undefined, { "X-Match-User": viewer.id }),
+    onSuccess: () => location.replace("/"),
+  });
+  const signOut = (
+    <Button
+      type="button"
+      size="icon"
+      variant="ghost"
+      aria-label={t("account.signOut")}
+      title={t("account.signOut")}
+      onClick={() => logout.mutate()}
+      disabled={logout.isPending}
+    >
+      <IconLogout className="size-4.5" stroke={1.6} />
+    </Button>
   );
-}
-export function MemberNavigation({ user, pathname }: { user: User; pathname: string }) {
-  const { t } = useLocale();
+  const showPublish =
+    viewer.complete && !pathname.startsWith("/competition/new") && !pathname.includes("/edit");
   return (
-    <SidebarProvider className="contents md:contents">
-      <MemberSidebar user={user} path={pathname} />
-      <div className="hidden px-5 pt-4 md:col-start-2 md:row-start-1 md:block lg:px-10">
-        <SidebarTrigger label={t("navigation.sidebar")} />
+    <SidebarProvider defaultOpen={!collapsed}>
+      <Sidebar label={t("navigation.navigation")}>
+        <div className="flex h-19 items-center justify-center">
+          <Brand compact />
+        </div>
+        <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-auto pt-6">
+          <WorkspaceLinks active={active} />
+          <AppLink
+            href="/forum"
+            className="mx-3 mt-auto mb-2 flex items-center gap-2 px-2 py-2 text-sm text-muted-foreground hover:text-foreground"
+            title={t("navigation.forum")}
+            aria-label={t("navigation.forum")}
+          >
+            <IconMessages size={18} stroke={1.6} aria-hidden="true" />
+            <span className="group-data-[collapsible=icon]/sidebar:hidden">
+              {t("navigation.forum")} · {t("navigation.comingSoon")}
+            </span>
+          </AppLink>
+        </div>
+        <div className="mx-3 flex items-center justify-between gap-2 border-t py-5 group-data-[collapsible=icon]/sidebar:flex-col">
+          <AppLink
+            href="/settings/profile"
+            aria-label={name}
+            title={name}
+            className="flex min-w-0 items-center gap-3 text-sm"
+          >
+            <span
+              aria-hidden="true"
+              className="grid size-10 shrink-0 place-items-center bg-sidebar-accent font-content font-semibold"
+            >
+              {Array.from(name)[0]}
+            </span>
+            <span className="min-w-0 font-content group-data-[collapsible=icon]/sidebar:hidden">
+              <span className="block truncate">{name}</span>
+              {viewer.username && (
+                <span className="block truncate text-xs text-muted-foreground">
+                  @{viewer.username}
+                </span>
+              )}
+            </span>
+          </AppLink>
+          {signOut}
+        </div>
+      </Sidebar>
+      <div className="min-w-0 flex-1">
+        <header className="flex min-h-16 items-center justify-between gap-2 border-b px-4 sm:px-5 md:min-h-19 lg:px-8">
+          <div className="flex min-w-0 items-center gap-2 text-sm">
+            <div className="hidden md:block">
+              <SidebarTrigger label={t("navigation.sidebar")} />
+            </div>
+            <span className="truncate max-sm:hidden">{t(active?.label ?? fallback)}</span>
+            <span className="truncate sm:hidden">{t(active?.mobile ?? fallback)}</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <div className="hidden md:block">
+              <PreferenceControls compact />
+            </div>
+            {showPublish && (
+              <AppLink
+                href="/competition/new"
+                className={buttonVariants({
+                  className: "gap-1.5 px-3 tracking-normal normal-case sm:px-5 sm:text-sm",
+                })}
+              >
+                <IconPlus aria-hidden="true" className="size-4.5" />
+                {t("editor.publish")}
+              </AppLink>
+            )}
+            <div className="md:hidden">{signOut}</div>
+          </div>
+        </header>
+        <main id="main">
+          {logout.error && <ErrorNotice error={logout.error} />}
+          {children}
+        </main>
       </div>
-      <WorkspaceLinks bottom path={pathname} />
+      <WorkspaceLinks bottom active={active} />
     </SidebarProvider>
   );
 }

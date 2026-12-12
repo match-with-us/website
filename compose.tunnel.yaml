@@ -1,6 +1,7 @@
 # Apply with compose.e2e.yaml. A shared loopback namespace models the two
 # forwarded ports without publishing ports or accessing local developer data.
 x-dev: &dev
+  MATCH_CONFIG: /etc/matchwithus/config.yaml
   MATCH_DEV_APP_ORIGIN: http://localhost:5173
   MATCH_DEV_DEX_ORIGIN: http://localhost:5556
   MATCH_DATABASE_URL: postgres://matchwithus:test-password@db:5432/matchwithus?sslmode=disable
@@ -15,19 +16,14 @@ services:
     environment: *dev
     volumes:
       - ./deploy/development.yaml:/etc/matchwithus/config.yaml:ro
-  app:
-    networks: !reset []
-    network_mode: service:dex
-    environment: *dev
-    volumes:
-      - ./deploy/development.yaml:/etc/matchwithus/config.yaml:ro
   vite:
     build:
       context: .
       target: frontend
     network_mode: service:dex
-    environment:
-      MATCH_DEV_APP_ORIGIN: http://localhost:5173
+    environment: *dev
+    volumes:
+      - ./deploy/development.yaml:/etc/matchwithus/config.yaml:ro
     command: ["./node_modules/.bin/vite", "--host", "127.0.0.1", "--port", "5173", "--strictPort"]
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:5173/api/v1/auth/providers').then(r => process.exit(r.ok ? 0 : 1))"]
@@ -35,7 +31,12 @@ services:
       timeout: 3s
       retries: 60
     depends_on:
-      - app
+      migrate:
+        condition: service_completed_successfully
+      kv:
+        condition: service_healthy
+      dex:
+        condition: service_healthy
   browser:
     network_mode: service:dex
     command:

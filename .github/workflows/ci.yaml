@@ -25,9 +25,6 @@ jobs:
         options: --health-cmd "redis-cli ping" --health-interval 2s --health-timeout 3s --health-retries 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
-        with:
-          go-version-file: go.mod
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version: 1.4.5
@@ -37,30 +34,22 @@ jobs:
           bun install --frozen-lockfile
           bun run generate
           git diff --exit-code -- ../web/src/api-schema.d.ts
-      - name: Check frontend
-        working-directory: web
+      - name: Check application and tests
         run: |
-          bun install --frozen-lockfile
+          bun install --cwd web --frozen-lockfile
           bun run build
+          git diff --exit-code -- web/src/routeTree.gen.ts
           bun run check
-          bun run lint
-          bun test ../tests/unit
-      - name: Check Go and database behavior
+          bun run test
+      - name: Check migrations, authentication and competition behavior
         env:
           MATCH_TEST_DATABASE_URL: postgres://matchwithus:test-only@127.0.0.1:${{ job.services.postgres.ports[5432] }}/matchwithus?sslmode=disable
           MATCH_TEST_REDIS_URL: redis://127.0.0.1:${{ job.services.redis.ports[6379] }}/0
-        run: |
-          go vet ./...
-          go test -count=1 -race ./...
-          cp -a web/dist/client/. internal/web/dist/
-          CGO_ENABLED=0 go build -tags timetzdata -trimpath -o "$RUNNER_TEMP/matchwithus" ./cmd/matchwithus
-          ./scripts/smoke-binary.sh "$RUNNER_TEMP/matchwithus"
+        run: bash scripts/integration.sh
       - name: Validate deployment configuration
         run: |
           cp deploy/config.example.yaml deploy/config.yaml
           cp deploy/matchwithus.env.example deploy/matchwithus.env
-          sudo install -m 755 "$RUNNER_TEMP/matchwithus" /usr/local/bin/matchwithus
-          systemd-analyze verify --man=no --generators=no --recursive-errors=no deploy/matchwithus.service
           docker compose config --quiet
           docker compose -f compose.dev.yaml config --quiet
 
@@ -92,7 +81,7 @@ jobs:
       - name: Validate release version
         run: |
           python3 - <<'PY'
-          import os, re, sys
+          import json, os, re, sys
           from pathlib import Path
           tag = os.environ['GITHUB_REF_NAME']
           number = r'(?:0|[1-9][0-9]*)'
@@ -100,7 +89,15 @@ jobs:
           pattern = rf'v{number}\.{number}\.{number}(?:-{prerelease_id}(?:\.{prerelease_id})*)?(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?'
           if not re.fullmatch(pattern, tag):
               sys.exit(f'Use a SemVer release tag, received {tag!r}')
-          if tag[1:] not in Path('CHANGELOG.md').read_text():
+          version = tag[1:]
+          for path in ('package.json', 'web/package.json', 'api/package.json'):
+              if json.loads(Path(path).read_text())['version'] != version:
+                  sys.exit(f'Version mismatch in {path}')
+          if f'  version: {version}' not in Path('api/openapi.yaml').read_text().splitlines():
+              sys.exit('OpenAPI version mismatch')
+          if 'website:' + tag + '}' not in Path('compose.yaml').read_text():
+              sys.exit('Compose image tag mismatch')
+          if f'## {version}' not in Path('CHANGELOG.md').read_text().splitlines():
               sys.exit(f'Missing changelog entry for {tag}')
           PY
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
@@ -109,15 +106,6 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - name: Build each Linux executable and checksums
-        run: |
-          mkdir -p release
-          for arch in amd64 arm64; do
-            docker buildx build --platform "linux/${arch}" --target binary --output "type=local,dest=$RUNNER_TEMP/bin-$arch" .
-            install -m 755 "$RUNNER_TEMP/bin-$arch/matchwithus" "release/matchwithus-linux-$arch"
-          done
-          cd release
-          sha256sum matchwithus-linux-* > SHA256SUMS
       - name: Publish multiarchitecture image
         run: |
           image_tag="${GITHUB_REF_NAME//+/_}"
@@ -129,13 +117,12 @@ jobs:
           docker --config "$anonymous_config" manifest inspect "$image" |
             jq -e '[.manifests[].platform | select(.os == "linux") | .architecture] | unique == ["amd64", "arm64"]'
           docker --config "$anonymous_config" pull "$image"
-      - name: Publish binaries and checksums
+      - name: Create release notes
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           tag="$GITHUB_REF_NAME"
           gh release view "$tag" >/dev/null 2>&1 || gh release create "$tag" --draft --verify-tag --generate-notes --title "$tag"
-          gh release upload "$tag" release/* --clobber
           prerelease=false
           if [[ "${tag%%+*}" == *-* ]]; then prerelease=true; fi
           gh release edit "$tag" --draft=false --prerelease="$prerelease"

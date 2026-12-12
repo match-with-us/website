@@ -5,7 +5,7 @@ test("publish, discover, sign in, follow, edit and withdraw", async ({
 	page,
 	browser,
 }, info) => {
-	const title = `Photon Challenge ${info.project.name} 龘`;
+	const title = `Photon Challenge ${info.project.name} ${Date.now()} 龘`;
 	const summary = "Compare diffraction measurements with university teams.";
 	const day = new Intl.DateTimeFormat("en-CA", {
 		timeZone: "Asia/Shanghai",
@@ -17,44 +17,20 @@ test("publish, discover, sign in, follow, edit and withdraw", async ({
 	await page.goto("/competition/new");
 	await campusLogin(page, "editor");
 	await expect(page).toHaveURL(/\/competition\/new$/);
-	const sidebar = page.locator("#workspace-sidebar");
 	const toggle = page.getByRole("button", { name: "Toggle sidebar" });
 	if (info.project.name === "desktop") {
-		await expect(
-			sidebar.getByRole("button", { name: "Toggle sidebar" }),
-		).toHaveCount(0);
-		await expect(toggle).toHaveAttribute("aria-expanded", "true");
-		for (const expanded of [true, false]) {
-			await expect
-				.poll(async () => {
-					const [rail, button, main] = await Promise.all([
-						sidebar.boundingBox(),
-						toggle.boundingBox(),
-						page.locator("main").boundingBox(),
-					]);
-					return (
-						!!rail &&
-						!!button &&
-						!!main &&
-						button.x >= rail.x + rail.width - 1 &&
-						button.y + button.height <= main.y + 1
-					);
-				})
-				.toBe(true);
-			await toggle.click();
-			await expect(toggle).toHaveAttribute("aria-expanded", String(!expanded));
-		}
-		await page.evaluate(() => window.scrollBy(0, window.innerHeight));
-		await expect
-			.poll(async () => (await toggle.boundingBox())?.y ?? 0)
-			.toBeLessThan(0);
-		await page.evaluate(() => window.scrollTo(0, 0));
+		await toggle.click();
+		await expect(toggle).toHaveAttribute("aria-expanded", "false");
+		await page.reload();
+		await expect(toggle).toHaveAttribute("aria-expanded", "false");
+		await toggle.click();
 	} else {
-		await expect(sidebar).toBeHidden();
 		await expect(toggle).toBeHidden();
 		await expect(
-			page.getByRole("navigation", { name: "Navigation" }).getByRole("link"),
-		).toHaveCount(4);
+			page
+				.getByRole("navigation", { name: "Navigation" })
+				.getByRole("link", { name: "Following" }),
+		).toBeVisible();
 	}
 	await page.getByRole("textbox", { name: "Title", exact: true }).fill(title);
 	await page
@@ -66,18 +42,18 @@ test("publish, discover, sign in, follow, edit and withdraw", async ({
 	await page
 		.getByLabel("Registration URL")
 		.fill("https://example.test/register");
-	const zone = page.getByRole("button", { name: "Event time zone" });
-	await zone.click();
-	await page
-		.getByRole("menuitemradio", { name: /Asia\/Shanghai.*UTC\+08:00/ })
-		.click();
-	await expect(zone).toContainText("Asia/Shanghai");
-	const [year, month, date] = day.split("-");
+	const zone = page.getByLabel("Event time zone", { exact: true });
+	await expect(zone).toHaveValue("Asia/Shanghai");
+	await zone.fill("Europe/London");
+	await expect(page.getByText(/Event time zone.*UTC\+0[01]:00/)).toBeVisible();
+	await zone.fill("Asia/Shanghai");
 	for (const endpoint of ["start", "end"]) {
-		await page.locator(`#${endpoint}-year`).fill(year);
-		await page.locator(`#${endpoint}-month`).fill(month);
-		await page.locator(`#${endpoint}-day`).fill(date);
+		await page.locator(`#${endpoint}-date`).fill(day);
+		await expect(page.locator(`#${endpoint}-time`)).toHaveValue(
+			/^00:00(:00)?$/,
+		);
 	}
+	await page.locator("#end-time").fill("23:59:59");
 	await page.getByRole("checkbox", { name: "Physics", exact: true }).check();
 	await page.getByRole("checkbox", { name: "Academic", exact: true }).check();
 	await page
@@ -141,12 +117,34 @@ test("publish, discover, sign in, follow, edit and withdraw", async ({
 	}
 	await page.getByRole("button", { name: "Publish competition" }).click();
 	await expect(page.getByRole("heading", { name: title })).toBeVisible();
-	const rareGlyphFaces = await page.evaluate(async () => {
-		const faces = await document.fonts.load('600 24px "Match Serif"', "龘");
-		return faces.map((face) => face.status);
-	});
-	expect(rareGlyphFaces).toContain("loaded");
+	await expect(page.locator("time").first()).toHaveAttribute("datetime", /T/);
 	const path = new URL(page.url()).pathname;
+	if (info.project.name === "mobile") {
+		await page.getByRole("button", { name: "Follow competition" }).click();
+		await expect(
+			page.getByRole("button", { name: "Unfollow", exact: true }),
+		).toBeVisible();
+		await page.goto("/");
+
+		await page.getByRole("button", { name: "Show calendar" }).click();
+		const following = page.getByRole("button", { name: "Following" });
+		const global = page.getByRole("button", { name: "All competitions" });
+		const grid = page.getByRole("grid").filter({ visible: true });
+		await page.getByRole("button", { name: "Next month" }).click();
+		const month = await grid.getAttribute("aria-label");
+		await global.click();
+		await following.click();
+		if (!month) throw new Error("Missing month");
+		await expect(grid).toHaveAttribute("aria-label", month);
+		await page.getByRole("button", { name: "Today", exact: true }).click();
+		await expect(
+			page
+				.locator("#calendar")
+				.getByRole("link", { name: new RegExp(title) })
+				.first(),
+		).toBeVisible();
+		return;
+	}
 	const noScript = await browser.newContext({
 		baseURL: origin,
 		javaScriptEnabled: false,
@@ -155,14 +153,15 @@ test("publish, discover, sign in, follow, edit and withdraw", async ({
 	});
 	try {
 		const document = await noScript.newPage();
-		await document.goto("/settings/profile");
+		const profile = await document.goto("/settings/profile");
+		expect(await profile?.text()).not.toContain("Campus Editor");
 		await expect(
 			document.getByLabel("Display name", { exact: true }),
 		).toHaveValue("Test editor");
 		await expect(
 			document.getByRole("link", { name: new RegExp(title) }),
 		).toBeVisible();
-		await document.goto(path + "/edit");
+		await document.goto(`${path}/edit`);
 		await expect(document.getByLabel("Title", { exact: true })).toHaveValue(
 			title,
 		);
@@ -185,13 +184,16 @@ test("publish, discover, sign in, follow, edit and withdraw", async ({
 		const share = await visitor.request.get(path);
 		expect(share.status()).toBe(200);
 		const body = await share.text();
-		expect(body).toContain(`<meta property="og:title" content="${title}"`);
+		expect(body).toContain(
+			`<meta property="og:title" content="${title} · Match with Us"`,
+		);
 		expect(body).toContain("<strong>notebook</strong>");
 		expect(body).toContain("https://example.test/rules");
 		expect(body).not.toContain("Campus Editor");
 		await guest.goto("/competition");
 		await guest.getByLabel("Search competitions").fill(title);
 		await guest.getByLabel("Search competitions").press("Enter");
+		await expect(guest).toHaveURL(/\?q=/);
 		await guest.getByRole("link", { name: new RegExp(title) }).click();
 		await expect(
 			guest.getByText(/Published by Test editor · @editor/),
@@ -212,10 +214,10 @@ test("publish, discover, sign in, follow, edit and withdraw", async ({
 		await guest.getByRole("link", { name: "Follow competition" }).click();
 		await campusLogin(guest, "learner");
 		await expect(guest).toHaveURL(origin + path);
-		const forbidden = await visitor.request.get(path + "/edit");
+		const forbidden = await visitor.request.get(`${path}/edit`);
 		expect(forbidden.status()).toBe(403);
 		expect(await forbidden.text()).toContain(
-			'<meta name="robots" content="noindex">',
+			'<meta name="robots" content="noindex"',
 		);
 		await guest.getByRole("button", { name: "Follow competition" }).click();
 		await expect(
@@ -227,43 +229,27 @@ test("publish, discover, sign in, follow, edit and withdraw", async ({
 				.locator("footer")
 				.filter({ has: guest.locator('a[href="/privacy"]') }),
 		).toHaveCount(0);
-		if (info.project.name === "mobile") {
-			const following = guest.getByRole("tab", { name: "Following" });
-			const global = guest.getByRole("tab", { name: "All competitions" });
-			const grid = guest.getByRole("grid").filter({ visible: true });
-			await guest.getByRole("button", { name: "Next month" }).click();
-			const month = await grid.getAttribute("aria-label");
-			await global.click();
-			await following.click();
-			await expect(grid).toHaveAttribute("aria-label", month!);
-			await guest.getByRole("button", { name: "Today", exact: true }).click();
-		}
-		const personal = guest
-			.locator("section")
-			.filter({
-				has: guest.getByRole("heading", { name: "Following", exact: true }),
-			})
-			.first();
-		const calendar = personal
-			.getByRole("region", { name: "Competition calendar" })
-			.first();
+		const calendar = guest.locator("#calendar");
+		await calendar.getByRole("button", { name: `${day} · Has events` }).click();
 		await expect(
-			calendar.getByRole("button", { name: `${day} · Has events` }),
+			guest
+				.locator("main")
+				.getByRole("link", { name: new RegExp(title) })
+				.first(),
 		).toBeVisible();
+		await guest.goto("/competition?scope=personal&q=missing");
+		await guest.getByRole("link", { name: "Reset", exact: true }).click();
+		await expect(guest).toHaveURL(/competition\?scope=personal$/);
 		await expect(
-			calendar.getByRole("link", { name: new RegExp(`Starts.*${title}`) }),
+			guest.locator("main").getByRole("link", { name: new RegExp(title) }),
 		).toBeVisible();
-		await expect(
-			calendar.getByRole("link", { name: new RegExp(`Ends.*${title}`) }),
-		).toBeVisible();
-
 		await page.getByRole("link", { name: "Edit competition" }).click();
 		await page
 			.getByRole("textbox", { name: "Summary", exact: true })
-			.fill(summary + " Updated.");
+			.fill(`${summary} Updated.`);
 		await page.getByRole("button", { name: "Save changes" }).click();
 		await expect(
-			page.getByText(summary + " Updated.", { exact: true }),
+			page.getByText(`${summary} Updated.`, { exact: true }),
 		).toBeVisible();
 		await page.getByRole("button", { name: "Withdraw competition" }).click();
 		await page
@@ -281,7 +267,10 @@ test("publish, discover, sign in, follow, edit and withdraw", async ({
 		expect((await visitor.request.get(path)).status()).toBe(200);
 		await guest.goto("/setting");
 		await expect(guest.getByText("Current device")).toBeVisible();
-		await guest.getByRole("button", { name: "Sign out" }).click();
+		await guest
+			.locator("main")
+			.getByRole("button", { name: "Sign out" })
+			.click();
 		await expect(guest.getByRole("heading", { level: 1 })).toContainText(
 			"Find your next",
 		);

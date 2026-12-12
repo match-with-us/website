@@ -95,6 +95,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/viewer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read a minimal account for site navigation */
+        get: operations["getViewer"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read editable profile data without private identity claims */
+        get: operations["getProfileViewer"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/me": {
         parameters: {
             query?: never;
@@ -273,21 +307,26 @@ export interface components {
             nameEn: string;
             tags: components["schemas"]["Tag"][];
         };
-        User: {
+        Viewer: {
             /** Format: uuid */
             id: string;
             username: string;
             displayName: string;
+            complete: boolean;
+        };
+        ProfileViewer: components["schemas"]["Viewer"] & {
             showSchool: boolean;
+        };
+        User: components["schemas"]["ProfileViewer"] & {
             schoolKey: string;
             schoolNameZh: string;
             schoolNameEn: string;
             realName: string;
-            complete: boolean;
         };
         ProfileInput: {
             username: string;
             displayName: string;
+            /** @default false */
             showSchool: boolean;
         };
         Me: {
@@ -309,9 +348,6 @@ export interface components {
             createdAt: string;
         };
         Endpoint: {
-            /** Format: date */
-            date: string;
-        } | {
             /** Format: date-time */
             at: string;
         };
@@ -322,15 +358,18 @@ export interface components {
         };
         /** @enum {string} */
         Status: "upcoming" | "ongoing" | "ended";
-        CompetitionInput: {
+        CompetitionSchedule: {
             title: string;
-            summary: string;
             organizer: string;
-            registrationUrl?: string;
-            notes?: string;
+            /** @default Asia/Shanghai */
             timezone: string;
             start: components["schemas"]["Endpoint"];
             end: components["schemas"]["Endpoint"];
+        };
+        CompetitionInput: components["schemas"]["CompetitionSchedule"] & {
+            summary: string;
+            registrationUrl?: string;
+            notes?: string;
             sources: components["schemas"]["Source"][];
             tags: {
                 discipline: string[];
@@ -339,37 +378,32 @@ export interface components {
                 [key: string]: string[];
             };
         };
-        Competition: {
-            title: string;
-            summary: string;
-            organizer: string;
-            registrationUrl: string;
-            notes: string;
-            timezone: string;
-            start: components["schemas"]["Endpoint"];
-            end: components["schemas"]["Endpoint"];
-            sources: components["schemas"]["Source"][];
-            tags: {
-                discipline: string[];
-                type: string[];
-            } & {
-                [key: string]: string[];
-            };
+        CompetitionSummary: components["schemas"]["CompetitionSchedule"] & {
             /** Format: uuid */
             id: string;
-            author: components["schemas"]["Author"];
             status: components["schemas"]["Status"];
             followed: boolean;
             withdrawn: boolean;
             moderated: boolean;
+        };
+        Competition: components["schemas"]["CompetitionSummary"] & components["schemas"]["CompetitionInput"] & {
+            registrationUrl: string;
+            notes: string;
+            author: components["schemas"]["Author"];
+            revision: number;
             /** Format: date-time */
             createdAt: string;
         };
-        CompetitionPage: {
-            items: components["schemas"]["Competition"][];
+        Pagination: {
             total: number;
             page: number;
             pageSize: number;
+        };
+        CompetitionPage: components["schemas"]["Pagination"] & {
+            items: components["schemas"]["Competition"][];
+        };
+        SummaryPage: components["schemas"]["Pagination"] & {
+            items: components["schemas"]["CompetitionSummary"][];
         };
         CalendarEvent: {
             /** Format: uuid */
@@ -380,7 +414,7 @@ export interface components {
             /** Format: date */
             day: string;
             /** Format: date-time */
-            time?: string;
+            time: string;
         };
         Site: {
             socialLinks: {
@@ -393,8 +427,21 @@ export interface components {
             error: string;
         };
     };
-    responses: never;
-    parameters: never;
+    responses: {
+        /** @description Request failed */
+        Failure: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["Error"];
+            };
+        };
+    };
+    parameters: {
+        /** @description The account that started this action. A different signed-in account returns 409 account_changed. */
+        ExpectedUser: string;
+    };
     requestBodies: never;
     headers: never;
     pathItems: never;
@@ -419,15 +466,7 @@ export interface operations {
                     "application/json": components["schemas"]["Site"];
                 };
             };
-            /** @description Request failed */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
+            default: components["responses"]["Failure"];
         };
     };
     listProviders: {
@@ -448,15 +487,7 @@ export interface operations {
                     "application/json": components["schemas"]["Provider"][];
                 };
             };
-            /** @description Request failed */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
+            default: components["responses"]["Failure"];
         };
     };
     startLogin: {
@@ -480,15 +511,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Request failed */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
+            default: components["responses"]["Failure"];
         };
     };
     finishLogin: {
@@ -516,21 +539,16 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Request failed */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
+            default: components["responses"]["Failure"];
         };
     };
     logout: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The account that started this action. A different signed-in account returns 409 account_changed. */
+                "X-Match-User"?: components["parameters"]["ExpectedUser"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -543,15 +561,53 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Request failed */
-            default: {
+            default: components["responses"]["Failure"];
+        };
+    };
+    getViewer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The signed-in viewer, or null for visitors. */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Error"];
+                    "application/json": {
+                        user: components["schemas"]["Viewer"] | null;
+                    };
                 };
             };
+            default: components["responses"]["Failure"];
+        };
+    };
+    getProfileViewer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The signed-in viewer, or null for visitors. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        user: components["schemas"]["ProfileViewer"] | null;
+                    };
+                };
+            };
+            default: components["responses"]["Failure"];
         };
     };
     getMe: {
@@ -572,21 +628,19 @@ export interface operations {
                     "application/json": components["schemas"]["Me"];
                 };
             };
-            /** @description Request failed */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
+            default: components["responses"]["Failure"];
         };
     };
     updateProfile: {
         parameters: {
-            query?: never;
-            header?: never;
+            query?: {
+                /** @description Request editable fields only. Omitting this parameter returns the full user. */
+                view?: "profile";
+            };
+            header?: {
+                /** @description The account that started this action. A different signed-in account returns 409 account_changed. */
+                "X-Match-User"?: components["parameters"]["ExpectedUser"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -602,18 +656,12 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Me"];
+                    "application/json": components["schemas"]["Me"] | {
+                        user: components["schemas"]["ProfileViewer"];
+                    };
                 };
             };
-            /** @description Request failed */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
+            default: components["responses"]["Failure"];
         };
     };
     listSessions: {
@@ -634,21 +682,16 @@ export interface operations {
                     "application/json": components["schemas"]["Session"][];
                 };
             };
-            /** @description Request failed */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
+            default: components["responses"]["Failure"];
         };
     };
     revokeSession: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The account that started this action. A different signed-in account returns 409 account_changed. */
+                "X-Match-User"?: components["parameters"]["ExpectedUser"];
+            };
             path: {
                 id: string;
             };
@@ -663,15 +706,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Request failed */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
+            default: components["responses"]["Failure"];
         };
     };
     listTags: {
@@ -692,20 +727,14 @@ export interface operations {
                     "application/json": components["schemas"]["Dimension"][];
                 };
             };
-            /** @description Request failed */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
+            default: components["responses"]["Failure"];
         };
     };
     listCompetitions: {
         parameters: {
             query?: {
+                /** @description Omit for complete listings. Directory returns summaries with the exact total. Dashboard returns up to five summaries and reports only the current item count. */
+                view?: "directory" | "dashboard";
                 /** @description q */
                 q?: string;
                 /** @description Comma-separated keys. An explicitly empty selection returns no items. */
@@ -731,24 +760,21 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["CompetitionPage"];
+                    "application/json": components["schemas"]["CompetitionPage"] | components["schemas"]["SummaryPage"];
                 };
             };
-            /** @description Request failed */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
+            default: components["responses"]["Failure"];
         };
     };
     createCompetition: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The account that started this action. A different signed-in account returns 409 account_changed. */
+                "X-Match-User"?: components["parameters"]["ExpectedUser"];
+                /** @description Reuse the same UUID to retry a submission. Reusing a key with different content for this author returns 409. */
+                "Idempotency-Key"?: string;
+            };
             path?: never;
             cookie?: never;
         };
@@ -767,15 +793,7 @@ export interface operations {
                     "application/json": components["schemas"]["Competition"];
                 };
             };
-            /** @description Request failed */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
+            default: components["responses"]["Failure"];
         };
     };
     getCompetition: {
@@ -798,21 +816,21 @@ export interface operations {
                     "application/json": components["schemas"]["Competition"];
                 };
             };
-            /** @description Request failed */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
+            default: components["responses"]["Failure"];
         };
     };
     editCompetition: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The account that started this action. A different signed-in account returns 409 account_changed. */
+                "X-Match-User"?: components["parameters"]["ExpectedUser"];
+                /**
+                 * @description Quoted revision from the last read. A stale revision returns 409.
+                 * @example "3"
+                 */
+                "If-Match"?: string;
+            };
             path: {
                 id: string;
             };
@@ -833,21 +851,16 @@ export interface operations {
                     "application/json": components["schemas"]["Competition"];
                 };
             };
-            /** @description Request failed */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
+            default: components["responses"]["Failure"];
         };
     };
     followCompetition: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The account that started this action. A different signed-in account returns 409 account_changed. */
+                "X-Match-User"?: components["parameters"]["ExpectedUser"];
+            };
             path: {
                 id: string;
             };
@@ -862,21 +875,16 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Request failed */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
+            default: components["responses"]["Failure"];
         };
     };
     unfollowCompetition: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The account that started this action. A different signed-in account returns 409 account_changed. */
+                "X-Match-User"?: components["parameters"]["ExpectedUser"];
+            };
             path: {
                 id: string;
             };
@@ -891,21 +899,16 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Request failed */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
+            default: components["responses"]["Failure"];
         };
     };
     withdrawCompetition: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The account that started this action. A different signed-in account returns 409 account_changed. */
+                "X-Match-User"?: components["parameters"]["ExpectedUser"];
+            };
             path: {
                 id: string;
             };
@@ -920,21 +923,16 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Request failed */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
+            default: components["responses"]["Failure"];
         };
     };
     republishCompetition: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The account that started this action. A different signed-in account returns 409 account_changed. */
+                "X-Match-User"?: components["parameters"]["ExpectedUser"];
+            };
             path: {
                 id: string;
             };
@@ -949,15 +947,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Request failed */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
+            default: components["responses"]["Failure"];
         };
     };
     getCalendar: {
@@ -983,15 +973,7 @@ export interface operations {
                     "application/json": components["schemas"]["CalendarEvent"][];
                 };
             };
-            /** @description Request failed */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
+            default: components["responses"]["Failure"];
         };
     };
 }

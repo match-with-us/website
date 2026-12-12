@@ -1,17 +1,9 @@
 import IconDeviceDesktop from "@tabler/icons-react/icons/IconDeviceDesktop";
-import IconLanguage from "@tabler/icons-react/icons/IconLanguage";
 import IconMoon from "@tabler/icons-react/icons/IconMoon";
 import IconSun from "@tabler/icons-react/icons/IconSun";
-import type { ReactNode } from "react";
+import IconWorld from "@tabler/icons-react/icons/IconWorld";
 import { useLocale } from "@/lib/locale";
 import { Button } from "./ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
-  DropdownMenuTrigger,
-} from "./ui/dropdown-menu";
 
 const modes = {
   system: { icon: IconDeviceDesktop, next: "light" },
@@ -19,68 +11,40 @@ const modes = {
   dark: { icon: IconMoon, next: "system" },
 } as const;
 
-function PreferenceIsland({ name, children }: { name: "theme" | "language"; children: ReactNode }) {
-  return typeof window === "undefined" ? (
-    <span data-island={name} className="inline-flex">
-      {children}
-    </span>
-  ) : (
-    children
-  );
-}
-
-export function ThemeToggle() {
-  const { theme, setTheme, t } = useLocale();
+export function PreferenceControls({ compact = false }: { compact?: boolean }) {
+  const { theme, setTheme, lang, setLang, t } = useLocale();
   const { icon: Icon, next } = modes[theme];
   const label = `${t("navigation.theme")} · ${t(`navigation.${theme}`)}`;
   return (
-    <PreferenceIsland name="theme">
+    <div className="flex items-center gap-1">
+      <label className="relative flex h-10 min-w-10 cursor-pointer items-center justify-center gap-2 px-2 text-sm hover:bg-muted focus-within:outline-2 focus-within:outline-ring">
+        <IconWorld aria-hidden="true" size={18} stroke={1.6} />
+        {!compact && t(lang === "en" ? "navigation.english" : "navigation.chinese")}
+        <select
+          aria-label={t("navigation.language")}
+          title={t("navigation.language")}
+          value={lang}
+          className="absolute inset-0 size-full cursor-pointer opacity-0"
+          onChange={(event) => setLang(event.target.value === "en" ? "en" : "zh-CN")}
+        >
+          <option value="en" lang="en">
+            {t("navigation.english")}
+          </option>
+          <option value="zh-CN" lang="zh-CN">
+            {t("navigation.chinese")}
+          </option>
+        </select>
+      </label>
       <Button
         type="button"
-        variant="outline"
+        variant="ghost"
         size="icon"
         onClick={() => setTheme(next)}
         aria-label={label}
         title={label}
       >
-        <Icon aria-hidden="true" />
+        <Icon aria-hidden="true" className="size-4.5" stroke={1.6} />
       </Button>
-    </PreferenceIsland>
-  );
-}
-
-export function LanguageSelector() {
-  const { lang, setLang, t } = useLocale();
-  const options = { en: t("navigation.english"), "zh-CN": t("navigation.chinese") };
-  return (
-    <PreferenceIsland name="language">
-      <DropdownMenu>
-        <DropdownMenuTrigger
-          render={<Button type="button" variant="outline" />}
-          aria-label={`${t("navigation.language")} · ${options[lang]}`}
-        >
-          <IconLanguage aria-hidden="true" data-icon="inline-start" />
-          {options[lang]}
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end">
-          <DropdownMenuRadioGroup value={lang} onValueChange={setLang}>
-            {Object.entries(options).map(([value, label]) => (
-              <DropdownMenuRadioItem key={value} value={value} closeOnClick>
-                {label}
-              </DropdownMenuRadioItem>
-            ))}
-          </DropdownMenuRadioGroup>
-        </DropdownMenuContent>
-      </DropdownMenu>
-    </PreferenceIsland>
-  );
-}
-
-export function PreferenceControls() {
-  return (
-    <div className="flex items-center gap-3">
-      <ThemeToggle />
-      <LanguageSelector />
     </div>
   );
 }

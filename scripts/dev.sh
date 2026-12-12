@@ -5,7 +5,7 @@ export MATCH_DEV_APP_ORIGIN="${MATCH_DEV_APP_ORIGIN:-http://localhost:5173}"
 export MATCH_DEV_DEX_ORIGIN="${MATCH_DEV_DEX_ORIGIN:-http://localhost:5556}"
 MATCH_DEV_APP_ORIGIN=${MATCH_DEV_APP_ORIGIN%/}
 MATCH_DEV_DEX_ORIGIN=${MATCH_DEV_DEX_ORIGIN%/}
-# The browser and the Go process must reach Dex at the same issuer URL.
+# The browser and Start must reach Dex at the same issuer URL.
 export MATCH_DEV_DEX_PORT
 MATCH_DEV_DEX_PORT=$(bun -e '
   const issuer = new URL(process.env.MATCH_DEV_DEX_ORIGIN);
@@ -31,9 +31,7 @@ cleanup() {
 trap cleanup EXIT
 trap 'exit 130' INT TERM
 
-export MWU_DOCUMENT_DIR="$state/documents"
-(cd web && bun install --frozen-lockfile && bun scripts/documents.tsx "$MWU_DOCUMENT_DIR")
-go build -o "$state/matchwithus" ./cmd/matchwithus
+(cd web && bun install --frozen-lockfile)
 docker compose -f compose.dev.yaml up -d dex
 if [[ -z "${MATCH_DATABASE_URL:-}" ]]; then
   if [[ ! -f "$state/postgres/PG_VERSION" ]]; then
@@ -55,9 +53,8 @@ if [[ -z "${MATCH_REDIS_URL:-}" ]]; then
   done
   export MATCH_REDIS_URL="unix://$state/socket/kv.sock"
 fi
-"$state/matchwithus" --config deploy/development.yaml db migrate
-"$state/matchwithus" --config deploy/development.yaml serve &
-children+=("$!")
+export MATCH_CONFIG="$PWD/deploy/development.yaml"
+bun web/src/server/migrate.ts
 ( cd web && exec ./node_modules/.bin/vite --host 127.0.0.1 --port 5173 --strictPort ) &
 children+=("$!")
 echo "Open $MATCH_DEV_APP_ORIGIN. Local Dex account: learner@example.test / password"

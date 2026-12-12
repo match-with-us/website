@@ -1,8 +1,19 @@
-import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useDeferredValue, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Textarea } from "@/components/ui/textarea";
 import { useLocale } from "@/lib/locale";
 import type { EditorControls } from "./commands";
 import { formatSource, parseSource, type SourceSelection, sourceContext } from "./source";
+
+function boundHistory(past: SourceSelection[]) {
+  let units = 0;
+  for (let i = past.length - 1; i >= 0; i--) {
+    units += past[i].value.length;
+    if (units > 2_000_000 || past.length - i > 100) {
+      past.splice(0, i + 1);
+      return;
+    }
+  }
+}
 
 export function SourceEditor({
   value,
@@ -23,7 +34,8 @@ export function SourceEditor({
   const pending = useRef<SourceSelection | null>(null);
   // Textarea offsets count LF as one character, including for a stored CRLF document.
   const normalized = useMemo(() => value.replace(/\r\n?/g, "\n"), [value]);
-  const tree = useMemo(() => parseSource(normalized), [normalized]);
+  const deferred = useDeferredValue(normalized);
+  const tree = useMemo(() => parseSource(deferred), [deferred]);
   const current = useMemo(() => ({ value: normalized, ...range }), [normalized, range]);
 
   function selection() {
@@ -61,12 +73,17 @@ export function SourceEditor({
           state.past.push(previous);
         } else {
           const source = { ...previous, value: el.value };
-          next = formatSource(source, sourceContext(tree, source), command, argument);
+          next = formatSource(
+            source,
+            sourceContext(source.value === deferred ? tree : parseSource(source.value), source),
+            command,
+            argument,
+          );
           if (next.value === source.value) return;
           state.past.push(previous);
           state.future = [];
         }
-        if (state.past.length > 100) state.past.shift();
+        boundHistory(state.past);
         if (next) {
           pending.current = next;
           setRange({ start: next.start, end: next.end });
@@ -85,7 +102,7 @@ export function SourceEditor({
     };
     el.addEventListener("keydown", shortcut);
     return () => el.removeEventListener("keydown", shortcut);
-  }, [current, tree, value, onControls, onChange]);
+  }, [current, deferred, tree, value, onControls, onChange]);
 
   useLayoutEffect(() => () => onControls(null), [onControls]);
 
@@ -103,7 +120,7 @@ export function SourceEditor({
       onChange={(e) => {
         const state = history.current;
         state.past.push({ value, ...range });
-        if (state.past.length > 100) state.past.shift();
+        boundHistory(state.past);
         state.future = [];
         setRange(selection());
         onChange(e.currentTarget.value);

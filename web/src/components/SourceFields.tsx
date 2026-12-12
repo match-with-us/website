@@ -27,6 +27,7 @@ export function SourceFields({ initial }: { initial?: Competition["sources"] }) 
             <Input
               id={`source-${s.key}`}
               name="sourceUrl"
+              maxLength={4096}
               defaultValue={s.url}
               type="url"
               required
@@ -37,7 +38,12 @@ export function SourceFields({ initial }: { initial?: Competition["sources"] }) 
             <FieldLabel htmlFor={`label-${s.key}`}>
               {i ? t("editor.linkLabelNumbered", { number: i + 1 }) : t("editor.linkLabel")}
             </FieldLabel>
-            <Input id={`label-${s.key}`} name="sourceLabel" defaultValue={s.label} />
+            <Input
+              id={`label-${s.key}`}
+              name="sourceLabel"
+              maxLength={200}
+              defaultValue={s.label}
+            />
           </Field>
           {rows.length > 1 && (
             <Button
@@ -55,6 +61,7 @@ export function SourceFields({ initial }: { initial?: Competition["sources"] }) 
       <Button
         type="button"
         variant="outline"
+        disabled={rows.length >= 32}
         onClick={() =>
           setRows((list) => [...list, { url: "", label: "", key: list[list.length - 1].key + 1 }])
         }

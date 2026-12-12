@@ -1,6 +1,6 @@
 import IconArrowRight from "@tabler/icons-react/icons/IconArrowRight";
 import IconSchool from "@tabler/icons-react/icons/IconSchool";
-import { type ReactNode, useState } from "react";
+import { useState } from "react";
 import { ActionLink, Brand, ErrorNotice, Loading } from "@/components/common";
 import { OptionsSelect } from "@/components/OptionsSelect";
 import { PreferenceControls } from "@/components/PreferencesControls";
@@ -11,9 +11,9 @@ import { type Provider, safeReturnTo, useResource } from "@/lib/api";
 import { useLocale } from "@/lib/locale";
 import { useLoginError } from "@/lib/login-error";
 
-const documentSearch = () => (typeof location === "undefined" ? "" : location.search);
+import { useURLSearch } from "@/lib/search";
 
-export function LoginForm({ search = documentSearch() }: { search?: string }) {
+function LoginForm({ search }: { search: string }) {
   const { t, localized } = useLocale();
   const providers = useResource<Provider[]>("/auth/providers");
   const [school, setSchool] = useState("");
@@ -63,15 +63,8 @@ export function LoginAlert({ code }: { code: string | null }) {
   ) : null;
 }
 
-export function Login({
-  form,
-  alert,
-  search = documentSearch(),
-}: {
-  form?: ReactNode;
-  alert?: ReactNode;
-  search?: string;
-}) {
+export function Login() {
+  const search = useURLSearch();
   const { t } = useLocale();
   return (
     <section className="grid min-h-dvh lg:grid-cols-2">
@@ -84,8 +77,8 @@ export function Login({
           <IconSchool className="text-primary dark:text-sidebar-primary" size={36} stroke={1.4} />
           <h1>{t("account.signIn")}</h1>
           <p className="text-muted-foreground">{t("account.chooseSchool")}</p>
-          {alert ?? <LoginAlert code={new URLSearchParams(search).get("error")} />}
-          <div data-island="login-form">{form ?? <LoginForm search={search} />}</div>
+          <LoginAlert code={new URLSearchParams(search).get("error")} />
+          <LoginForm search={search} />
           <div className="grid">
             <ActionLink href="/competition" variant="secondary">
               {t("account.browse")}

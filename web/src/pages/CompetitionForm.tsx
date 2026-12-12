@@ -1,7 +1,8 @@
 import IconArrowLeft from "@tabler/icons-react/icons/IconArrowLeft";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useHydrated } from "@tanstack/react-router";
 import { type FormEvent, useRef, useState } from "react";
-import { ErrorNotice, Loading, Page, PageTitle } from "@/components/common";
+import { ErrorNotice, Page, PageTitle } from "@/components/common";
 import { MarkdownEditor, type NotesHandle } from "@/components/Markdown";
 import { ScheduleFields } from "@/components/ScheduleFields";
 import { SourceFields } from "@/components/SourceFields";
@@ -11,6 +12,7 @@ import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import {
+  ApiError,
   api,
   type Competition,
   type CompetitionInput,
@@ -22,25 +24,42 @@ import {
 import { useLocale } from "@/lib/locale";
 import { calendarZone, makeEndpoint } from "@/lib/time";
 
-function Editor({ initial }: { initial?: Competition }) {
+export function CompetitionForm({ id, draftId }: { id?: string; draftId?: string }) {
+  const viewer = useMe();
+  const initialId = useRef(viewer.data?.user?.id);
+  const [creationKey] = useState(draftId);
+  const changed = viewer.data?.user?.id !== initialId.current;
+  const cache = useQueryClient();
+  const [initial] = useState(() =>
+    id ? cache.getQueryData<Competition>([`/competitions/${id}`]) : undefined,
+  );
+
   const { t } = useLocale();
   const dims = useResource<Dimension[]>("/tags");
   const notes = useRef<NotesHandle>(null);
   const [validation, setValidation] = useState<
-    "editor.requiredTags" | "editor.invalidTime" | "editor.invalidLinks" | null
+    "editor.range" | "editor.requiredTags" | "editor.invalidTime" | "editor.invalidLinks" | null
   >(null);
   const [zone, setZone] = useState(initial?.timezone || calendarZone);
+  const hydrated = useHydrated();
   const save = useMutation({
     mutationFn: (body: CompetitionInput) =>
       api<Competition>(
         initial ? `/competitions/${initial.id}` : "/competitions",
         initial ? "PUT" : "POST",
         body,
+        {
+          "X-Match-User": initialId.current ?? "",
+          ...(initial
+            ? { "If-Match": `"${initial.revision}"` }
+            : { "Idempotency-Key": creationKey ?? "" }),
+        },
       ),
     onSuccess: (c) => location.assign(`/competition/${c.id}`),
   });
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (changed || save.isPending || (id && !initial)) return;
     const values = new FormData(event.currentTarget);
     const get = (k: string) => String(values.get(k) ?? "").trim();
     const tags: CompetitionInput["tags"] = { discipline: [], type: [] };
@@ -57,8 +76,16 @@ function Editor({ initial }: { initial?: Competition }) {
     }
     let start: Endpoint, end: Endpoint;
     try {
-      start = makeEndpoint(get("start"), values.has("startPrecise"), zone);
-      end = makeEndpoint(get("end"), values.has("endPrecise"), zone);
+      start = makeEndpoint(
+        get("start"),
+        zone,
+        zone === initial?.timezone ? initial.start : undefined,
+      );
+      end = makeEndpoint(get("end"), zone, zone === initial?.timezone ? initial.end : undefined);
+      if (Date.parse(start.at) >= Date.parse(end.at)) {
+        setValidation("editor.range");
+        return;
+      }
     } catch {
       setValidation("editor.invalidTime");
       return;
@@ -99,10 +126,7 @@ function Editor({ initial }: { initial?: Competition }) {
         {t("editor.back")}
       </a>
       <PageTitle title={initial ? t("editor.edit") : t("editor.create")} />
-      <form
-        className="@container/editor space-y-8 [&_[data-slot=input]]:border-input [&_[data-slot=input]]:bg-background [&_[data-slot=input]]:px-3 [&_textarea]:border-input [&_textarea]:bg-background [&_textarea]:px-3"
-        onSubmit={submit}
-      >
+      <form method="post" className="@container/editor space-y-8" onSubmit={submit}>
         <section className="grid gap-5 border-t pt-6">
           <h2>{t("editor.information")}</h2>
           <Field>
@@ -136,6 +160,7 @@ function Editor({ initial }: { initial?: Competition }) {
               type="url"
               id="registrationUrl"
               name="registrationUrl"
+              maxLength={4096}
               defaultValue={initial?.registrationUrl}
               placeholder="https://"
             />
@@ -146,15 +171,12 @@ function Editor({ initial }: { initial?: Competition }) {
           <legend className="px-2 font-serif text-xl font-semibold">
             {t("editor.classification")}
           </legend>
-          {dims.error ? (
-            <ErrorNotice error={dims.error} />
-          ) : (
-            dims.data
-              ?.filter((d) => d.key !== "status")
-              .map((d) => (
-                <TagFields key={d.key} dimension={d} selected={initial?.tags[d.key] ?? []} />
-              ))
-          )}
+          {dims.error && <ErrorNotice error={dims.error} />}
+          {dims.data
+            ?.filter((d) => d.key !== "status")
+            .map((d) => (
+              <TagFields key={d.key} dimension={d} selected={initial?.tags[d.key] ?? []} />
+            ))}
         </fieldset>
         <SourceFields initial={initial?.sources} />
         <section className="grid gap-5 border-t pt-6">
@@ -166,24 +188,29 @@ function Editor({ initial }: { initial?: Competition }) {
             {t(validation)}
           </p>
         )}
-        {save.error && <ErrorNotice error={save.error} />}
-        <Button type="submit" disabled={save.isPending || !dims.data}>
+        {changed || (save.error instanceof ApiError && save.error.message === "account_changed") ? (
+          <p className="text-destructive" role="alert">
+            {t("editor.accountChanged")}
+          </p>
+        ) : initial && save.error instanceof ApiError && save.error.status === 409 ? (
+          <p className="text-destructive" role="alert">
+            {t("editor.stale")}{" "}
+            <a
+              className="underline"
+              href={`/competition/${initial.id}`}
+              target="_blank"
+              rel="noreferrer"
+            >
+              {t("editor.openLatest")}
+            </a>
+          </p>
+        ) : (
+          save.error && <ErrorNotice error={save.error} />
+        )}
+        <Button type="submit" disabled={!hydrated || changed || save.isPending || !dims.data}>
           {initial ? t("editor.save") : t("editor.publish")}
         </Button>
       </form>
     </Page>
   );
-}
-function EditExisting({ id }: { id: string }) {
-  const { t } = useLocale();
-  const me = useMe();
-  const c = useResource<Competition>(`/competitions/${id}`);
-  if (c.isPending) return <Loading />;
-  if (c.error) return <ErrorNotice error={c.error} />;
-  if (c.data.author.id !== me.data?.user?.id)
-    return <p className="py-4 text-sm text-muted-foreground">{t("editor.authorOnly")}</p>;
-  return <Editor initial={c.data} />;
-}
-export function CompetitionForm({ id }: { id?: string }) {
-  return id ? <EditExisting id={id} /> : <Editor />;
 }

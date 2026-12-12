@@ -1,18 +1,19 @@
 import {
+  Component,
   lazy,
   type ReactNode,
   type Ref,
   Suspense,
   useCallback,
+  useDeferredValue,
   useImperativeHandle,
   useLayoutEffect,
   useMemo,
   useRef,
   useState,
 } from "react";
-import ReactMarkdown from "react-markdown";
-import remarkGfm from "remark-gfm";
 import { useLocale } from "@/lib/locale";
+import { Markdown } from "./Article";
 import type { EditorControls } from "./markdown/commands";
 import { SourceEditor } from "./markdown/SourceEditor";
 import { Toolbar } from "./markdown/Toolbar";
@@ -20,14 +21,14 @@ import { Card } from "./ui/card";
 
 const RichEditor = lazy(() => import("./markdown/RichEditor"));
 
-export function Markdown({ text }: { text: string }) {
-  return (
-    <article className="typeset break-words">
-      <ReactMarkdown remarkPlugins={[remarkGfm]} skipHtml>
-        {text}
-      </ReactMarkdown>
-    </article>
-  );
+class EditorBoundary extends Component<{ children: ReactNode; fallback: ReactNode }> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  render() {
+    return this.state.failed ? this.props.fallback : this.props.children;
+  }
 }
 
 function Preview({ children }: { children: ReactNode }) {
@@ -92,15 +93,6 @@ function StaticBody({ value, preview }: { value: string; preview: ReactNode }) {
   );
 }
 
-// The Go view compiler binds escaped Markdown source and already-rendered article content.
-export function StaticMarkdownEditor(props: { value: string; preview: ReactNode }) {
-  return (
-    <EditorCard>
-      <StaticBody {...props} />
-    </EditorCard>
-  );
-}
-
 export interface NotesHandle {
   read(): string;
 }
@@ -145,7 +137,8 @@ export function MarkdownEditor({
     return () => observer.disconnect();
   }, [onChange]);
 
-  const preview = useMemo(() => (draft ? <Markdown text={draft} /> : null), [draft]);
+  const deferred = useDeferredValue(draft);
+  const preview = useMemo(() => (deferred ? <Markdown text={deferred} /> : null), [deferred]);
   return (
     <EditorCard controls={controls}>
       <div ref={body} className="[--split:0] @2xl/markdown:[--split:1]">
@@ -159,9 +152,13 @@ export function MarkdownEditor({
             <Preview>{preview}</Preview>
           </div>
         ) : (
-          <Suspense fallback={<Preview>{preview}</Preview>}>
-            <RichEditor initialValue={draft} onChange={onChange} onControls={onControls} />
-          </Suspense>
+          <EditorBoundary
+            fallback={<SourceEditor value={draft} onChange={onChange} onControls={onControls} />}
+          >
+            <Suspense fallback={<Preview>{preview}</Preview>}>
+              <RichEditor initialValue={draft} onChange={onChange} onControls={onControls} />
+            </Suspense>
+          </EditorBoundary>
         )}
       </div>
     </EditorCard>

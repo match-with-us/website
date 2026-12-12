@@ -204,7 +204,7 @@ function changeTable(s: SourceSelection, command: Command, table: Table, row: nu
       .slice(from, to)
       .split("\n")[1]
       .match(/^[\s>]*/)?.[0] ?? "";
-  const text = lines.join("\n" + indent);
+  const text = lines.join(`\n${indent}`);
   const nextRow = Math.min(rows.length - 1, row + Number(command === "rowAfter"));
   const nextCol = Math.min(align.length - 1, col + Number(command === "columnAfter"));
   const line = nextRow ? nextRow + 1 : 0;
@@ -237,7 +237,7 @@ export function formatSource(
       end = range.to;
       const content = sourceRange(link.children[0], link.children.at(-1));
       label = content ? s.value.slice(content.from, content.to) : argument;
-      if (link.type === "link" && link.title) title = " " + JSON.stringify(link.title);
+      if (link.type === "link" && link.title) title = ` ${JSON.stringify(link.title)}`;
     }
     const url = argument.replace(/[\s<>\\]/g, encodeURIComponent);
     const text = `[${label}](<${url}>${title})`;
@@ -254,9 +254,7 @@ export function formatSource(
       Math.max(3, ...(selected.match(/`+/g) ?? []).map((run) => run.length + 1)),
     );
     const block =
-      command === "table"
-        ? "|  |  |\n| --- | --- |\n|  |  |"
-        : ticks + "\n" + selected + "\n" + ticks;
+      command === "table" ? "|  |  |\n| --- | --- |\n|  |  |" : `${ticks}\n${selected}\n${ticks}`;
     const leading = s.start && !s.value.slice(0, s.start).endsWith("\n\n") ? "\n\n" : "";
     const trailing =
       s.end < s.value.length && !s.value.slice(s.end).startsWith("\n\n") ? "\n\n" : "";

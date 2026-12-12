@@ -17,6 +17,6 @@ cleanup() {
   exit "$status"
 }
 trap cleanup EXIT
-"${compose[@]}" build app vite browser
+"${compose[@]}" build migrate vite browser
 "${compose[@]}" up -d --no-build --wait --wait-timeout 120 vite
 "${compose[@]}" up --no-build --no-deps --exit-code-from browser browser

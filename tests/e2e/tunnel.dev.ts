@@ -16,8 +16,8 @@ test("compressed Vite modules retain source maps and the HMR connection", async 
 	expect(providers.headers()["content-encoding"]).toBeUndefined();
 	const missing = await request.get("/old.directory");
 	expect(missing.status()).toBe(404);
-	expect(await missing.text()).toContain(
-		'<meta name="robots" content="noindex">',
+	expect(await missing.text()).toMatch(
+		/<meta name="robots" content="noindex"\s*\/?\s*>/,
 	);
 
 	const connected = page
@@ -85,7 +85,10 @@ test("both loopback entries and two simultaneous Dex sign-ins preserve the sessi
 	await submitPassword(other);
 	await expect(other).toHaveURL(`${app}/settings/profile`);
 	const profile = await context.request.get(`${app}/api/v1/me`);
-	expect((await profile.json()).user.username).toBe("tunnel_learner");
+	expect((await profile.json()).user).toMatchObject({
+		username: "tunnel_learner",
+		realName: "Campus Learner",
+	});
 	const remaining = await context.cookies(`${app}/api/v1/auth/callback/campus`);
 	expect(remaining.some((c) => c.name.startsWith("mwu_login_"))).toBe(false);
 });

@@ -1,9 +1,6 @@
 node_modules/
 .bun/
 dist/
-!internal/web/dist/
-internal/web/dist/*
-!internal/web/dist/.gitkeep
 /bin/
 /.local/
 .env
@@ -16,3 +13,4 @@ test-results/
 /config.yaml
 /deploy/*.env
 /deploy/config.yaml
+web/.tanstack/

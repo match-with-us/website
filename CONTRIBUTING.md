@@ -1,5 +1,7 @@
 # Contributing
 
-Read [the specification and ADRs](docs/README.md) before changing a product decision. Repository documentation is in English. Start a change with its relevant specification update. Use focused Conventional Commits, follow SemVer, and update the changelog when changing versions.
+Start with the [engineering documentation](docs/README.md) and update the relevant English plan or specification before changing code. Record architecture decisions in `docs/adrs/`.
 
-Use Bun with the checked-in lockfiles. Build the frontend before running the Go document-rendering tests so they can exercise the generated views. Run the checks in [the development guide](README.md#build-and-verify) and update generated types after changing the OpenAPI contract. Keep development credentials in local configuration.
+Use Bun with the checked-in lockfiles and Biome for formatting and linting. Run the [build and verification commands](README.md#build-and-verify). Include regenerated TypeScript definitions with API contract changes and a forward SQL migration with schema changes.
+
+Keep Conventional Commits focused. Follow SemVer and update [CHANGELOG.md](CHANGELOG.md) whenever the version changes.

@@ -1,23 +1,12 @@
 import { parseDateTime, toZoned } from "@internationalized/date";
-import IconChevronDown from "@tabler/icons-react/icons/IconChevronDown";
 import { useMemo, useState } from "react";
 import type { Competition, Endpoint } from "@/lib/api";
 import { useLocale } from "@/lib/locale";
 import { endpointInput, formatZoneOffset } from "@/lib/time";
-import { Button } from "./ui/button";
-import { Checkbox } from "./ui/checkbox";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
-  DropdownMenuTrigger,
-} from "./ui/dropdown-menu";
 import { Field, FieldLabel } from "./ui/field";
 import { Input } from "./ui/input";
-import { Label } from "./ui/label";
 
-function TimeZoneMenu({
+function TimeZoneField({
   zone,
   onChange,
   reference,
@@ -27,45 +16,48 @@ function TimeZoneMenu({
   reference: Date;
 }) {
   const { t } = useLocale();
-  const [open, setOpen] = useState(false);
-  const options = useMemo(
-    () =>
-      open ? Array.from(new Set([...Intl.supportedValuesOf("timeZone"), "UTC", zone])).sort() : [],
-    [open, zone],
+  const [search, setSearch] = useState(zone);
+  const [active, setActive] = useState(false);
+  const zones = useMemo(
+    () => new Set([zone, "Asia/Shanghai", "UTC", ...Intl.supportedValuesOf("timeZone")]),
+    [zone],
   );
+  const options = active
+    ? Array.from(zones)
+        .filter((id) => id.toLowerCase().includes(search.toLowerCase()))
+        .slice(0, 16)
+    : [];
   return (
     <Field>
-      <FieldLabel htmlFor="event-zone">{t("editor.timeZone")}</FieldLabel>
-      <DropdownMenu open={open} onOpenChange={setOpen}>
-        <DropdownMenuTrigger
-          id="event-zone"
-          aria-label={t("editor.timeZone")}
-          render={
-            <Button
-              type="button"
-              variant="outline"
-              className="min-w-0 justify-between overflow-hidden normal-case tracking-normal"
-            />
-          }
-        >
-          <span className="truncate">
-            {zone} · {formatZoneOffset(zone, reference)}
-          </span>
-          <IconChevronDown />
-        </DropdownMenuTrigger>
-        <DropdownMenuContent className="max-w-[var(--available-width)]">
-          <DropdownMenuRadioGroup value={zone} onValueChange={onChange}>
-            {options.map((id) => (
-              <DropdownMenuRadioItem closeOnClick key={id} value={id} label={id}>
-                <span className="break-all">{id}</span>
-                <span className="ml-auto whitespace-nowrap text-muted-foreground">
-                  {formatZoneOffset(id, reference)}
-                </span>
-              </DropdownMenuRadioItem>
-            ))}
-          </DropdownMenuRadioGroup>
-        </DropdownMenuContent>
-      </DropdownMenu>
+      <FieldLabel htmlFor="event-zone">
+        {t("editor.timeZone")} · {formatZoneOffset(zone, reference)}
+      </FieldLabel>
+      <Input
+        id="event-zone"
+        required
+        autoComplete="off"
+        aria-label={t("editor.timeZone")}
+        list="zones"
+        value={search}
+        onFocus={(e) => {
+          setActive(true);
+          e.target.select();
+        }}
+        onBlur={() => setActive(false)}
+        onChange={(e) => {
+          const next = e.target.value;
+          setSearch(next);
+          e.target.setCustomValidity(zones.has(next) ? "" : t("editor.emptyTimeZones"));
+          if (zones.has(next)) onChange(next);
+        }}
+      />
+      <datalist id="zones">
+        {options.map((id) => (
+          <option key={id} value={id}>
+            {formatZoneOffset(id, reference)}
+          </option>
+        ))}
+      </datalist>
     </Field>
   );
 }
@@ -81,100 +73,43 @@ function DateField({
   zone: string;
   onChange?: (value: string) => void;
 }) {
-  const { lang, t } = useLocale();
-  const initial = endpointInput(endpoint, zone);
-  const [precise, setPrecise] = useState(Boolean(endpoint && "at" in endpoint));
-  const [parts, setParts] = useState(() => ({
-    year: initial.slice(0, 4),
-    month: initial.slice(5, 7),
-    day: initial.slice(8, 10),
-  }));
-  const [time, setTime] = useState(() => initial.slice(11) || "00:00");
-  const layout = useMemo(
-    () =>
-      new Intl.DateTimeFormat(lang, {
-        year: "numeric",
-        month: "2-digit",
-        day: "2-digit",
-        timeZone: "UTC",
-      }).formatToParts(new Date(Date.UTC(2001, 10, 22))),
-    [lang],
-  );
+  const { t } = useLocale();
+  const [day, setDay] = useState(() => endpointInput(endpoint, zone).slice(0, 10));
+  const [clock, setClock] = useState(() => endpointInput(endpoint, zone).slice(11) || "00:00:00");
   const label = t(kind === "start" ? "editor.start" : "editor.end");
-  function dateValue(p: typeof parts) {
-    return p.year.length === 4 && p.month && p.day
-      ? [p.year, p.month.padStart(2, "0"), p.day.padStart(2, "0")].join("-")
-      : "";
-  }
-  function combined(p: typeof parts, exact: boolean, clock: string) {
-    const day = dateValue(p);
-    return day && exact ? `${day}T${clock}` : day;
-  }
   return (
-    <fieldset className="min-w-0 space-y-3">
-      <legend className="mb-2 text-sm font-medium">{label}</legend>
-      <Label htmlFor={`${kind}-precise`}>
-        <Checkbox
-          id={`${kind}-precise`}
-          name={`${kind}Precise`}
-          checked={precise}
-          onCheckedChange={(checked) => {
-            setPrecise(checked);
-            onChange?.(combined(parts, checked, time));
-          }}
-        />
-        {t("editor.includeTime")}
-      </Label>
-      <div className="inline-flex max-w-full items-center gap-1">
-        {layout.map(({ type, value }, index) => {
-          if (type !== "year" && type !== "month" && type !== "day")
-            return (
-              <span aria-hidden="true" key={index}>
-                {value}
-              </span>
-            );
-          const year = type === "year";
-          return (
-            <Input
-              key={type}
-              id={`${kind}-${type}`}
-              aria-label={`${label} · ${t(`editor.${type}`)}`}
-              inputMode="numeric"
-              autoComplete="off"
-              pattern={year ? "[0-9]{4}" : "[0-9]{1,2}"}
-              maxLength={year ? 4 : 2}
-              required
-              placeholder={t(`editor.${type}`)}
-              className={
-                year
-                  ? "w-20 border-input bg-background px-2"
-                  : "w-14 border-input bg-background px-2"
-              }
-              value={parts[type]}
-              onChange={(e) => {
-                const updated = { ...parts, [type]: e.target.value };
-                setParts(updated);
-                onChange?.(combined(updated, precise, time));
-              }}
-            />
-          );
-        })}
-      </div>
-      {precise && (
+    <fieldset className="min-w-0 space-y-2">
+      <legend className="text-sm font-medium">{label}</legend>
+      <div className="grid grid-cols-[1.15fr_1fr] gap-2">
         <Input
-          className="border-input bg-background px-2"
-          aria-label={`${label} · ${t("editor.time")}`}
-          type="time"
-          step="1"
-          value={time}
+          id={`${kind}-date`}
+          type="date"
           required
+          value={day}
+          aria-label={label}
           onChange={(e) => {
-            setTime(e.target.value);
-            onChange?.(combined(parts, true, e.target.value));
+            setDay(e.target.value);
+            onChange?.(`${e.target.value}T${clock}`);
           }}
         />
-      )}
-      <input name={kind} type="hidden" value={combined(parts, precise, time)} />
+        <Input
+          id={`${kind}-time`}
+          type="time"
+          step={1}
+          required
+          value={clock}
+          aria-label={`${label} · ${t("editor.time")}`}
+          onChange={(e) => {
+            setClock(e.target.value);
+            onChange?.(`${day}T${e.target.value}`);
+          }}
+        />
+      </div>
+      <input
+        name={kind}
+        type="hidden"
+        value={`${day}T${clock.length === 5 ? `${clock}:00` : clock}`}
+      />
     </fieldset>
   );
 }
@@ -191,19 +126,17 @@ export function ScheduleFields({
   const { t } = useLocale();
   const [start, setStart] = useState(() => endpointInput(initial?.start, zone));
   const reference = useMemo(() => {
-    if (!start) return new Date();
     try {
-      return toZoned(parseDateTime(start.includes("T") ? start : `${start}T12:00`), zone).toDate();
+      return toZoned(parseDateTime(start), zone).toDate();
     } catch {
-      // The user may still be typing a partial or invalid local date.
       return new Date();
     }
   }, [start, zone]);
   return (
     <section className="grid gap-5 border-t pt-6">
       <h2>{t("editor.schedule")}</h2>
-      <TimeZoneMenu zone={zone} onChange={onZoneChange} reference={reference} />
-      <div className="grid gap-5 @lg/editor:grid-cols-2">
+      <TimeZoneField zone={zone} onChange={onZoneChange} reference={reference} />
+      <div className="grid gap-5 @2xl/editor:grid-cols-2">
         <DateField kind="start" endpoint={initial?.start} zone={zone} onChange={setStart} />
         <DateField kind="end" endpoint={initial?.end} zone={zone} />
       </div>

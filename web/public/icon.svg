@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40">
+  <title>Match with Us</title>
+  <rect width="40" height="40" fill="white"/>
+  <path fill="#b94c00" transform="translate(2 8)" d="M0 23 6 1h6l2.5 10L23 1h7l-6 22h-6l3.3-12.3L12 21 9.4 11 6 23Z"/>
+  <circle cx="34" cy="28" r="3" fill="#0d0d0a"/>
+</svg>

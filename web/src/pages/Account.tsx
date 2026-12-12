@@ -3,6 +3,7 @@ import IconDeviceLaptop from "@tabler/icons-react/icons/IconDeviceLaptop";
 import IconLockAccess from "@tabler/icons-react/icons/IconLockAccess";
 import IconMessages from "@tabler/icons-react/icons/IconMessages";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useHydrated } from "@tanstack/react-router";
 import { useState } from "react";
 import { ErrorNotice, Loading, Page, PageTitle } from "@/components/common";
 import { EventRows } from "@/components/EventRows";
@@ -17,34 +18,40 @@ import {
   safeReturnTo,
   type User,
   useCompetitionPage,
-  useMe,
   useResource,
+  type Viewer,
 } from "@/lib/api";
 import { useLocale } from "@/lib/locale";
 
 function returnPath() {
   return safeReturnTo(new URLSearchParams(location.search).get("returnTo"));
 }
-function ProfileForm({ user }: { user: User }) {
+type PublicProfile = Viewer & { showSchool: boolean };
+function ProfileForm({ user }: { user: PublicProfile }) {
   const { t } = useLocale();
   const query = useQueryClient();
+  const [owner] = useState(user.id);
   const [success, setSuccess] = useState(false);
+  const hydrated = useHydrated();
   const save = useMutation({
     mutationFn: (body: { username: string; displayName: string; showSchool: boolean }) =>
-      api<{ user: User }>("/me", "PATCH", body),
-    onSuccess: async (data) => {
-      query.setQueryData(["/me"], data);
+      api<{ user: PublicProfile }>("/me?view=profile", "PATCH", body, { "X-Match-User": owner }),
+    onSuccess: (data) => {
+      query.setQueryData(["/me/profile"], data);
+      const { id, username, displayName, complete } = data.user;
+      query.setQueryData(["/viewer"], { user: { id, username, displayName, complete } });
       const destination = new URLSearchParams(location.search).get("returnTo");
       if (destination || !user.complete) {
         location.assign(returnPath());
         return;
       }
-      await query.invalidateQueries();
+
       setSuccess(true);
     },
   });
   return (
     <form
+      method="post"
       className="grid max-w-lg justify-items-start gap-5"
       onChange={() => setSuccess(false)}
       onSubmit={(e) => {
@@ -89,7 +96,7 @@ function ProfileForm({ user }: { user: User }) {
       </Label>
       {success && <p role="status">{t("account.saved")}</p>}
       {save.error && <ErrorNotice error={save.error} />}
-      <Button type="submit" disabled={save.isPending}>
+      <Button type="submit" disabled={!hydrated || save.isPending}>
         {t("account.save")}
       </Button>
     </form>
@@ -129,7 +136,7 @@ function Publications() {
 }
 export function Profile() {
   const { t } = useLocale();
-  const user = useMe().data?.user;
+  const user = useResource<{ user: PublicProfile }>("/me/profile").data?.user;
   return (
     <section className="space-y-5">
       <div className="typeset">
@@ -142,14 +149,15 @@ export function Profile() {
 }
 export function Security() {
   const { localized, t, lang } = useLocale();
-  const user = useMe().data?.user;
+  const user = useResource<{ user: User }>("/me").data?.user;
   const sessions = useResource<Session[]>("/me/sessions");
   const client = useQueryClient();
+  const headers = { "X-Match-User": user?.id ?? "" };
   const revoke = useMutation({
     mutationFn: (s: Session) =>
       s.current
-        ? api("/auth/logout", "POST")
-        : api(`/me/sessions/${encodeURIComponent(s.id)}`, "DELETE"),
+        ? api("/auth/logout", "POST", undefined, headers)
+        : api(`/me/sessions/${encodeURIComponent(s.id)}`, "DELETE", undefined, headers),
     onSuccess: (_, s) => {
       if (s.current) location.assign("/");
       else client.invalidateQueries({ queryKey: ["/me/sessions"] });
@@ -194,6 +202,7 @@ export function Security() {
                   {new Intl.DateTimeFormat(lang, {
                     dateStyle: "medium",
                     timeStyle: "short",
+                    timeZone: "Asia/Shanghai",
                   }).format(new Date(s.createdAt))}
                 </small>
               </div>

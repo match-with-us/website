@@ -14,7 +14,7 @@ import "@milkdown/kit/prose/view/style/prosemirror.css";
 import { $prose } from "@milkdown/kit/utils";
 import { useEffect, useRef, useState } from "react";
 import { defaultUrlTransform } from "react-markdown";
-import { Markdown } from "@/components/Markdown";
+import { Markdown } from "@/components/Article";
 import { useLocale } from "@/lib/locale";
 import type { EditorControls } from "./commands";
 import { protectSourceBlocks, rawMarkdownBlock } from "./rawMarkdown";
@@ -76,10 +76,7 @@ export default function RichEditor({ initialValue, onChange, onControls }: Props
         }));
         ctx.update(imageSchema.key, (schema) => (ctx) => ({
           ...schema(ctx),
-          toDOM: ({ attrs }) => [
-            "img",
-            { alt: attrs.alt, title: attrs.title, src: defaultUrlTransform(attrs.src) || null },
-          ],
+          toDOM: ({ attrs }) => ["span", { title: attrs.title }, attrs.alt || attrs.src],
         }));
         ctx.update(editorViewOptionsCtx, (options) => ({
           ...options,
