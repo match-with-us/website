@@ -51,7 +51,16 @@ jobs:
         run: |
           cp deploy/config.example.yaml deploy/config.yaml
           cp deploy/matchwithus.env.example deploy/matchwithus.env
-          docker compose config --quiet
+          docker compose config --format json | bun -e '
+            import assert from "node:assert/strict";
+            const { networks, services: { app, migrate } } = await Bun.stdin.json();
+            assert.equal(networks.default.driver, "bridge");
+            for (const service of [app, migrate]) {
+              assert.ok(Object.hasOwn(service.networks ?? {}, "default"), "Expected the project bridge");
+            }
+            assert.equal(migrate.ports?.length ?? 0, 0);
+            assert.deepEqual(app.ports.map(p => [p.host_ip, p.target]), [["127.0.0.1", 8080]]);
+          '
           docker compose -f compose.dev.yaml config --quiet
 
   browser:
