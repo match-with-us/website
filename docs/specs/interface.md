@@ -8,19 +8,19 @@
 | `/dashboard` | Personal agenda, with a switch to the global calendar. Requires a completed profile. |
 | `/competition` | Public directory with shareable search and filters. Members see the workspace shell. |
 | `/competition?scope=personal` | Competitions the member follows. |
-| `/competition?scope=authored` | The member's own listings, including ended and withdrawn entries. |
+| `/competition?scope=authored` | The member's own listings, including ended, withdrawn and moderated entries. |
 | `/competition/<id>` | Visible competition details. The author can also inspect a hidden listing. |
 | `/competition/new` and `/competition/<id>/edit` | Publication form for a member with a completed profile. Only the author can edit a listing. |
 | `/login` | School sign-in with its own layout. |
-| `/settings/profile`, `/settings/security`, `/settings/preferences` | Profile, sessions and display preferences. Older `/profile`, `/settings` and `/setting` links redirect to their matching section. |
+| `/settings/profile`, `/settings/security`, `/settings/preferences` | Profile, sessions and display preferences. Both `/profile` and `/settings` redirect to Profile. The singular `/setting` redirects to Security. |
 | `/privacy` and `/terms` | Public policy documents. |
 | `/forum` | Member placeholder. |
 
-Opening a protected page as a guest starts sign-in with the local destination and query preserved. A member who needs to finish a profile returns to that destination after saving. Direct sign-in defaults to `/dashboard`. Signing out returns to `/`.
+The [page loader](../../web/src/server/pages.ts) protects the dashboard, personal and authored lists, publication forms, settings and forum. Guests go to sign-in with the local destination and query preserved. Members with incomplete profiles go to Profile and return to the destination after saving. Direct sign-in defaults to `/dashboard`. Signing out returns to `/`.
 
 ## Landing page
 
-1. Search by title or organizer, follow a subject shortcut or inspect the public month calendar. The search form submits with Enter before hydration.
+1. Search by title, summary or organizer, follow a subject shortcut or inspect the public month calendar. The search form submits with Enter before hydration.
 2. Browse up to four active or upcoming events. An empty feed links to ended competitions.
 3. Choose an illustrated competition format to open a filtered directory.
 4. Use the example of an early campus deadline to explain how to shortlist events, confirm registration dates with the organizer and check team availability.
@@ -33,23 +33,33 @@ The footer has Explore, Project, Community and Legal groups, in two columns on p
 
 ## Navigation and controls
 
-The workspace has five primary destinations. Desktop uses a collapsible sidebar and the toggle sits in the content header. Mobile uses a bottom navigation bar with the same destinations. The brand opens the public landing page. The member shell omits the public footer.
+The workspace has five primary destinations. Desktop uses a collapsible sidebar with the toggle in the content header. Mobile uses a bottom navigation bar with the same destinations. The brand opens the public landing page. The member shell omits the public footer. Members with a complete profile see a single publish action in the header outside the publication forms.
 
-Only one link in the visible primary navigation carries `aria-current="page"` for a directory view. Global, following and authored scopes are siblings. Each has its own heading and document title. The member header holds the single publish action. Changing search, filters or pagination retains that scope. A reset clears its filters. Calendar scope is a separate choice within the dashboard and preserves each scope's selected month and day.
+Only one link in the visible primary navigation carries `aria-current="page"` for a directory view. Global, following and authored scopes are siblings. Each has its own heading and document title. The dashboard tracks the selected calendar month and day separately for personal and global views.
 
-The public header and footer, sign-in header, workspace header and preferences page share the outlined controls. At narrow widths the footer and settings keep the controls available when their corresponding header hides them. The icon-only theme button cycles System → Light → Dark. The language button shows Tabler's `IconLanguage` and the current language. A radio menu marks the selection, closes after choosing and supports keyboard navigation and Escape. Both preferences survive a reload.
+The public header and footer, sign-in header, workspace header and preferences page share the [outlined controls](../../web/src/components/PreferencesControls.tsx). On phones the public footer, sign-in header and Preferences page keep the controls available. The icon-only theme button cycles System → Light → Dark. The language button shows Tabler's `IconLanguage` and the current language. A radio menu marks the selection, closes after choosing and supports keyboard navigation and Escape. Cookies preserve both settings on reload. Open tabs also synchronize changes when local storage is available.
 
 Use the square shadcn surfaces, semantic theme colors and Typeset typography. The calendar and checklist use the Card component's parallel offset shadow. Decorative artwork can use additional colors. Motion honors reduced-motion preferences.
 
 ## Initial rendering
 
-The first response includes the localized landing page, search form and calendar. Preserve text entered before hydration. Load the Chinese heading font early for Simplified Chinese pages. Keep controls usable on the first interaction, including the checklist and preference menus. Browsers can skip layout and paint for off-screen sections until they approach the viewport. Returning from a member page must expose the entire landing page, including its final action.
+The first response includes the localized landing page, search form and calendar grid. The landing page and dashboard fetch schedules and lists in parallel, with a shared 250 ms budget for optional data. The browser requests any missing results. A saved language takes precedence over the browser language, with English as the fallback. Simplified Chinese pages preload the [Chinese heading font](../guides/fonts.md).
+
+Preserve search text and focus during hydration. Keep controls usable on the first interaction, including the checklist and preference menus. Browsers can skip layout and paint for off-screen sections until they approach the viewport. Returning from a member page must expose the entire landing page, including its final action.
+
+## Directory
+
+The [directory](../../web/src/pages/Directory.tsx) preserves scope when searching, filtering, resetting or paging. Search and filter changes return to the first page. Reset removes the query and filters. The public and following lists initially include ongoing and upcoming competitions. The author's list includes all statuses by default.
+
+The [server](../../web/src/server/competitions.ts) matches search text case-insensitively. Results must match at least one selected tag in each filtered category. Each page holds up to 20 results. Ongoing events appear first by end time, followed by upcoming events by start time and past events by most recent end time.
 
 ## Competition details and editing
 
-Directory result names and detail titles use the [theme heading family](../guides/fonts.md). The directory back link occupies its own line above the status. Show the event schedule in its own time zone. Calendar markers use Asia/Shanghai. Following an event adds the start and end to a member's calendar. The organizer manages registration.
+Directory result names and detail titles use the [theme heading family](../guides/fonts.md). The directory back link occupies its own line above the status. Show the event schedule in its own time zone. Calendar markers use Asia/Shanghai. Following a visible event adds its start and end to the member's calendar. The organizer manages registration.
 
-The editor accepts two required local dates and times with seconds. Times start at midnight. The time zone menu shows IANA names with UTC offsets for the chosen start. The end must be later than the start and is exclusive. The API stores both as instants. Edits preserve unchanged instants, including an existing choice within a repeated local hour.
+The [publication form](../../web/src/pages/CompetitionForm.tsx) requires a title, summary, organizer, schedule, at least one source URL, a discipline and a competition type. Creation retries use a per-draft key. Edits send the revision loaded with the form, so a stale edit reports a conflict. The author can withdraw a listing after confirmation. Moderation blocks republication.
+
+Enter two local dates and times with seconds. New times start at midnight. The time zone menu shows IANA names with UTC offsets for the chosen start. The end must be later than the start and is exclusive. The API stores both as instants. The [time conversion](../../web/src/lib/time.ts) rejects newly entered skipped or repeated local times. Edits preserve unchanged instants, including an existing choice within a repeated local hour.
 
 ### Markdown notes
 
@@ -62,4 +72,6 @@ Use the alert menu or type a top-level quote with a marker on its own line. Supp
 > Register with your department by **Friday**.
 ```
 
-In source mode, the menu wraps whole selected lines or inserts a new block after the current line. The narrow rich editor inserts an editable Markdown block and preserves existing markers. Changing layouts retains the draft. The preview and published article use the same renderer, localized labels, icons and link rules. Nested or unrecognized markers remain ordinary quotes.
+In source mode, the menu wraps whole selected lines or inserts a new block after the current line. The narrow rich editor inserts an editable Markdown block and preserves existing markers. Changing layouts retains the draft. If the rich editor fails to load, source editing stays available.
+
+The preview and published article share the [Markdown renderer](../../web/src/components/Article.tsx), localized labels, icons and link rules. Nested or unrecognized markers remain ordinary quotes. External images become links labeled with the destination host.

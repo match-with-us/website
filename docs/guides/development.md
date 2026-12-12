@@ -1,23 +1,23 @@
 # Development
 
-Run commands from the repository root on Linux. Use Bun 1.4.5, Bash and Docker with the Compose plugin and BuildKit. Bun runs TanStack Start, Vite, TypeScript and Biome on the host. The standard workflow needs no separate Node.js or Go installation. Python is a host tool for [regenerating fonts](fonts.md#regeneration).
+Run commands from the repository root on Linux. Use Bun 1.4.5, Bash and Docker with the Compose plugin and BuildKit. Bun runs TanStack Start, Vite, TypeScript and Biome on the host. [Font regeneration](fonts.md#regeneration) also uses Python.
 
-Both modes use the same Start routes, including the [v1 API handler](../../web/src/routes/api.v1.$.ts). The [Start plugin](../../web/vite.config.ts) uses Vite for hot reload, route generation and bundling. In production, [Bun](../../web/server.ts) serves the compiled client assets and sends application requests to `web/dist/server/server.js`. The production container runs only the Bun server.
+Development and production share the [Start routes](../../web/src/routes/), including the [v1 API handler](../../web/src/routes/api.v1.$.ts). The [Start plugin](../../web/vite.config.ts) uses Vite for hot reload, route generation and bundling. In production, [Bun](../../web/server.ts) serves client assets and sends application requests to the compiled Start handler.
 
 ## First run
 
-The [launcher](../../scripts/dev.sh) starts PostgreSQL 18, Valkey 9 and the Dex identity provider in [Compose](../../compose.dev.yaml). Setting `MATCH_DATABASE_URL` or `MATCH_REDIS_URL` skips startup of the corresponding container. **The launcher applies pending migrations automatically.** Check that any supplied URLs point to development services. To reuse data from a previous checkout, [import the old database](#import-a-previous-local-database) first.
+The [launcher](../../scripts/dev.sh) starts PostgreSQL 18, Valkey 9 and Dex in [Compose](../../compose.dev.yaml). Setting `MATCH_DATABASE_URL` or `MATCH_REDIS_URL` skips the corresponding container. **The launcher migrates the selected database automatically.** Use development services only. If you used the v0.3.0 launcher, [import the old database](#import-a-previous-local-database) first.
 
 ```sh
 bun run dev
 ```
 
-The launcher installs locked web dependencies, waits for the services, migrates the database and starts Vite on `127.0.0.1:5173`. TanStack Start handles both page and API requests on this port.
+The launcher installs locked web dependencies, waits for services and starts Vite on `127.0.0.1:5173` for pages and API requests. The `listen` field in [development.yaml](../../deploy/development.yaml) applies to the compiled server.
 
 1. Visit [localhost:5173](http://localhost:5173) and open the competition directory. A new database contains the bilingual tag dictionary and no competitions.
 2. Open [the dashboard](http://localhost:5173/dashboard) and continue with Example University. The [Dex fixtures](../../deploy/dex.yaml) provide `learner@example.test` and `editor@example.test`. Both use `password`.
-3. Choose a unique username of 3–32 lowercase letters, digits or underscores and a display name. Publish a test competition with a source and an end time after the start.
-4. Use a separate browser profile for the other account. Follow the competition, then compare the dashboard, personal feed and author's list. The two accounts have the same permissions.
+3. Choose a unique username of 3–32 lowercase letters, digits or underscores and a display name. [Publish a test competition](../specs/interface.md#competition-details-and-editing).
+4. Sign in to the other account in a separate browser profile and follow the competition. Check **Following** and the dashboard, then check **My publications** as the author. Both accounts have the same permissions.
 
 Ctrl-C stops Vite. The containers stay available for the next run. To stop them, run `docker compose -f compose.dev.yaml down`. The project's `postgres` and `valkey` named volumes survive this command. Adding `--volumes` deletes those data volumes.
 
@@ -45,6 +45,10 @@ export MATCH_DEV_DB_PORT=35432 MATCH_DEV_KV_PORT=36379
 bun run dev
 ```
 
+### Use existing Unix sockets
+
+The development server runs on the host. Set either or both URL overrides in the launcher shell using [the socket DSN formats](connections.md#4-set-the-urls) with paths visible to your host user. The production bind mounts and group settings apply only to containerized processes. Dex still starts in Compose.
+
 ### SSH forwarding
 
 For a remote development host, start the launcher there. On your workstation, replace `dev-host` with the SSH target and keep this connection open.
@@ -53,11 +57,13 @@ For a remote development host, start the launcher there. On your workstation, re
 ssh -N -o ExitOnForwardFailure=yes -L 5173:127.0.0.1:5173 -L 5556:127.0.0.1:5556 dev-host
 ```
 
-Open [localhost:5173](http://localhost:5173) on the workstation. If the workstation's app port differs from the remote listener, set `MATCH_DEV_APP_ORIGIN` to the workstation origin before launching. Keep the Dex origin identical at both ends so discovery and the browser see the same issuer.
+Open [localhost:5173](http://localhost:5173) on the workstation. The development server redirects visits from other loopback origins to the configured app origin to keep login cookies on a single host. If the workstation's app port differs from the remote listener, set `MATCH_DEV_APP_ORIGIN` to the workstation origin before launching. Keep the Dex origin identical at both ends so discovery and the browser see the same issuer.
 
 ### Import a previous local database
 
-The launcher leaves the old `.local/` files untouched. To bring accounts, competitions and follows into Compose, stop the previous launcher and confirm its PostgreSQL process has stopped. Use the same PostgreSQL major version as the old cluster for this one-time export. Run the following commands in one Bash session as the original unprivileged user. Substitute the old `MATCH_DEV_DIR` path for `.local` if customized.
+This one-time import applies to the host PostgreSQL cluster created by the [v0.3.0 launcher](https://github.com/match-with-us/website/blob/v0.3.0/scripts/dev.sh). If you already use a dedicated database URL, keep that override. The new launcher leaves `.local/` untouched.
+
+Stop the previous launcher and confirm its PostgreSQL process has stopped. Use `pg_ctl` and `pg_dump` from the major version in `.local/postgres/PG_VERSION`. Run both blocks in one Bash session as the original unprivileged user. Substitute the old `MATCH_DEV_DIR` path for `.local` if customized.
 
 Export from a private **copy** of the stopped cluster. The previous launcher used the `postgres` database. Keep the copy and dump private because they contain account data.
 
@@ -76,7 +82,7 @@ transfer=$(mktemp -d "$PWD/artifacts/qa/import.XXXXXX")
 )
 ```
 
-After a successful export, choose a fresh project name. If the default database port is occupied, export an unused `MATCH_DEV_DB_PORT` first. Restore into the empty `matchwithus` database before starting the launcher.
+After a successful export, choose a fresh project name. If the default database port is occupied, export an unused `MATCH_DEV_DB_PORT` first. Restore into the empty `matchwithus` database before starting the launcher. Keep the same project name on future launches to reuse the imported volume.
 
 ```sh
 unset MATCH_DATABASE_URL MATCH_REDIS_URL
@@ -111,12 +117,12 @@ The [root checklist](../../README.md#build-and-verify) lists the commands in ord
 | `bun run test` | Bun unit tests |
 | `bun run test:integration` | Host Bun against PostgreSQL and Valkey in an isolated Compose project with random loopback ports. The runner removes its containers and volumes on exit. |
 | `bun run test:e2e` | Production image with Dex, desktop and mobile Chromium, seeded load measurements and browser flows |
-| `bun run test:e2e tunnel` | TanStack Start development mode, hot reload and concurrent sign-in through a simulated two-port SSH tunnel |
-| `bun run test:e2e all` | Both browser suites with one image build and separate service data, as in CI |
+| `bun run test:e2e tunnel` | Vite module compression, source maps, the hot reload connection and concurrent sign-in through a simulated two-port SSH tunnel |
+| `bun run test:e2e all` | Both browser suites with shared application and browser tooling, separate service data and a development Vite image, as in CI |
 
-The [CI workflow](../../.github/workflows/ci.yaml) runs application checks and browser tests in parallel. A new push to the same branch or pull request cancels an outdated run. Version tags keep running. Only a version tag can start the release job once both jobs pass.
+The [CI workflow](../../.github/workflows/ci.yaml) runs application checks and browser tests in parallel on pull requests, pushes to `main` and `v*` tags. A new push to the same branch or pull request cancels an outdated run. Version tags keep running. Only a version tag can start the release job once both jobs pass.
 
-The checks job regenerates API types and compares them with Git. It runs `bash scripts/integration.sh` against disposable services specified by `MATCH_TEST_DATABASE_URL` and `MATCH_TEST_REDIS_URL`. That script migrates and writes fixtures directly into those services.
+The checks job regenerates API types and compares them with Git. CI exercises PostgreSQL 18 and Redis 7.2. Local integration tests exercise PostgreSQL 18 and Valkey 9. The shared [integration script](../../scripts/integration.sh) migrates and writes fixtures directly into the disposable services specified by `MATCH_TEST_DATABASE_URL` and `MATCH_TEST_REDIS_URL`.
 
 The browser job builds the production bundle inside Docker. The build compares the route tree checksum before and after generation. If it fails, run `bun run build` locally and review `git diff -- web/src/routeTree.gen.ts`. Include the generated file with the route changes.
 
@@ -126,9 +132,9 @@ Playwright, Chromium and browser-test TypeScript checks run **only inside Docker
 
 Reports go to `artifacts/e2e/<project>/`. Combined runs use `production/` and `tunnel/` subdirectories. Set `MATCH_E2E_ARTIFACTS` to a distinct directory under `artifacts/` to name a run. Cleanup removes the test project's containers, volumes and local application images. The official browser image remains available for reuse.
 
-The production run writes `report/index.html`, `compose.log`, failure screenshots and traces under `results/`, and `performance-production.json`. The development run writes `performance-vite.json` and failure screenshots under `tunnel-results/`.
+Each suite saves `compose.log`. Production also writes `report/index.html`, `performance-production.json` and failure screenshots and traces in `results/`. Development writes `performance-vite.json` and failure screenshots in `tunnel-results/`.
 
-Read the [performance probe](../../tests/e2e/performance.ts) by device, language and cache state. For production, compare the cold direct-directory samples separately from incremental home-to-search navigation. Check the first visible result, input completion, transfer totals and last font download alongside first paint. Vite serves development modules and uses a separate transfer budget.
+Read the [performance probe](../../tests/e2e/performance.ts) by device, language and cache state. In production, `direct` measures cold visits to the populated Chinese directory. The `samples` array covers English and Chinese home-to-search navigation, including first paint, input completion, long tasks, last font response and result timing. Development runs the desktop home-to-search flow with an empty directory and a separate transfer budget for Vite modules.
 
 ## Troubleshooting
 

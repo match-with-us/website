@@ -2,9 +2,11 @@
 
 The application serves the committed [WOFF2 files](../../web/src/assets/fonts/) and [font licenses](../../web/public/font-licenses/) from its own origin. Normal builds use those files directly.
 
-The [font generator](../../scripts/fonts.py) splits each CJK face into two subsets for Latin and interface glyphs. It collects text from both message catalogs, components, pages, development and test school names, SQL tag labels and calendar symbols. The two Western variable faces retain their full character maps.
+The [font generator](../../scripts/fonts.py) splits each CJK face into Latin and interface subsets. It collects text from both message catalogs, components, pages, development and test school names, SQL tag labels and calendar symbols. Roboto Slab and JetBrains Mono retain their full character maps.
 
-Competition names in result headings and detail titles inherit `--font-heading`. Match Slab supplies Roboto Slab for Latin text and Match Serif supplies Source Han Serif for covered Chinese glyphs. Other characters use installed fonts such as Noto Serif CJK SC, Songti SC or SimSun. Devices without those fonts choose their own fallback. Use `font-content` for variable body text such as summaries and organizer names.
+Competition names in result headings and detail titles inherit `--font-heading`. Match Slab supplies Roboto Slab for Latin text and Match Serif supplies Source Han Serif for covered Chinese glyphs. Other characters use installed fonts such as Noto Serif CJK SC, Songti SC or SimSun. Use `font-content` for variable body text such as summaries and organizer names.
+
+The [document shell](../../web/src/routes/__root.tsx) preloads `source-han-ui.woff2` for Simplified Chinese. Other subsets load according to the CSS font stack and Unicode ranges. If a generated filename changes, check both the preload import and the CSS.
 
 | Family | Source files | Upstream |
 | --- | --- | --- |
@@ -22,4 +24,4 @@ When the interface glyph set or source fonts change, gather the six files above 
 python3 scripts/fonts.py /path/to/font-sources
 ```
 
-The generator replaces the WOFF2 files and [CSS declarations](../../web/src/styles/fonts.css) together. Check both languages with populated directory and calendar views. Compare cold font transfers in the [browser reports](../../README.md#build-and-verify), including entries that use uncommon Chinese characters.
+Commit the generated WOFF2 files and [CSS declarations](../../web/src/styles/fonts.css) together. Run `bun run test:e2e` and compare `transfer.Font` and `fontsReadyMs` in the [browser reports](development.md#browser-reports). The [probe](../../tests/e2e/performance.ts) sets a 450,000-byte font budget for the direct Chinese directory and for the combined home and search flow. Check layout and fallback glyphs with uncommon competition names in both locales.
