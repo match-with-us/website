@@ -9,6 +9,12 @@ import {
 import { campusLogin, origin } from "./campus";
 import { waitForService } from "./ready";
 
+declare global {
+	interface Window {
+		startupTasks: number[];
+	}
+}
+
 const [mode, url] = process.argv.slice(2);
 if ((mode !== "vite" && mode !== "production") || !url) {
 	throw new Error("Usage: bun performance.ts <vite|production> <base-url>");
@@ -104,13 +110,8 @@ async function monitor(page: Page, device: (typeof devices)[number]) {
 	return { snapshot, failures };
 }
 
-async function directDirectory(page: Page, device: (typeof devices)[number]) {
-	const { snapshot, failures } = await monitor(page, device);
-	await page.goto(`${url}/competition`, { waitUntil: "commit" });
-	await expect(page.getByRole("heading", { name: titles[0] })).toBeVisible();
-	const firstResultMs = await page.evaluate(() => performance.now());
-	await page.waitForLoadState("networkidle");
-	const fontsReadyMs = await page.evaluate(async () => {
+async function lastFontDownload(page: Page) {
+	return page.evaluate(async () => {
 		await document.fonts.ready;
 		return Math.max(
 			0,
@@ -120,6 +121,15 @@ async function directDirectory(page: Page, device: (typeof devices)[number]) {
 				.map((entry) => (entry as PerformanceResourceTiming).responseEnd),
 		);
 	});
+}
+
+async function directDirectory(page: Page, device: (typeof devices)[number]) {
+	const { snapshot, failures } = await monitor(page, device);
+	await page.goto(`${url}/competition`, { waitUntil: "commit" });
+	await expect(page.getByRole("heading", { name: titles[0] })).toBeVisible();
+	const firstResultMs = await page.evaluate(() => performance.now());
+	await page.waitForLoadState("networkidle");
+	const fontsReadyMs = await lastFontDownload(page);
 	const transfer = snapshot();
 	expect(failures).toEqual([]);
 	expect(transfer.transfer.Font).toBeGreaterThan(0);
@@ -133,6 +143,13 @@ async function sample(
 	locale: string,
 ) {
 	const { snapshot, failures } = await monitor(page, device);
+	await page.addInitScript(() => {
+		const tasks: number[] = [];
+		new PerformanceObserver((entries) => {
+			for (const entry of entries.getEntries()) tasks.push(entry.duration);
+		}).observe({ type: "longtask" });
+		window.startupTasks = tasks;
+	});
 	await page.goto(url, { waitUntil: "commit", timeout: 60_000 });
 	const search = page.getByRole("searchbox");
 	await search.click();
@@ -147,7 +164,9 @@ async function sample(
 		() => performance.getEntriesByName("first-contentful-paint")[0]?.startTime,
 	);
 	expect(paintMs).toBeGreaterThan(0);
+	const fontsReadyMs = await lastFontDownload(page);
 	const home = snapshot();
+	const longTasks = await page.evaluate(() => window.startupTasks);
 
 	const start = performance.now();
 	await page.locator("search button[type=submit]").click();
@@ -167,7 +186,15 @@ async function sample(
 	await page.evaluate(() => document.fonts.ready.then(() => undefined));
 	const directory = snapshot();
 	expect(failures).toEqual([]);
-	return { paintMs, inputMs, resultMs, home, directory };
+	return {
+		paintMs,
+		inputMs,
+		resultMs,
+		fontsReadyMs,
+		longTasks,
+		home,
+		directory,
+	};
 }
 
 await waitForService(url);
@@ -230,18 +257,25 @@ try {
 					await context.close();
 				}
 			}
-		}
-		for (const cache of ["cold", "warm"]) {
-			const rows = samples.filter(
-				(s) => s.device === device.name && s.cache === cache,
-			);
-			console.log(device.name, cache, {
-				paintMs: percentiles(rows.map((s) => s.paintMs)),
-				inputMs: percentiles(rows.map((s) => s.inputMs)),
-				resultMs: percentiles(rows.map((s) => s.resultMs)),
-				homeBytes: percentiles(rows.map((s) => s.home.bytes)),
-				directoryBytes: percentiles(rows.map((s) => s.directory.bytes)),
-			});
+			for (const cache of ["cold", "warm"]) {
+				const rows = samples.filter(
+					(s) =>
+						s.device === device.name &&
+						s.cache === cache &&
+						s.locale === locale,
+				);
+				console.log(device.name, locale, cache, {
+					fontsReadyMs: percentiles(rows.map((s) => s.fontsReadyMs)),
+					paintMs: percentiles(rows.map((s) => s.paintMs)),
+					inputMs: percentiles(rows.map((s) => s.inputMs)),
+					longestTaskMs: percentiles(
+						rows.map((s) => Math.max(0, ...s.longTasks)),
+					),
+					resultMs: percentiles(rows.map((s) => s.resultMs)),
+					homeBytes: percentiles(rows.map((s) => s.home.bytes)),
+					directoryBytes: percentiles(rows.map((s) => s.directory.bytes)),
+				});
+			}
 		}
 	}
 } catch (error) {
