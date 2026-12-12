@@ -2,6 +2,9 @@ openapi: 3.1.0
 info:
   title: Match with Us
   version: 0.3.1
+  description: >
+    Writes with a different Origin or a cross-site Sec-Fetch-Site value return 403.
+    Send JSON request bodies as application/json, up to 512 KiB.
 servers:
   - url: /api/v1
 paths:
@@ -63,12 +66,15 @@ paths:
           required: false
           schema:
             type: string
-          description: Local application path to resume after authentication.
+          description: Local application path to resume after authentication. Defaults to /dashboard.
   "/auth/callback/{key}":
     get:
       operationId: finishLogin
       summary: Complete a school login
-      description: Binds the returned state to its callback-scoped browser cookie and consumes the transaction once. Browser navigations can recover through the sign-in page. API clients requesting JSON receive the corresponding HTTP error status and code.
+      description: >
+        Verifies the callback cookie and consumes the transaction once.
+        A verified access_denied callback redirects to /login even for a JSON client.
+        Other login errors redirect HTML requests and return an error status and code to JSON clients.
       security:
         - {}
         - session: []
@@ -93,19 +99,19 @@ paths:
           required: false
           schema:
             type: string
-          description: code
+          description: Authorization code issued by the school.
         - name: state
           in: query
           required: false
           schema:
             type: string
-          description: state
+          description: The single state value returned by the school.
         - name: error
           in: query
           required: false
           schema:
             type: string
-          description: error
+          description: Provider error returned in place of a code.
   /auth/logout:
     post:
       operationId: logout
@@ -113,10 +119,11 @@ paths:
         - $ref: "#/components/parameters/ExpectedUser"
       summary: End the current session
       security:
+        - {}
         - session: []
       responses:
         "204":
-          description: Success
+          description: The session cookie is cleared, including when no active session remains.
         default:
           $ref: "#/components/responses/Failure"
   /viewer:
@@ -247,7 +254,7 @@ paths:
           in: path
           required: true
           schema:
-            type: string
+            $ref: "#/components/schemas/SessionId"
   /tags:
     get:
       operationId: listTags
@@ -270,6 +277,10 @@ paths:
     get:
       operationId: listCompetitions
       summary: Search and paginate competitions
+      description: >
+        Values within a facet are alternatives. Different facets must all match.
+        Repeat a facet or separate its keys with commas. An explicitly empty
+        facet matches nothing. Unknown query parameters are ignored.
       security:
         - {}
         - session: []
@@ -288,8 +299,9 @@ paths:
         - name: view
           in: query
           description: >
-            Omit for complete listings. Directory returns summaries with the exact total.
-            Dashboard returns up to five summaries and reports only the current item count.
+            Omit for complete listings. Both full listings and directory summaries use
+            20 entries per page and report the exact total. Dashboard returns up to
+            five summaries and reports only the current item count.
           schema:
             type: string
             enum: [directory, dashboard]
@@ -298,25 +310,27 @@ paths:
           required: false
           schema:
             type: string
-          description: q
+          description: Case-insensitive substring search across title, summary and organizer.
         - name: discipline
           in: query
           required: false
           schema:
             type: string
-          description: Comma-separated keys. An explicitly empty selection returns no items.
+          description: Discipline keys from /tags.
         - name: type
           in: query
           required: false
           schema:
             type: string
-          description: Comma-separated keys. An explicitly empty selection returns no items.
+          description: Competition type keys from /tags.
         - name: status
           in: query
           required: false
           schema:
             type: string
-          description: Comma-separated keys. An explicitly empty selection returns no items.
+          description: >
+            Filter by upcoming, ongoing or ended. Omitting this filter excludes
+            ended competitions except in the authored scope.
         - name: scope
           in: query
           required: false
@@ -326,14 +340,18 @@ paths:
               - global
               - personal
               - authored
-          description: scope
+          description: >
+            Defaults to global. Personal lists followed competitions. Authored
+            includes the caller's withdrawn and moderated competitions. Both
+            personal and authored require a session.
         - name: page
           in: query
           required: false
           schema:
             type: integer
             minimum: 1
-          description: page
+            maximum: 1000000
+          description: One-based page number. Defaults to 1.
     post:
       operationId: createCompetition
       parameters:
@@ -345,6 +363,7 @@ paths:
             type: string
             format: uuid
       summary: Publish a sourced competition
+      description: Competition writes require a signed-in account with a completed profile.
       security:
         - session: []
       responses:
@@ -403,7 +422,9 @@ paths:
         - $ref: "#/components/parameters/ExpectedUser"
         - name: If-Match
           in: header
-          description: Quoted revision from the last read. A stale revision returns 409.
+          description: >
+            Quoted revision from the last read, up to 2147483647. A stale
+            revision returns 409. Omission skips the revision check.
           schema:
             type: string
             pattern: '^"[1-9][0-9]*"$'
@@ -423,7 +444,7 @@ paths:
   "/competitions/{id}/follow":
     put:
       operationId: followCompetition
-      summary: follow competition
+      summary: Follow a visible competition
       security:
         - session: []
       responses:
@@ -441,7 +462,7 @@ paths:
             format: uuid
     delete:
       operationId: unfollowCompetition
-      summary: unfollow competition
+      summary: Unfollow a competition
       security:
         - session: []
       responses:
@@ -460,7 +481,7 @@ paths:
   "/competitions/{id}/withdrawal":
     put:
       operationId: withdrawCompetition
-      summary: withdraw competition
+      summary: Withdraw one of the caller's competitions
       security:
         - session: []
       responses:
@@ -478,7 +499,7 @@ paths:
             format: uuid
     delete:
       operationId: republishCompetition
-      summary: republish competition
+      summary: Clear the author's withdrawal while preserving any moderation decision
       security:
         - session: []
       responses:
@@ -518,8 +539,8 @@ paths:
           required: true
           schema:
             type: string
-            pattern: "^[0-9]{4}-(0[1-9]|1[0-2])$"
-          description: month
+            pattern: "^(?!0000)[0-9]{4}-(0[1-9]|1[0-2])$"
+          description: Shanghai calendar month in YYYY-MM format.
         - name: scope
           in: query
           required: false
@@ -528,7 +549,7 @@ paths:
             enum:
               - global
               - personal
-          description: scope
+          description: Defaults to global. Personal requires a session and includes only followed competitions.
 components:
   parameters:
     ExpectedUser:
@@ -671,11 +692,14 @@ components:
         - id
         - username
         - displayName
+    SessionId:
+      type: string
+      pattern: "^[a-f0-9]{64}$"
     Session:
       type: object
       properties:
         id:
-          type: string
+          $ref: "#/components/schemas/SessionId"
         userAgent:
           type: string
         current:
@@ -694,6 +718,8 @@ components:
         at:
           type: string
           format: date-time
+          maxLength: 35
+          description: ISO timestamp with Z or an explicit UTC offset smaller than 16 hours in magnitude.
       required: [at]
       additionalProperties: false
     Source:
@@ -703,6 +729,7 @@ components:
           type: string
           format: uri
           maxLength: 4096
+          description: HTTP or HTTPS URL without embedded credentials.
         label:
           type: string
           maxLength: 200
@@ -727,13 +754,25 @@ components:
           maxLength: 200
         timezone:
           type: string
+          maxLength: 100
+          description: Named time zone for display. The offsets in start and end determine the instants.
           default: Asia/Shanghai
         start:
           $ref: "#/components/schemas/Endpoint"
         end:
           $ref: "#/components/schemas/Endpoint"
       required: [title, organizer, start, end]
+    TagKeys:
+      type: array
+      minItems: 1
+      maxItems: 100
+      uniqueItems: true
+      items:
+        type: string
+        minLength: 1
+        maxLength: 80
     CompetitionInput:
+      description: The end is exclusive and must be later than the start.
       allOf:
         - $ref: "#/components/schemas/CompetitionSchedule"
         - type: object
@@ -745,6 +784,7 @@ components:
             registrationUrl:
               type: string
               maxLength: 4096
+              description: HTTP or HTTPS URL without embedded credentials, or an empty string.
             notes:
               type: string
             sources:
@@ -755,24 +795,20 @@ components:
               minItems: 1
             tags:
               type: object
+              description: Use keys from /tags. The server derives status from the schedule.
+              maxProperties: 32
+              not:
+                required: [status]
               properties:
                 discipline:
-                  type: array
-                  items:
-                    type: string
-                  minItems: 1
+                  $ref: "#/components/schemas/TagKeys"
                 type:
-                  type: array
-                  items:
-                    type: string
-                  minItems: 1
+                  $ref: "#/components/schemas/TagKeys"
               required:
                 - discipline
                 - type
               additionalProperties:
-                type: array
-                items:
-                  type: string
+                $ref: "#/components/schemas/TagKeys"
           required: [summary, sources, tags]
     CompetitionSummary:
       allOf:

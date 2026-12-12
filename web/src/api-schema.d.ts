@@ -67,7 +67,7 @@ export interface paths {
         };
         /**
          * Complete a school login
-         * @description Binds the returned state to its callback-scoped browser cookie and consumes the transaction once. Browser navigations can recover through the sign-in page. API clients requesting JSON receive the corresponding HTTP error status and code.
+         * @description Verifies the callback cookie and consumes the transaction once. A verified access_denied callback redirects to /login even for a JSON client. Other login errors redirect HTML requests and return an error status and code to JSON clients.
          */
         get: operations["finishLogin"];
         put?: never;
@@ -205,10 +205,16 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Search and paginate competitions */
+        /**
+         * Search and paginate competitions
+         * @description Values within a facet are alternatives. Different facets must all match. Repeat a facet or separate its keys with commas. An explicitly empty facet matches nothing. Unknown query parameters are ignored.
+         */
         get: operations["listCompetitions"];
         put?: never;
-        /** Publish a sourced competition */
+        /**
+         * Publish a sourced competition
+         * @description Competition writes require a signed-in account with a completed profile.
+         */
         post: operations["createCompetition"];
         delete?: never;
         options?: never;
@@ -242,10 +248,10 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** follow competition */
+        /** Follow a visible competition */
         put: operations["followCompetition"];
         post?: never;
-        /** unfollow competition */
+        /** Unfollow a competition */
         delete: operations["unfollowCompetition"];
         options?: never;
         head?: never;
@@ -260,10 +266,10 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** withdraw competition */
+        /** Withdraw one of the caller's competitions */
         put: operations["withdrawCompetition"];
         post?: never;
-        /** republish competition */
+        /** Clear the author's withdrawal while preserving any moderation decision */
         delete: operations["republishCompetition"];
         options?: never;
         head?: never;
@@ -340,19 +346,26 @@ export interface components {
             schoolNameZh?: string;
             schoolNameEn?: string;
         };
+        SessionId: string;
         Session: {
-            id: string;
+            id: components["schemas"]["SessionId"];
             userAgent: string;
             current: boolean;
             /** Format: date-time */
             createdAt: string;
         };
         Endpoint: {
-            /** Format: date-time */
+            /**
+             * Format: date-time
+             * @description ISO timestamp with Z or an explicit UTC offset smaller than 16 hours in magnitude.
+             */
             at: string;
         };
         Source: {
-            /** Format: uri */
+            /**
+             * Format: uri
+             * @description HTTP or HTTPS URL without embedded credentials.
+             */
             url: string;
             label?: string;
         };
@@ -361,21 +374,28 @@ export interface components {
         CompetitionSchedule: {
             title: string;
             organizer: string;
-            /** @default Asia/Shanghai */
+            /**
+             * @description Named time zone for display. The offsets in start and end determine the instants.
+             * @default Asia/Shanghai
+             */
             timezone: string;
             start: components["schemas"]["Endpoint"];
             end: components["schemas"]["Endpoint"];
         };
+        TagKeys: string[];
+        /** @description The end is exclusive and must be later than the start. */
         CompetitionInput: components["schemas"]["CompetitionSchedule"] & {
             summary: string;
+            /** @description HTTP or HTTPS URL without embedded credentials, or an empty string. */
             registrationUrl?: string;
             notes?: string;
             sources: components["schemas"]["Source"][];
+            /** @description Use keys from /tags. The server derives status from the schedule. */
             tags: {
-                discipline: string[];
-                type: string[];
+                discipline: components["schemas"]["TagKeys"];
+                type: components["schemas"]["TagKeys"];
             } & {
-                [key: string]: string[];
+                [key: string]: components["schemas"]["TagKeys"];
             };
         };
         CompetitionSummary: components["schemas"]["CompetitionSchedule"] & {
@@ -493,7 +513,7 @@ export interface operations {
     startLogin: {
         parameters: {
             query?: {
-                /** @description Local application path to resume after authentication. */
+                /** @description Local application path to resume after authentication. Defaults to /dashboard. */
                 returnTo?: string;
             };
             header?: never;
@@ -517,11 +537,11 @@ export interface operations {
     finishLogin: {
         parameters: {
             query?: {
-                /** @description code */
+                /** @description Authorization code issued by the school. */
                 code?: string;
-                /** @description state */
+                /** @description The single state value returned by the school. */
                 state?: string;
-                /** @description error */
+                /** @description Provider error returned in place of a code. */
                 error?: string;
             };
             header?: never;
@@ -554,7 +574,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Success */
+            /** @description The session cookie is cleared, including when no active session remains. */
             204: {
                 headers: {
                     [name: string]: unknown;
@@ -693,7 +713,7 @@ export interface operations {
                 "X-Match-User"?: components["parameters"]["ExpectedUser"];
             };
             path: {
-                id: string;
+                id: components["schemas"]["SessionId"];
             };
             cookie?: never;
         };
@@ -733,19 +753,19 @@ export interface operations {
     listCompetitions: {
         parameters: {
             query?: {
-                /** @description Omit for complete listings. Directory returns summaries with the exact total. Dashboard returns up to five summaries and reports only the current item count. */
+                /** @description Omit for complete listings. Both full listings and directory summaries use 20 entries per page and report the exact total. Dashboard returns up to five summaries and reports only the current item count. */
                 view?: "directory" | "dashboard";
-                /** @description q */
+                /** @description Case-insensitive substring search across title, summary and organizer. */
                 q?: string;
-                /** @description Comma-separated keys. An explicitly empty selection returns no items. */
+                /** @description Discipline keys from /tags. */
                 discipline?: string;
-                /** @description Comma-separated keys. An explicitly empty selection returns no items. */
+                /** @description Competition type keys from /tags. */
                 type?: string;
-                /** @description Comma-separated keys. An explicitly empty selection returns no items. */
+                /** @description Filter by upcoming, ongoing or ended. Omitting this filter excludes ended competitions except in the authored scope. */
                 status?: string;
-                /** @description scope */
+                /** @description Defaults to global. Personal lists followed competitions. Authored includes the caller's withdrawn and moderated competitions. Both personal and authored require a session. */
                 scope?: "global" | "personal" | "authored";
-                /** @description page */
+                /** @description One-based page number. Defaults to 1. */
                 page?: number;
             };
             header?: never;
@@ -826,7 +846,7 @@ export interface operations {
                 /** @description The account that started this action. A different signed-in account returns 409 account_changed. */
                 "X-Match-User"?: components["parameters"]["ExpectedUser"];
                 /**
-                 * @description Quoted revision from the last read. A stale revision returns 409.
+                 * @description Quoted revision from the last read, up to 2147483647. A stale revision returns 409. Omission skips the revision check.
                  * @example "3"
                  */
                 "If-Match"?: string;
@@ -953,9 +973,9 @@ export interface operations {
     getCalendar: {
         parameters: {
             query: {
-                /** @description month */
+                /** @description Shanghai calendar month in YYYY-MM format. */
                 month: string;
-                /** @description scope */
+                /** @description Defaults to global. Personal requires a session and includes only followed competitions. */
                 scope?: "global" | "personal";
             };
             header?: never;
