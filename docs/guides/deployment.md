@@ -11,14 +11,16 @@ The [production Compose file](../../compose.yaml) starts a one-shot migration an
 
 ## Select an image
 
-**v0.3.0 is unpublished.** To evaluate the checkout in an isolated environment, build it locally with BuildKit. Keep the exported value in the shell running Compose.
+Use the Compose file from the [v0.3.0 release](https://github.com/match-with-us/website/releases/tag/v0.3.0) with its default image, `ghcr.io/match-with-us/website:v0.3.0`. The image supports Linux amd64 and arm64. After configuring the service files, run `docker compose pull`. For a digest pin, set `MATCH_IMAGE=ghcr.io/match-with-us/website@sha256:<digest>` in the repository-root `.env` before pulling.
+
+To test a local build in isolation, use BuildKit and keep the exported value in the shell running Compose.
 
 ```sh
 export MATCH_IMAGE=matchwithus:local
 docker build -t "$MATCH_IMAGE" .
 ```
 
-For a published release, use its matching Compose file and image. To pin the multi-platform index, set `MATCH_IMAGE=ghcr.io/match-with-us/website@sha256:<digest>` in the repository-root `.env` and run `docker compose pull` after configuring the service files. A shell export takes precedence over `.env`. The [CI workflow](../../.github/workflows/ci.yaml) publishes release images for Linux amd64 and arm64 on validated version tags. Deployments are manual.
+A shell export takes precedence over `.env`. Run `unset MATCH_IMAGE` after testing to restore the configured image. The [CI workflow](../../.github/workflows/ci.yaml) publishes release images on validated version tags. Deployments are manual.
 
 ## Configure the application
 

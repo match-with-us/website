@@ -2,7 +2,9 @@
 
 ## 0.3.0
 
-In development. Unreleased.
+[Release notes](https://github.com/match-with-us/website/releases/tag/v0.3.0) · 2026-12-12
+
+**Breaking change.** The v1 API requires `start.at` and `end.at` with time zone offsets. The database migration removes the old date-only fields. Stop writes and take a restorable backup before upgrading. See the [upgrade guide](README.md#upgrade-from-v02x).
 
 - Replace the Go renderer and API with TanStack Start, Bun and a Compose deployment.
 - Rebuild the bilingual landing page and agenda, bound font downloads and preserve search during hydration.
