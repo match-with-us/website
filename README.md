@@ -36,11 +36,13 @@ See the [engineering documentation](docs/README.md) for the current plan, archit
 
 ## Deploy with Docker Compose
 
-[Compose](compose.yaml) runs a one-shot migration and the Bun application on the Linux host network. Provision PostgreSQL, Valkey or Redis, and an HTTPS reverse proxy separately. Follow the [deployment guide](docs/guides/deployment.md) to configure the image, OIDC, social links, backups, startup and health checks.
+[Compose](compose.yaml) runs the migration and Bun application on a project-specific bridge. Only the application publishes a port, `127.0.0.1:8080` by default, for the host's HTTPS proxy. Provision PostgreSQL and Valkey or Redis separately. The [deployment guide](docs/guides/deployment.md) covers connectivity, OIDC, backups and health checks.
+
+**Moving from v0.3.0 host networking?** This checkout uses the same published image with a new Compose network. [Update the listener and data service addresses together](docs/guides/deployment.md#move-from-host-networking) before recreating the containers.
 
 ### Upgrade from v0.2.x
 
-Use the [v0.3.0 Compose file](compose.yaml) with its matching image. The old Compose file still invokes the Go migration command. [Rehearse the upgrade](docs/guides/deployment.md#prepare-an-upgrade) on a restored database first.
+Use the [Compose file](compose.yaml) with its matching image. The v0.2.x file invokes the old Go migration command. [Rehearse the upgrade](docs/guides/deployment.md#prepare-an-upgrade) on a restored database first.
 
 Stop the old application and take a restorable database backup before migrating. [Migration 00002](web/migrations/00002_instants.sql) preserves the stored start and exclusive end instants, then drops the old input columns. An old all-day end becomes midnight after the final day in its original time zone. A return to v0.2.x requires the [matching database backup and previous runtime](docs/guides/deployment.md#roll-back).
 

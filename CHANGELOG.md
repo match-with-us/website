@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Run the application and migration on a project-specific Docker bridge. Publish only the application on `127.0.0.1:8080` by default. [Update the listener and data service URLs](docs/guides/deployment.md#move-from-host-networking) when upgrading from host networking.
+
 ## 0.3.0
 
 [Release notes](https://github.com/match-with-us/website/releases/tag/v0.3.0) · 2026-12-12
