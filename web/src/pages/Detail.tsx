@@ -52,7 +52,7 @@ export function Detail({ id }: { id: string }) {
       : undefined;
   return (
     <Page className="max-w-5xl space-y-8 [overflow-wrap:anywhere]">
-      <AppLink className="text-sm text-link hover:underline" href="/competition">
+      <AppLink className="block w-fit text-sm text-link hover:underline" href="/competition">
         ← {t("detail.directory")}
       </AppLink>
       <header className="space-y-4">

@@ -117,6 +117,15 @@ test("publish, discover, sign in, follow, edit and withdraw", async ({
 	}
 	await page.getByRole("button", { name: "Publish competition" }).click();
 	await expect(page.getByRole("heading", { name: title })).toBeVisible();
+	const back = page.getByRole("link", { name: /← Competition directory/ });
+	const gap = await back.evaluate((link) => {
+		const status = link.closest("main")?.querySelector("header");
+		if (!status) throw new Error("Missing competition header");
+		return (
+			status.getBoundingClientRect().top - link.getBoundingClientRect().bottom
+		);
+	});
+	expect(gap).toBeGreaterThanOrEqual(16);
 	await expect(page.locator("time").first()).toHaveAttribute("datetime", /T/);
 	const path = new URL(page.url()).pathname;
 	if (info.project.name === "mobile") {
