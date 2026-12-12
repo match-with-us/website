@@ -41,6 +41,10 @@ The public header and footer, sign-in header, workspace header and preferences p
 
 Use the square shadcn surfaces, semantic theme colors and Typeset typography. The calendar and checklist use the Card component's parallel offset shadow. Decorative artwork can use additional colors. Motion honors reduced-motion preferences.
 
+## Initial rendering
+
+The first response includes the localized landing page, search form and calendar. Preserve text entered before hydration. Load the Chinese heading font early for Simplified Chinese pages. Keep controls usable on the first interaction, including the checklist and preference menus. Browsers can skip layout and paint for off-screen sections until they approach the viewport. Returning from a member page must expose the entire landing page, including its final action.
+
 ## Competition details and editing
 
 Directory result names and detail titles use the [theme heading family](../guides/fonts.md). The directory back link occupies its own line above the status. Show the event schedule in its own time zone. Calendar markers use Asia/Shanghai. Following an event adds the start and end to a member's calendar. The organizer manages registration.

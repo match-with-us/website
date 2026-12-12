@@ -13,6 +13,7 @@ import {
   useMatches,
 } from "@tanstack/react-router";
 import { type ReactNode, useMemo, useState } from "react";
+import headingZh from "@/assets/fonts/source-han-ui.woff2?url";
 import { ErrorPage } from "@/components/common";
 import { Footer, Header } from "@/components/Layout";
 import { MemberNavigation } from "@/components/Workspace";
@@ -55,6 +56,15 @@ function Document({ children }: { children: ReactNode }) {
     >
       <head>
         <HeadContent />
+        {data?.language === "zh-CN" && (
+          <link
+            rel="preload"
+            as="font"
+            href={headingZh}
+            type="font/woff2"
+            crossOrigin="anonymous"
+          />
+        )}
         <script>{`if(document.documentElement.dataset.theme==="system"&&matchMedia("(prefers-color-scheme: dark)").matches)document.documentElement.classList.add("dark")`}</script>
       </head>
       <body>

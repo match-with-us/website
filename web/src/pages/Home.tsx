@@ -6,7 +6,7 @@ import IconSearch from "@tabler/icons-react/icons/IconSearch";
 import IconSpeakerphone from "@tabler/icons-react/icons/IconSpeakerphone";
 import IconUsers from "@tabler/icons-react/icons/IconUsers";
 import { useNavigate } from "@tanstack/react-router";
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import { Calendar, useCalendar } from "@/components/Calendar";
 import { AppLink, ErrorNotice, Eyebrow, Loading } from "@/components/common";
 import { EventRows } from "@/components/EventRows";
@@ -113,9 +113,13 @@ function PaperPlane({ className }: { className: string }) {
   );
 }
 
+function LandingCalendar({ today }: { today: string }) {
+  const calendar = useCalendar(today);
+  return <Calendar calendar={calendar} />;
+}
+
 function Hero({ today, canSignIn }: { today: string; canSignIn: boolean }) {
   const { t, lang } = useLocale();
-  const calendar = useCalendar(today);
   return (
     <section className="hero-paper relative isolate overflow-hidden border-b">
       <div
@@ -146,7 +150,9 @@ function Hero({ today, canSignIn }: { today: string; canSignIn: boolean }) {
             <div className="absolute top-1/5 -left-1/5 h-3/5 w-[150%] -rotate-[32deg] rounded-[100%] border border-primary/90 before:absolute before:inset-x-[7%] before:inset-y-[-5%] before:rounded-[100%] before:border before:border-primary/50" />
             <PaperPlane className="absolute -top-6 right-[102%] hidden w-24 lg:block xl:w-40" />
           </div>
-          <Calendar calendar={calendar} />
+          <Suspense>
+            <LandingCalendar today={today} />
+          </Suspense>
         </div>
       </div>
     </section>
@@ -491,13 +497,19 @@ export function Landing({ today, ...access }: Access & { today: string }) {
   return (
     <>
       <Hero today={today} canSignIn={access.canSignIn || access.signedIn} />
-      <Recent />
-      <Formats />
-      <Guide {...access} />
-      <Checklist />
-      <Examples {...access} />
-      <FAQ />
-      <Invitation {...access} />
+      <Suspense>
+        <Recent />
+      </Suspense>
+      <Suspense>
+        <div className="[&>section]:[contain-intrinsic-block-size:auto_32rem] [&>section]:[content-visibility:auto]">
+          <Formats />
+          <Guide {...access} />
+          <Checklist />
+          <Examples {...access} />
+          <FAQ />
+          <Invitation {...access} />
+        </div>
+      </Suspense>
     </>
   );
 }
