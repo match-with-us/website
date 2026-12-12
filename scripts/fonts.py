@@ -38,7 +38,7 @@ def interface_characters():
     for source in (
         MESSAGES / "zh-CN.ts", MESSAGES / "en.ts",
         ROOT / "deploy/development.yaml", ROOT / "deploy/e2e.yaml",
-        *(ROOT / "internal/server/templates").glob("*.tmpl"),
+        *(ROOT / "web/migrations").glob("*.sql"),
         *(ROOT / "web/src/components").rglob("*.tsx"),
         *(ROOT / "web/src/pages").glob("*.tsx"),
     ):
@@ -53,12 +53,6 @@ def groups(slug, points, interface):
     hot = points & interface
     latin = {point for point in hot if point < 0x3000}
     groups = [("latin", latin), ("ui", hot - latin)]
-    # Anchor boundaries to the upstream cmap. Expanding a translation then only
-    # rebuilds the interface shard and the affected fallback shard.
-    ordered = sorted(points)
-    for offset in range(0, len(ordered), 1536):
-        block = ordered[offset:offset + 1536]
-        groups.append((f"u{block[0]:04x}", set(block) - hot))
     return [(name, chars) for name, chars in groups if chars]
 
 
