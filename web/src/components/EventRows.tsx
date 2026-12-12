@@ -1,8 +1,9 @@
 import IconArrowUpRight from "@tabler/icons-react/icons/IconArrowUpRight";
 import IconCalendar from "@tabler/icons-react/icons/IconCalendar";
+import { memo } from "react";
 import type { CompetitionSummary } from "@/lib/api";
 import { useLocale } from "@/lib/locale";
-import { calendarZone } from "@/lib/time";
+import { calendarZone, dateFormatter } from "@/lib/time";
 import { AppLink } from "./common";
 
 export function Status({ value }: { value: CompetitionSummary["status"] }) {
@@ -30,7 +31,7 @@ export function ScheduleRange({
   const { lang } = useLocale();
   const start = new Date(event.start.at);
   const end = new Date(event.end.at);
-  const dates = new Intl.DateTimeFormat(lang, {
+  const dates = dateFormatter(lang, {
     month: lang === "en" ? "short" : "long",
     day: "numeric",
     year: agenda ? undefined : "numeric",
@@ -39,7 +40,7 @@ export function ScheduleRange({
   return <span className="tabular-nums">{dates.formatRange(start, end)}</span>;
 }
 
-function EventRow({ event }: { event: CompetitionSummary }) {
+const EventRow = memo(function EventRow({ event }: { event: CompetitionSummary }) {
   const { t, lang } = useLocale();
   const start = new Date(event.start.at);
   return (
@@ -53,14 +54,10 @@ function EventRow({ event }: { event: CompetitionSummary }) {
         className="hidden text-center @2xl/events:block"
       >
         <span className="block font-serif text-2xl font-semibold tabular-nums">
-          {new Intl.DateTimeFormat("en", { day: "2-digit", timeZone: event.timezone }).format(
-            start,
-          )}
+          {dateFormatter("en", { day: "2-digit", timeZone: event.timezone }).format(start)}
         </span>
         <span className="text-xs text-muted-foreground">
-          {new Intl.DateTimeFormat(lang, { month: "short", timeZone: event.timezone }).format(
-            start,
-          )}
+          {dateFormatter(lang, { month: "short", timeZone: event.timezone }).format(start)}
         </span>
       </time>
       <div className="min-w-0 space-y-1 break-words">
@@ -85,7 +82,7 @@ function EventRow({ event }: { event: CompetitionSummary }) {
       />
     </AppLink>
   );
-}
+});
 
 export function EventRows({ items }: { items: CompetitionSummary[] }) {
   const { t } = useLocale();

@@ -2,14 +2,15 @@ import { parseDate } from "@internationalized/date";
 import IconChevronLeft from "@tabler/icons-react/icons/IconChevronLeft";
 import IconChevronRight from "@tabler/icons-react/icons/IconChevronRight";
 import { cn } from "cn";
-import { type KeyboardEvent, useEffect, useRef } from "react";
+import { type KeyboardEvent, memo, useEffect, useRef } from "react";
 import { useLocale } from "@/lib/locale";
+import { dateFormatter } from "@/lib/time";
 import { Button } from "./button";
 
 type MonthGridProps = {
   today: string;
   focusDay: string;
-  marked: Set<string>;
+  marked: { has(day: string): boolean };
   onChange: (day: string, select: boolean) => void;
 };
 
@@ -17,18 +18,24 @@ function mondayIndex(date: Date) {
   return (date.getUTCDay() + 6) % 7;
 }
 
-export function MonthGrid({ today, focusDay, marked, onChange }: MonthGridProps) {
+export const MonthGrid = memo(function MonthGrid({
+  today,
+  focusDay,
+  marked,
+  onChange,
+}: MonthGridProps) {
   const { t, lang } = useLocale();
   const current = parseDate(focusDay);
   const first = current.set({ day: 1 });
-  const start = mondayIndex(first.toDate("UTC"));
+  const firstDate = first.toDate("UTC");
+  const start = mondayIndex(firstDate);
   const weekCount = Math.ceil((start + first.calendar.getDaysInMonth(first)) / 7);
-  const month = new Intl.DateTimeFormat(lang, {
+  const month = dateFormatter(lang, {
     month: "long",
     year: "numeric",
     timeZone: "UTC",
-  }).format(first.toDate("UTC"));
-  const weekday = new Intl.DateTimeFormat(lang, {
+  }).format(firstDate);
+  const weekday = dateFormatter(lang, {
     weekday: lang === "en" ? "short" : "narrow",
     timeZone: "UTC",
   });
@@ -175,4 +182,4 @@ export function MonthGrid({ today, focusDay, marked, onChange }: MonthGridProps)
       </table>
     </div>
   );
-}
+});

@@ -1,9 +1,9 @@
 import { parseDate } from "@internationalized/date";
 import IconArrowUpRight from "@tabler/icons-react/icons/IconArrowUpRight";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { type CalendarEvent, useResource } from "@/lib/api";
 import { useLocale } from "@/lib/locale";
-import { calendarZone, localDay } from "@/lib/time";
+import { calendarZone, dateFormatter, localDay } from "@/lib/time";
 import { AppLink, ErrorNotice } from "./common";
 import { Button } from "./ui/button";
 import { MonthGrid } from "./ui/calendar";
@@ -44,9 +44,16 @@ export function useCalendar(initialToday: string, scope: Scope = "global") {
     }
     return groups;
   }, [query.data]);
-  function change(day: string, selected: boolean) {
-    setChoices((previous) => ({ ...previous, [scope]: { day, selected } }));
-  }
+  const change = useCallback(
+    (day: string, selected: boolean) => {
+      setChoices((previous) => {
+        const current = previous[scope];
+        if (current?.day === day && current.selected === selected) return previous;
+        return { ...previous, [scope]: { day, selected } };
+      });
+    },
+    [scope],
+  );
   return { today, focusDay, selected: choice?.selected, change, month, query, byDay };
 }
 export type CalendarState = ReturnType<typeof useCalendar>;
@@ -56,7 +63,7 @@ export function EventMoment({ event }: { event: CalendarEvent }) {
   return (
     <>
       {t(event.kind === "start" ? "calendar.starts" : "calendar.ends")} ·{" "}
-      {new Intl.DateTimeFormat(lang, {
+      {dateFormatter(lang, {
         hour: "2-digit",
         minute: "2-digit",
         hourCycle: "h23",
@@ -139,24 +146,17 @@ function DayPreview({ calendar }: { calendar: CalendarState }) {
   );
 }
 
+function markInteractive(node: HTMLElement | null) {
+  if (node) node.dataset.calendarInteractive = "true";
+}
+
 export function Calendar({ calendar }: { calendar: CalendarState }) {
   const { t } = useLocale();
   const { focusDay, today, byDay, change } = calendar;
-  const [interactive, setInteractive] = useState(false);
-  useEffect(() => setInteractive(true), []);
   return (
-    <section
-      id="calendar"
-      aria-label={t("calendar.title")}
-      data-calendar-interactive={interactive || undefined}
-    >
+    <section id="calendar" aria-label={t("calendar.title")} ref={markInteractive}>
       <Card variant="offset" className="gap-3 p-3 min-[360px]:px-4 sm:gap-4 sm:px-6 sm:py-5">
-        <MonthGrid
-          focusDay={focusDay}
-          today={today}
-          marked={new Set(byDay.keys())}
-          onChange={change}
-        />
+        <MonthGrid focusDay={focusDay} today={today} marked={byDay} onChange={change} />
         <div className="min-h-13 border-t pt-2 sm:pt-3" aria-live="polite">
           <DayPreview calendar={calendar} />
         </div>

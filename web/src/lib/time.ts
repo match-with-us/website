@@ -1,8 +1,22 @@
 import { parseDateTime, toZoned } from "@internationalized/date";
 import type { Competition, Endpoint } from "./api";
 export const calendarZone = "Asia/Shanghai";
+
+// SSR shares these across requests, so bound the cache as event time zones vary.
+const formatters = new Map<string, Intl.DateTimeFormat>();
+export function dateFormatter(locale: string, options: Intl.DateTimeFormatOptions) {
+  const key = locale + JSON.stringify(options);
+  let formatter = formatters.get(key);
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat(locale, options);
+    if (formatters.size >= 128) formatters.clear();
+    formatters.set(key, formatter);
+  }
+  return formatter;
+}
+
 export function localDay(date: Date, zone = calendarZone) {
-  return new Intl.DateTimeFormat("sv-SE", {
+  return dateFormatter("sv-SE", {
     year: "numeric",
     month: "2-digit",
     day: "2-digit",
@@ -10,7 +24,7 @@ export function localDay(date: Date, zone = calendarZone) {
   }).format(date);
 }
 export function formatEndpoint(e: Endpoint, zone: string, lang: string) {
-  return new Intl.DateTimeFormat(lang, {
+  return dateFormatter(lang, {
     dateStyle: "medium",
     timeStyle: "medium",
     timeZone: zone,
@@ -25,7 +39,7 @@ export function formatZoneOffset(zone: string, date: Date) {
 
 export function endpointInput(e: Endpoint | undefined, zone: string) {
   if (!e) return "";
-  return new Intl.DateTimeFormat("sv-SE", {
+  return dateFormatter("sv-SE", {
     timeZone: zone,
     year: "numeric",
     month: "2-digit",
