@@ -8,14 +8,27 @@ import { buttonVariants } from "./ui/button";
 
 const github = "https://github.com/match-with-us/website";
 
-export function Header({ destination, canSignIn }: { destination: string; canSignIn: boolean }) {
+export function Header({
+  destination,
+  canSignIn,
+  signedIn,
+}: {
+  destination: string;
+  canSignIn: boolean;
+  signedIn: boolean;
+}) {
   const { t } = useLocale();
+  const action = signedIn
+    ? { href: "/dashboard", label: t("navigation.dashboard") }
+    : canSignIn
+      ? { href: loginHref(destination), label: t("account.signIn") }
+      : { href: "/competition", label: t("navigation.browse") };
   return (
     <header className="sticky top-0 z-20 border-b bg-background">
       <div className="mx-auto flex min-h-16 max-w-7xl items-center justify-between gap-2 px-4 sm:px-5 md:min-h-19 lg:px-10">
         <Brand />
         <nav
-          className="hidden items-center gap-8 text-sm lg:flex xl:gap-10 [&_a]:py-3 [&_a:hover]:text-link"
+          className="hidden items-center gap-5 text-sm lg:flex xl:gap-10 [&_a]:py-3 [&_a:hover]:text-link"
           aria-label={t("navigation.homeSections")}
         >
           <AppLink href="/competition">{t("navigation.competitions")}</AppLink>
@@ -27,13 +40,13 @@ export function Header({ destination, canSignIn }: { destination: string; canSig
             <PreferenceControls />
           </div>
           <AppLink
-            href={canSignIn ? loginHref(destination) : "/competition"}
+            href={action.href}
             className={buttonVariants({
               className:
                 "gap-2 bg-foreground px-3 tracking-normal text-background normal-case hover:bg-foreground/85 sm:h-11 sm:px-5 sm:text-sm",
             })}
           >
-            {canSignIn ? t("account.signIn") : t("navigation.browse")}
+            {action.label}
             <IconArrowRight className="hidden size-4 min-[360px]:block" aria-hidden="true" />
           </AppLink>
         </div>

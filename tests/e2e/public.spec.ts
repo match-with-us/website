@@ -6,7 +6,7 @@ async function box(locator: Locator) {
 	return bounds;
 }
 
-test("visitor can use the calendar, language and theme, then search the directory", async ({
+test("visitors can change the calendar month and search the directory", async ({
 	page,
 }, info) => {
 	await page.goto("/");
@@ -25,7 +25,7 @@ test("visitor can use the calendar, language and theme, then search the director
 	).toBeVisible();
 	await expect(
 		page.getByRole("link", { name: "University sign-in" }),
-	).toHaveAttribute("href", "/login?returnTo=%2F");
+	).toHaveAttribute("href", "/login?returnTo=%2Fdashboard");
 	await page.evaluate(() => document.fonts.ready);
 	await page.screenshot({
 		path: `/artifacts/landing-${info.project.name}-light.png`,
@@ -42,40 +42,6 @@ test("visitor can use the calendar, language and theme, then search the director
 	await calendar.getByRole("button", { name: "Today", exact: true }).click();
 	await expect(day).toHaveAttribute("aria-current", "date");
 
-	const footer = page.getByRole("contentinfo");
-	await expect(footer.getByRole("heading")).toHaveText([
-		"Explore",
-		"Project",
-		"Legal",
-	]);
-	await expect(footer.getByRole("link", { name: "Releases" })).toHaveAttribute(
-		"href",
-		"https://github.com/match-with-us/website/releases",
-	);
-	const theme = footer.getByRole("button", { name: /^Theme/ });
-	await expect(theme).toHaveAccessibleName(/System/);
-	await expect(theme).toHaveText("");
-	await theme.click();
-	await expect(theme).toHaveAccessibleName(/Light/);
-	await theme.press("Enter");
-	await expect(theme).toHaveAccessibleName(/Dark/);
-	await expect(page.locator("html")).toHaveClass(/dark/);
-	await footer
-		.getByRole("combobox", { name: "Language" })
-		.selectOption("zh-CN");
-	await expect(page.locator("html")).toHaveAttribute("lang", "zh-CN");
-	await expect(page.getByRole("heading", { level: 1 })).toContainText(
-		"发现你的",
-	);
-	await page.evaluate(() => document.fonts.ready);
-	await page.screenshot({
-		path: `/artifacts/landing-${info.project.name}-dark-zh.png`,
-		fullPage: true,
-	});
-	await page.reload();
-	await expect(page.locator("html")).toHaveAttribute("lang", "zh-CN");
-	await expect(page.locator("html")).toHaveClass(/dark/);
-	await footer.getByRole("combobox", { name: "语言" }).selectOption("en");
 	await page
 		.getByRole("link", { name: "All competitions", exact: true })
 		.click();
@@ -93,6 +59,79 @@ test("visitor can use the calendar, language and theme, then search the director
 	await page.getByLabel("Search competitions").press("Enter");
 	await expect(page).toHaveURL(/q=Nonexistent/);
 	await expect(page.getByText("No matching competitions.")).toBeVisible();
+});
+
+test("community links and shared preference menus persist across page loads", async ({
+	page,
+}, info) => {
+	await page.goto("/");
+	const footer = page.getByRole("contentinfo");
+	await expect(footer.getByRole("heading")).toHaveText([
+		"Explore",
+		"Project",
+		"Community",
+		"Legal",
+	]);
+	for (const label of ["X", "Discord"]) {
+		await expect(footer.getByText(`${label} · Coming soon`)).toBeVisible();
+		await expect(
+			footer.getByRole("link", { name: label, exact: true }),
+		).toHaveCount(0);
+	}
+	await expect(footer.getByRole("link", { name: "Releases" })).toHaveAttribute(
+		"href",
+		"https://github.com/match-with-us/website/releases",
+	);
+	const theme = footer.getByRole("button", { name: /^Theme/ });
+	await expect(theme).toHaveAccessibleName(/System/);
+	await expect(theme).toHaveText("");
+	await theme.click();
+	await expect(theme).toHaveAccessibleName(/Light/);
+	await theme.press("Enter");
+	await expect(theme).toHaveAccessibleName(/Dark/);
+	await expect(page.locator("html")).toHaveClass(/dark/);
+	const language = footer.getByRole("button", { name: "Language · English" });
+	await language.press("Enter");
+	await expect(
+		page.getByRole("menuitemradio", { name: "English" }),
+	).toBeChecked();
+	await page.getByRole("menuitemradio", { name: "简体中文" }).click();
+	await expect(page.getByRole("menu")).toBeHidden();
+	await expect(page.locator("html")).toHaveAttribute("lang", "zh-CN");
+	await expect(page.getByRole("heading", { level: 1 })).toContainText(
+		"发现你的",
+	);
+	await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+	await page.evaluate(() => document.fonts.ready);
+	await page.screenshot({
+		path: `/artifacts/landing-${info.project.name}-dark-zh.png`,
+		fullPage: true,
+	});
+	await page.reload();
+	await expect(page.locator("html")).toHaveAttribute("lang", "zh-CN");
+	await expect(page.locator("html")).toHaveClass(/dark/);
+	const switcher =
+		info.project.name === "desktop" ? page.getByRole("banner") : footer;
+	await switcher.getByRole("button", { name: "语言 · 简体中文" }).click();
+	await expect(
+		page.getByRole("menuitemradio", { name: "简体中文" }),
+	).toBeChecked();
+	await page.getByRole("menuitemradio", { name: "English" }).press("Enter");
+	await expect(language).toBeVisible();
+});
+
+test("visitors can reset their entry checklist and browse by format", async ({
+	page,
+}) => {
+	await page.emulateMedia({ reducedMotion: "reduce" });
+	await page.goto("/");
+	const checklist = page.locator("#checklist");
+	await checklist.getByRole("checkbox").first().check();
+	await expect(checklist.getByRole("status")).toHaveText("1 of 4 checked");
+	await checklist.getByRole("button", { name: "Reset" }).click();
+	await expect(checklist.getByRole("status")).toHaveText("0 of 4 checked");
+	await page.getByRole("link", { name: /Problem solving/ }).click();
+	await expect(page).toHaveURL(/\/competition\?type=academic$/);
 });
 
 test("sign-in has its own layout and keyboard-accessible university chooser", async ({
@@ -150,11 +189,11 @@ test("sign-in has its own layout and keyboard-accessible university chooser", as
 	expect(siteRequests).toHaveLength(0);
 });
 
-test("the guest header and login fit narrow mobile viewports", async ({
+test("the public header and login fit mobile and tablet viewports", async ({
 	page,
 }, info) => {
 	test.skip(info.project.name !== "mobile", "Mobile layout regression");
-	for (const width of [320, 390]) {
+	for (const width of [320, 390, 768, 1024]) {
 		await page.setViewportSize({ width, height: 844 });
 		for (const path of ["/", "/login"]) {
 			await page.goto(path);

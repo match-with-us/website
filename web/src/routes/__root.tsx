@@ -4,14 +4,20 @@ import {
   QueryClient,
   QueryClientProvider,
 } from "@tanstack/react-query";
-import { createRootRoute, HeadContent, Outlet, Scripts, useMatches } from "@tanstack/react-router";
+import {
+  createRootRoute,
+  HeadContent,
+  Outlet,
+  Scripts,
+  useLocation,
+  useMatches,
+} from "@tanstack/react-router";
 import { type ReactNode, useMemo, useState } from "react";
 import { ErrorPage } from "@/components/common";
 import { Footer, Header } from "@/components/Layout";
 import { MemberNavigation } from "@/components/Workspace";
 import { resourceKey } from "@/lib/api";
 import { Preferences, useLocale } from "@/lib/locale";
-import { usePath } from "@/lib/search";
 import type { PageData } from "@/server/pages";
 import themeUrl from "@/styles/app.css?url";
 
@@ -83,11 +89,11 @@ function App() {
 }
 
 function Layout({ data }: { data: PageData }) {
-  const here = usePath();
+  const { pathname, searchStr } = useLocation();
   const { t } = useLocale();
   const { user } = data.resources["/viewer"];
   const content = data.status === 200 ? <Outlet /> : <ErrorPage status={data.status} />;
-  if (here.split("?")[0] === "/login") return <main id="main">{content}</main>;
+  if (pathname === "/login") return <main id="main">{content}</main>;
   return (
     <>
       <a
@@ -96,13 +102,17 @@ function Layout({ data }: { data: PageData }) {
       >
         {t("navigation.skip")}
       </a>
-      {user ? (
-        <MemberNavigation user={user} pathname={here} collapsed={data.collapsed}>
+      {user && pathname !== "/" ? (
+        <MemberNavigation user={user} collapsed={data.collapsed}>
           {content}
         </MemberNavigation>
       ) : (
         <div className="flex min-h-dvh flex-col">
-          <Header destination={here} canSignIn={data.canSignIn} />
+          <Header
+            destination={pathname === "/" ? "/dashboard" : pathname + searchStr}
+            canSignIn={data.canSignIn}
+            signedIn={!!user}
+          />
           <main className="min-w-0 flex-1" id="main">
             {content}
           </main>

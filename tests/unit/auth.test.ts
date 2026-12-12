@@ -4,6 +4,9 @@ import { parseConfig } from "../../web/src/server/config";
 import { readJSON } from "../../web/src/server/db";
 
 test("login destinations stay local after decoding and dot-segment normalization", () => {
+	expect(safeReturnTo(null)).toBe("/dashboard");
+	expect(safeReturnTo("/login?returnTo=/login")).toBe("/dashboard");
+	expect(safeReturnTo("/")).toBe("/");
 	for (const path of [
 		"https://example.org",
 		"//host",

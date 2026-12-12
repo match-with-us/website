@@ -138,7 +138,7 @@ test("publish, discover, sign in, follow, edit and withdraw", async ({
 		await expect(
 			page.getByRole("button", { name: "Unfollow", exact: true }),
 		).toBeVisible();
-		await page.goto("/");
+		await page.goto("/dashboard");
 
 		await page.getByRole("button", { name: "Show calendar" }).click();
 		const following = page.getByRole("button", { name: "Following" });
@@ -237,7 +237,7 @@ test("publish, discover, sign in, follow, edit and withdraw", async ({
 		await expect(
 			guest.getByRole("button", { name: "Unfollow", exact: true }),
 		).toBeVisible();
-		await guest.goto("/");
+		await guest.goto("/dashboard");
 		await expect(
 			guest
 				.locator("footer")

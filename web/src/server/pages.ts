@@ -43,6 +43,7 @@ function redirectTo(href: string): never {
 
 function authorize(path: string, params: URLSearchParams, here: string, user: Viewer | null) {
   const protectedPage =
+    path === "/dashboard" ||
     path.startsWith("/settings/") ||
     path === "/forum" ||
     path === "/competition/new" ||
@@ -53,24 +54,18 @@ function authorize(path: string, params: URLSearchParams, here: string, user: Vi
     redirectTo(`/settings/profile?returnTo=${encodeURIComponent(here)}`);
   if (path === "/login" && user) {
     const to = safeReturnTo(params.get("returnTo"));
-    redirectTo(
-      user.complete
-        ? to.split("?")[0] === "/login"
-          ? "/"
-          : to
-        : `/settings/profile?returnTo=${encodeURIComponent(to)}`,
-    );
+    redirectTo(user.complete ? to : `/settings/profile?returnTo=${encodeURIComponent(to)}`);
   }
 }
 
 // Do not hold up the shell on slow optional queries. The browser fetches missing resources.
-async function homeData(page: PageData, id: string | null) {
+async function homeData(page: PageData, scope: "global" | "personal") {
   const month = page.today.slice(0, 7);
-  const scope = id ? "personal" : "global";
+  const id = page.resources["/viewer"].user?.id ?? null;
   const tasks: Record<string, Promise<object>> = {
     [`/calendar?month=${month}&scope=${scope}`]: calendarEvents(month, scope, id),
   };
-  for (const name of id ? ["global", "personal"] : ["global"]) {
+  for (const name of scope === "personal" ? ["global", "personal"] : ["global"]) {
     tasks[pagePath(`/competitions?scope=${name}`, "dashboard")] = competitionPage(
       new URLSearchParams({ scope: name }),
       id,
@@ -135,9 +130,11 @@ export async function loadPage(here: string): Promise<PageData> {
   }
   try {
     if (path === "/") {
-      await homeData(page, user?.complete ? user.id : null);
-      if (user?.complete) page.title = t.navigation.dashboard;
+      await homeData(page, "global");
       page.description = t.home.introduction;
+    } else if (path === "/dashboard") {
+      await homeData(page, "personal");
+      page.title = t.navigation.dashboard;
     } else if (path === "/login") {
       page.title = t.account.signIn;
       page.description = t.account.chooseSchool;

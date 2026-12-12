@@ -7,6 +7,7 @@ import IconMessages from "@tabler/icons-react/icons/IconMessages";
 import IconPlus from "@tabler/icons-react/icons/IconPlus";
 import IconSearch from "@tabler/icons-react/icons/IconSearch";
 import { useMutation } from "@tanstack/react-query";
+import { useLocation } from "@tanstack/react-router";
 import { cn } from "cn";
 import type { ReactNode } from "react";
 import { api, useMe, type Viewer } from "@/lib/api";
@@ -16,44 +17,46 @@ import { PreferenceControls } from "./PreferencesControls";
 import { Button, buttonVariants } from "./ui/button";
 import { Sidebar, SidebarProvider, SidebarTrigger } from "./ui/sidebar";
 
-const destinations = [
-  { href: "/", label: "navigation.dashboard", mobile: "navigation.home", icon: IconLayoutGrid },
-  {
+const destinations = {
+  dashboard: {
+    href: "/dashboard",
+    label: "navigation.dashboard",
+    mobile: "navigation.agenda",
+    icon: IconLayoutGrid,
+  },
+  global: {
     href: "/competition",
     label: "navigation.competitions",
     mobile: "navigation.exploreLinks",
     icon: IconSearch,
   },
-  {
+  personal: {
     href: "/competition?scope=personal",
     label: "home.following",
     mobile: "home.following",
     icon: IconBookmark,
   },
-  {
+  authored: {
     href: "/competition?scope=authored",
     label: "account.publications",
     mobile: "navigation.publications",
     icon: IconArticle,
   },
-  {
+  settings: {
     href: "/settings/profile",
     label: "navigation.settings",
     mobile: "navigation.settings",
     icon: IconAdjustmentsHorizontal,
   },
-] as const;
+} as const;
 
-function currentDestination(url: string) {
-  const [path, search] = url.split("?");
-  if (path.startsWith("/settings")) return destinations[4];
+function currentDestination(path: string, search: string) {
+  if (path === "/dashboard") return destinations.dashboard;
+  if (path.startsWith("/settings/")) return destinations.settings;
   if (path.startsWith("/competition")) {
     const scope = new URLSearchParams(search).get("scope");
-    if (scope === "personal") return destinations[2];
-    if (scope === "authored") return destinations[3];
-    return destinations[1];
+    return scope === "personal" || scope === "authored" ? destinations[scope] : destinations.global;
   }
-  if (path === "/") return destinations[0];
 }
 
 function WorkspaceLinks({
@@ -74,7 +77,7 @@ function WorkspaceLinks({
       }
     >
       <ul className={bottom ? "grid grid-cols-5" : "grid gap-1.5"}>
-        {destinations.map(({ href, label, mobile, icon: Icon }) => {
+        {Object.values(destinations).map(({ href, label, mobile, icon: Icon }) => {
           const current = active?.href === href;
           const name = t(label);
           return (
@@ -115,18 +118,17 @@ function WorkspaceLinks({
 
 export function MemberNavigation({
   user,
-  pathname,
   collapsed,
   children,
 }: {
   user: Viewer;
-  pathname: string;
   collapsed: boolean;
   children: ReactNode;
 }) {
   const { t } = useLocale();
+  const { pathname, searchStr } = useLocation();
   const viewer = useMe().data?.user ?? user;
-  const active = currentDestination(pathname);
+  const active = currentDestination(pathname, searchStr);
   const fallback = pathname === "/forum" ? "navigation.forum" : "navigation.navigation";
   const name = viewer.displayName || t("navigation.setupProfile");
   const logout = useMutation({
@@ -196,11 +198,13 @@ export function MemberNavigation({
       <div className="min-w-0 flex-1">
         <header className="flex min-h-16 items-center justify-between gap-2 border-b px-4 sm:px-5 md:min-h-19 lg:px-8">
           <div className="flex min-w-0 items-center gap-2 text-sm">
+            <div className="md:hidden">
+              <Brand compact />
+            </div>
             <div className="hidden md:block">
               <SidebarTrigger label={t("navigation.sidebar")} />
             </div>
-            <span className="truncate max-sm:hidden">{t(active?.label ?? fallback)}</span>
-            <span className="truncate sm:hidden">{t(active?.mobile ?? fallback)}</span>
+            <span className="hidden truncate md:inline">{t(active?.label ?? fallback)}</span>
           </div>
           <div className="flex items-center gap-2">
             <div className="hidden md:block">
