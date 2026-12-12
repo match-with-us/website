@@ -10,7 +10,7 @@ TanStack Start serves the React interface and v1 API. Bun runs the production se
 
 ## Understand the behavior
 
-- [v0.3.1 plan and bridge verification](plans/v0.3.1.md)
+- [v0.3.1 development, deployment and loading results](plans/v0.3.1.md)
 - [v0.3.0 implementation and performance results](plans/v0.3.0.md)
 - [Interface specification](specs/interface.md)
 - [OpenAPI contract](../api/openapi.yaml)
@@ -19,5 +19,6 @@ TanStack Start serves the React interface and v1 API. Bun runs the production se
 - [ADR 0010 · Shared menus and public footer](adrs/0010-shared-controls.md)
 - [ADR 0011 · Markdown alerts and editor layout](adrs/0011-markdown.md)
 - [ADR 0012 · Production Compose networking](adrs/0012-compose-networking.md)
+- [ADR 0013 · Build, development services and host ports](adrs/0013-build-and-development.md)
 
 The [v0.2.1 handover review](plans/handover-review.md) records the earlier architecture, measurements and design concepts at commit `5fa816a`.

@@ -2,7 +2,7 @@
 
 The [production Compose file](../../compose.yaml) starts a one-shot migration and a Bun application on a project-specific bridge. Both use the same image, environment file and read-only YAML. Only the application publishes a port. Run Compose commands from the repository root.
 
-The host's HTTPS proxy connects to `127.0.0.1:8080`. Docker forwards that traffic to port 8080 inside the app container. PostgreSQL and the session store are managed separately. Existing installations should read [Move from host networking](#move-from-host-networking) before switching.
+The host's HTTPS proxy connects to `127.0.0.1:27431`. Docker forwards that traffic to port 8080 inside the app container. PostgreSQL and the session store are managed separately. Existing installations should read [Move from host networking](#move-from-host-networking) before switching.
 
 ## Prepare the host
 
@@ -14,7 +14,7 @@ The host's HTTPS proxy connects to `127.0.0.1:8080`. Docker forwards that traffi
 
 ## Select an image
 
-The bridge configuration in this checkout runs the published `ghcr.io/match-with-us/website:v0.3.0` image on Linux amd64 and arm64. The [v0.3.0 source archive](https://github.com/match-with-us/website/releases/tag/v0.3.0) still contains the older host-network Compose file. After configuring the service files, run `docker compose pull`. For a digest pin, set `MATCH_IMAGE=ghcr.io/match-with-us/website@sha256:<digest>` in the repository-root `.env` before pulling.
+Use the [v0.3.1 Compose file](../../compose.yaml) with `ghcr.io/match-with-us/website:v0.3.1` for Linux amd64 and arm64. After configuring the service files, run `docker compose pull`. For a digest pin, set `MATCH_IMAGE=ghcr.io/match-with-us/website@sha256:<digest>` in the repository-root `.env` before pulling.
 
 To test a local build in isolation, use BuildKit and keep the exported value in the shell running Compose.
 
@@ -61,7 +61,7 @@ Bind host services to a private interface reachable from the project. Restrict P
 
 ### Move from host networking
 
-1. Save the old Compose file, configuration and environment file together. Stage the bridge files separately. Keep the old application's loopback listener until it has stopped.
+1. Save the old Compose file, configuration and environment file together. Stage the bridge files separately. Update both Nginx upstreams to `127.0.0.1:27431` for cutover or set `MATCH_HTTP_PORT=8080` to keep the old upstream. Keep the old application's loopback listener until it has stopped.
 2. Prepare [data service access](#connect-to-data-services). Replace any host loopback addresses in the staged URLs. Keep the same database, session store, credentials and public origin. The bridge change alone requires no data migration.
 3. Stop the old app using its original Compose file. Switch to the new Compose file, set `listen: "0.0.0.0:8080"` in the staged YAML and install the updated environment file. Starting the old host-network service with this listener would expose it on all host interfaces.
 4. [Start and verify](#start-and-verify) the bridge deployment. To revert this network-only change, stop the bridge deployment and restore the previous Compose file and both private files together.
@@ -86,7 +86,7 @@ social_links:
 
 ## Prepare an upgrade
 
-For a fresh database, continue to [startup](#start-and-verify). For a network-only change on v0.3.0, follow [Move from host networking](#move-from-host-networking). For an upgrade from v0.2.x, save the deployed image digest or executable, its matching deployment files, configuration and secrets. The old and new migration commands differ. Review the [schedule change](../../README.md#upgrade-from-v02x) with API consumers.
+For a fresh database, continue to [startup](#start-and-verify). For an upgrade from v0.3.0, follow [Move from host networking](#move-from-host-networking). For an upgrade from v0.2.x, save the deployed image digest or executable, its matching deployment files, configuration and secrets. The old and new migration commands differ. Review the [schedule change](../../README.md#upgrade-from-v02x) with API consumers.
 
 1. Rehearse on an isolated restore first. Use PostgreSQL client tools compatible with the server. Export `PGHOST`, `PGPORT`, `PGUSER` and `PGDATABASE` for the source and use a protected password file. Set `BACKUP_DIR` to private storage outside the checkout. Verify the target before taking the dump.
 
@@ -117,8 +117,8 @@ docker compose up -d
 docker compose ps -a
 docker compose port app 8080
 docker compose logs --tail=80 migrate app
-curl -fsS http://127.0.0.1:8080/healthz
-curl -fsS http://127.0.0.1:8080/api/v1/auth/providers
+curl -fsS http://127.0.0.1:27431/healthz
+curl -fsS http://127.0.0.1:27431/api/v1/auth/providers
 ```
 
 Expect `migrate` to exit with code 0 and `app` to stay running. The health endpoint returns `ok` after a PostgreSQL query and session-store ping. The providers endpoint lists the configured public school names and keys. Through HTTPS, verify the landing page, a directory search and an existing record if available. If sign-in is enabled, check the callback, `/dashboard` and logout before reopening traffic.

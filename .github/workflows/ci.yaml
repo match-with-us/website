@@ -59,7 +59,7 @@ jobs:
               assert.ok(Object.hasOwn(service.networks ?? {}, "default"), "Expected the project bridge");
             }
             assert.equal(migrate.ports?.length ?? 0, 0);
-            assert.deepEqual(app.ports.map(p => [p.host_ip, p.target]), [["127.0.0.1", 8080]]);
+            assert.deepEqual(app.ports.map(p => [p.host_ip, p.published, p.target]), [["127.0.0.1", "27431", 8080]]);
           '
           docker compose -f compose.dev.yaml config --quiet
 
