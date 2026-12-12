@@ -1,6 +1,6 @@
 name: matchwithus
 x-app: &app
-  image: ${MATCH_IMAGE:-ghcr.io/match-with-us/website:v0.3.0}
+  image: ${MATCH_IMAGE:-ghcr.io/match-with-us/website:v0.3.1}
   extra_hosts:
     - "host.docker.internal:host-gateway"
   env_file: ./deploy/matchwithus.env

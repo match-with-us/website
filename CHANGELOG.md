@@ -1,8 +1,14 @@
 # Changelog
 
-## Unreleased
+## 0.3.1
+
+[Release notes](https://github.com/match-with-us/website/releases/tag/v0.3.1) · 2026-12-13
 
 - Run the application and migration on a project-specific Docker bridge. Publish only the application on `127.0.0.1:27431` by default. [Update the listener and data service URLs](docs/guides/deployment.md#move-from-host-networking) when upgrading from host networking.
+- Run development on host Bun with Compose-managed PostgreSQL, Valkey and Dex. The [data transfer guide](docs/guides/development.md#import-a-previous-local-database) covers older local installations.
+- Bundle server dependencies for a smaller production image. Run browser checks directly in the official Playwright image and clean up temporary application images.
+- Move static compression into the build, reuse date formatters and translations, isolate calendar updates and reduce off-screen layout work.
+- Track input, font and search timings separately for Chinese and English on desktop and mobile.
 
 ## 0.3.0
 
