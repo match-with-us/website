@@ -1,6 +1,10 @@
 import IconArrowRight from "@tabler/icons-react/icons/IconArrowRight";
 import IconArrowUpRight from "@tabler/icons-react/icons/IconArrowUpRight";
+import IconCalendarWeek from "@tabler/icons-react/icons/IconCalendarWeek";
+import IconChalkboard from "@tabler/icons-react/icons/IconChalkboard";
 import IconSearch from "@tabler/icons-react/icons/IconSearch";
+import IconSpeakerphone from "@tabler/icons-react/icons/IconSpeakerphone";
+import IconUsers from "@tabler/icons-react/icons/IconUsers";
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { Calendar, useCalendar } from "@/components/Calendar";
@@ -153,7 +157,7 @@ function Recent() {
   const { t } = useLocale();
   const recent = useCompetitionPage("/competitions?scope=global", "dashboard");
   return (
-    <section id="problem" className={`${section} py-7 md:py-12`}>
+    <section id="recent" className={`${section} py-7 md:py-12`}>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2 md:mb-6">
         <h2 className="sm:text-3xl lg:text-4xl">{t("home.recent")}</h2>
         <AppLink
@@ -274,11 +278,12 @@ function Guide({ signedIn, canSignIn }: Access) {
   return (
     <section id="solution" className="border-y bg-muted/50">
       <div className={`${section} grid gap-7 py-12 md:grid-cols-[4fr_5fr] md:gap-14 md:py-20`}>
-        <div>
+        <div id="problem">
           <Eyebrow>{t("home.guide")}</Eyebrow>
-          <h2 className="mt-4 max-w-md text-3xl leading-tight sm:text-4xl lg:text-5xl">
-            {t("home.solutionTitle")}
+          <h2 className="mt-4 max-w-md text-3xl leading-tight whitespace-pre-line sm:text-4xl lg:text-5xl">
+            {t("home.problemTitle")}
           </h2>
+          <p className="mt-4 max-w-md text-pretty text-muted-foreground">{t("home.problemBody")}</p>
           <AppLink
             href={signedIn ? "/dashboard" : "/#calendar"}
             className="mt-6 inline-flex items-center gap-2 py-2 text-sm text-link hover:underline"
@@ -299,7 +304,9 @@ function Guide({ signedIn, canSignIn }: Access) {
                 </span>
                 <div className="space-y-2">
                   <h3>{t(`home.${key}Title`)}</h3>
-                  <p className="max-w-prose text-muted-foreground">{t(`home.${key}Body`)}</p>
+                  <p className="max-w-prose text-pretty text-muted-foreground">
+                    {t(`home.${key}Body`)}
+                  </p>
                 </div>
               </li>
             ),
@@ -377,6 +384,52 @@ function Checklist() {
   );
 }
 
+function Examples({ signedIn, canSignIn }: Access) {
+  const { t } = useLocale();
+  const publications = "/competition?scope=authored";
+  const scenarios = [
+    ["robotics", IconUsers, "/competition?discipline=cs,engineering&type=maker"],
+    ["workshop", IconChalkboard, "/competition?type=modeling&status=ended"],
+    signedIn || canSignIn
+      ? ([
+          "publisher",
+          IconSpeakerphone,
+          signedIn ? publications : loginHref(publications),
+        ] as const)
+      : (["bulletin", IconCalendarWeek, "/competition?status=upcoming"] as const),
+  ] as const;
+  return (
+    <section id="examples" className="border-b bg-muted/50">
+      <div className={`${section} py-12 md:py-20`}>
+        <h2 className="text-3xl sm:text-4xl">{t("home.examples")}</h2>
+        <div className="mt-7 grid gap-6 md:grid-cols-3 lg:gap-12">
+          {scenarios.map(([key, Icon, href]) => (
+            <article
+              key={key}
+              className="flex flex-col items-start border-t border-foreground pt-5"
+            >
+              <h3 className="flex items-center gap-3">
+                <Icon aria-hidden="true" className="size-6 shrink-0 text-link" stroke={1.6} />
+                {t(`home.${key}Title`)}
+              </h3>
+              <p className="mt-3 mb-2 text-pretty text-muted-foreground md:mb-4">
+                {t(`home.${key}Body`)}
+              </p>
+              <AppLink
+                href={href}
+                className="mt-auto inline-flex items-center gap-2 py-3 text-sm font-medium text-link hover:underline"
+              >
+                {t(`home.${key}Link`)}
+                <IconArrowRight aria-hidden="true" className="size-4 shrink-0" />
+              </AppLink>
+            </article>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
 function FAQ() {
   const { t } = useLocale();
   return (
@@ -442,6 +495,7 @@ export function Landing({ today, ...access }: Access & { today: string }) {
       <Formats />
       <Guide {...access} />
       <Checklist />
+      <Examples {...access} />
       <FAQ />
       <Invitation {...access} />
     </>

@@ -130,6 +130,18 @@ test("visitors can reset their entry checklist and browse by format", async ({
 	await expect(checklist.getByRole("status")).toHaveText("1 of 4 checked");
 	await checklist.getByRole("button", { name: "Reset" }).click();
 	await expect(checklist.getByRole("status")).toHaveText("0 of 4 checked");
+	await expect(page.locator("#problem h2")).toContainText(
+		"Entries close today?",
+	);
+	const examples = page.locator("#examples");
+	await expect(
+		examples.getByRole("link", { name: "Explore maker contests" }),
+	).toHaveAttribute("href", /discipline=cs(?:%2C|,)engineering&type=maker$/);
+	await examples
+		.getByRole("link", { name: "Browse past modeling contests" })
+		.click();
+	await expect(page).toHaveURL(/\/competition\?type=modeling&status=ended$/);
+	await page.goBack();
 	await page.getByRole("link", { name: /Problem solving/ }).click();
 	await expect(page).toHaveURL(/\/competition\?type=academic$/);
 });

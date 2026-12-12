@@ -239,16 +239,18 @@ export default {
     entrepreneurship: "Startups",
     entrepreneurshipBody: "Meet potential customers and pitch a solution.",
     guide: "Your field guide",
-    solutionTitle: "From a shared link to a day on your calendar.",
-    exploreTitle: "Start with a subject",
+    problemTitle: "The contest is next month. Entries close today?",
+    problemBody:
+      "The poster in the group chat gives the contest dates. Five screens up, a separate notice from your department says you need to enter a campus qualifier first.",
+    exploreTitle: "Search with what you remember",
     exploreBody:
-      "Combine disciplines, formats and competition status. A robotics challenge might be listed under both computing and engineering.",
-    compareTitle: "Check the original notice",
+      "Try the organizer’s name or a few words from the poster. Narrow the results by subject and competition type.",
+    compareTitle: "Separate the deadlines",
     compareBody:
-      "Check team size, eligibility and the application deadline with the organizer. Competition dates can fall weeks after registration closes.",
-    followTitle: "Keep a shortlist",
+      "Open the organizer’s notice from the listing and check when entries close. If your school runs a qualifier, look up its deadline too. Write down the earlier date.",
+    followTitle: "Check for clashes before you commit",
     followBody:
-      "Follow a competition to put its start and finish on your calendar. Switch to the full calendar to see what else is happening that week.",
+      "Follow a few competitions to see their start and end dates together on your calendar. Agree on the days your team can set aside.",
     saveTitle: "Share a shortlist",
     saveBody:
       "Send your team the competition page so everyone has the schedule and the original notice.",
@@ -262,6 +264,23 @@ export default {
     deadline: "Confirm the entry deadline and time zone.",
     files: "Check file names, formats and size limits.",
     receipt: "Save the confirmation after you submit.",
+    examples: "Three ways to use the calendar",
+    roboticsTitle: "Build a robot together",
+    roboticsBody:
+      "You write code. Your roommate builds circuits. Send them a shortlist of maker contests in computing or engineering and pick a project together.",
+    roboticsLink: "Explore maker contests",
+    workshopTitle: "Host a club workshop",
+    workshopBody:
+      "Read a past modeling contest brief with new members. How many days did teams have? Did they submit a paper, code or both?",
+    workshopLink: "Browse past modeling contests",
+    publisherTitle: "Announce a date change",
+    publisherBody:
+      "If the contest moves, edit your listing and add the new notice. Teams can open the link you already shared to see the revised dates.",
+    publisherLink: "Manage my listings",
+    bulletinTitle: "Write a class bulletin",
+    bulletinBody:
+      "Pick a few upcoming contests for your weekly roundup. Include the listing links so classmates can check the rules and entry requirements.",
+    bulletinLink: "See upcoming contests",
     shareTitle: "Seen a call for entries?",
     shareBody:
       "Give the next team a head start. Share the original notice, organizer and schedule with other students.",

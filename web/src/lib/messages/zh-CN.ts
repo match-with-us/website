@@ -232,16 +232,17 @@ export default {
     entrepreneurship: "创新创业",
     entrepreneurshipBody: "访谈第一批用户，带着解决方案走上路演台。",
     guide: "参赛指南",
-    solutionTitle: "从一条群消息，到日历上的一天。",
-    exploreTitle: "从喜欢的学科出发",
-    exploreBody:
-      "学科和赛事类型可以一起筛选。想做一台机器人？同时勾选计算机和工程，再看看创客比赛。",
-    compareTitle: "查一遍原始公告",
+    problemTitle: "下月才开赛，\n今天就截止报名？",
+    problemBody:
+      "群里转发的海报只写了赛期。翻了几屏聊天记录，才找到学院发的另一份通知，原来还得先报名参加校内选拔。",
+    exploreTitle: "记不清比赛全名，也能搜",
+    exploreBody: "输入主办方的名字，或海报上还记得的几个字。再按学科和赛事类型筛选，缩小查找范围。",
+    compareTitle: "把几个日期分开看",
     compareBody:
-      "队伍几个人，能不能跨校，什么时候截止报名？报名往往早于开赛，记得去主办方的公告里逐项核对。",
-    followTitle: "把想参加的比赛排进日历",
+      "从赛事详情打开主办方的公告，核对报名截止和开赛时间。如果学校要先选拔，另查校内通知，记下最早的期限。",
+    followTitle: "组队前，先看看会不会撞期",
     followBody:
-      "点一下关注，开赛和结束时间就会出现在你的日程里。切换到全站赛事，看看同一周还有哪些比赛。",
+      "关注几场想参加的比赛，在个人日历里对照各自的开始和结束时间，再和队友商量能腾出哪几天。",
     saveTitle: "发给队友一起商量",
     saveBody: "把赛事详情页的链接发到群里，队友就能看到赛程和公告原文。",
     checklist: "报名核对单",
@@ -253,6 +254,23 @@ export default {
     deadline: "核实报名截止时间和时区",
     files: "检查文件命名、格式和大小限制",
     receipt: "提交后保存报名回执",
+    examples: "赛历的三种用法",
+    roboticsTitle: "和室友做台机器人",
+    roboticsBody:
+      "一个人写代码，一个人搭电路。筛出计算机或工程类的创客比赛，把这份候选清单发给室友，一起选题。",
+    roboticsLink: "看创客赛事",
+    workshopTitle: "给社团新人讲建模",
+    workshopBody:
+      "第一次例会，挑一份往届公告带大家读。比赛留了几天？最后要交论文、代码，还是两样都要？",
+    workshopLink: "查往届建模赛",
+    publisherTitle: "给参赛队更新赛期",
+    publisherBody:
+      "比赛延期了？修改你发布的赛程，补上新公告。队员再打开群里的原链接，就能看到调整后的日期。",
+    publisherLink: "管理我的发布",
+    bulletinTitle: "整理班级赛事周报",
+    bulletinBody:
+      "看看哪些比赛即将开赛。选几场同学感兴趣的，附上详情链接，方便大家查阅公告和报名要求。",
+    bulletinLink: "看即将开赛的比赛",
     shareTitle: "刚收到一份赛事通知？",
     shareBody: "带上主办方、赛期和公告原文，让下一支想参赛的队伍更早找到它。",
     shareAction: "分享一场比赛",
