@@ -1,6 +1,8 @@
 # Development
 
-Run commands from the repository root on Linux. The [launcher](../../scripts/dev.sh) runs Vite and the local data services as your user. Docker runs the development identity provider and the headless browser suites.
+Run commands from the repository root on Linux. The [launcher](../../scripts/dev.sh) runs the TanStack Start development server and local data services as your user. Docker runs the development identity provider and the headless browser suites.
+
+Both modes use the same Start routes, including the [v1 API handler](../../web/src/routes/api.v1.$.ts). The [Start plugin](../../web/vite.config.ts) uses Vite for hot reload, route generation and bundling. In production, [Bun](../../web/server.ts) serves the compiled client assets and sends application requests to `web/dist/server/server.js`. The production container runs only the Bun server.
 
 ## First run
 
@@ -62,7 +64,7 @@ The [root checklist](../../README.md#build-and-verify) lists the commands in ord
 | `bun run test` | Bun unit tests |
 | `bun run test:integration` | Disposable socket-only PostgreSQL and Valkey instances in `artifacts/qa/`, removed on exit |
 | `bun run test:e2e` | Production image with Dex, desktop and mobile Chromium, seeded load measurements and browser flows |
-| `bun run test:e2e tunnel` | Vite, hot reload and concurrent sign-in through a simulated two-port SSH tunnel |
+| `bun run test:e2e tunnel` | TanStack Start development mode, hot reload and concurrent sign-in through a simulated two-port SSH tunnel |
 | `bun run test:e2e all` | Both browser suites with one image build and separate service data, as in CI |
 
 The [CI workflow](../../.github/workflows/ci.yaml) runs application checks and browser tests in parallel. A new push to the same branch or pull request cancels an outdated run. Version tags keep running. Only a version tag can start the release job once both jobs pass.
@@ -75,7 +77,7 @@ The browser job builds the production bundle inside Docker. The build compares t
 
 Playwright, Chromium and browser-test TypeScript checks run **only inside Docker**. The [browser stage](../../Dockerfile) installs the locked test dependencies and type-checks them. The [test runner](../../scripts/test-e2e.sh) creates an isolated Compose project, copies the results to `artifacts/e2e/<project>/` and removes its test services and volumes. Combined runs use `production/` and `tunnel/` subdirectories. Set `MATCH_E2E_ARTIFACTS` to a distinct output directory under `artifacts/` to keep a named run.
 
-The production run writes `report/index.html`, `compose.log`, failure screenshots and traces under `results/`, and `performance-production.json`. The Vite run writes `performance-vite.json` and failure screenshots under `tunnel-results/`.
+The production run writes `report/index.html`, `compose.log`, failure screenshots and traces under `results/`, and `performance-production.json`. The development run writes `performance-vite.json` and failure screenshots under `tunnel-results/`.
 
 Read the [performance probe](../../tests/e2e/performance.ts) by device, language and cache state. For production, compare the cold direct-directory samples separately from incremental home-to-search navigation. Check the first visible result, input completion, transfer totals and last font download alongside first paint. Vite serves development modules and uses a separate transfer budget.
 
