@@ -1,12 +1,47 @@
 name: matchwithus-dev
 services:
+  db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: matchwithus
+      POSTGRES_DB: matchwithus
+      POSTGRES_PASSWORD: dev-only
+    ports:
+      - "127.0.0.1:${MATCH_DEV_DB_PORT-25432}:5432"
+    volumes:
+      - postgres:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "matchwithus"]
+      interval: 1s
+      timeout: 3s
+      retries: 60
+  kv:
+    image: valkey/valkey:9-alpine
+    command: ["valkey-server", "--requirepass", "dev-only", "--appendonly", "yes"]
+    ports:
+      - "127.0.0.1:${MATCH_DEV_KV_PORT-26379}:6379"
+    volumes:
+      - valkey:/data
+    healthcheck:
+      test: ["CMD", "valkey-cli", "-a", "dev-only", "ping"]
+      interval: 1s
+      timeout: 3s
+      retries: 30
   dex:
     image: ghcr.io/dexidp/dex:v2.46.1
     command: ["dex", "serve", "/etc/dex/match.yaml"]
     ports:
       - "127.0.0.1:${MATCH_DEV_DEX_PORT:-5556}:5556"
     environment:
-      DEX_ISSUER: ${MATCH_DEV_DEX_ORIGIN:-http://localhost:5556}/dex
-      DEX_CALLBACK: ${MATCH_DEV_APP_ORIGIN:-http://localhost:5173}/api/v1/auth/callback/campus
+      DEX_ISSUER: ${MATCH_DEV_DEX_ORIGIN:-http://localhost:${MATCH_DEV_DEX_PORT:-5556}}/dex
+      DEX_CALLBACK: ${MATCH_DEV_APP_ORIGIN:-http://localhost:${MATCH_DEV_APP_PORT:-5173}}/api/v1/auth/callback/campus
     volumes:
       - ./deploy/dex.yaml:/etc/dex/match.yaml:ro
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:5556/dex/.well-known/openid-configuration"]
+      interval: 1s
+      timeout: 3s
+      retries: 30
+volumes:
+  postgres:
+  valkey:

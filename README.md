@@ -4,11 +4,11 @@ Find university competitions, compare deadlines and publish announcements in Sim
 
 TanStack Start serves the pages and the [v1 API](api/openapi.yaml). Bun runs the production server. PostgreSQL holds competition and identity data. Valkey or Redis stores sessions and pending sign-ins.
 
-[v0.3.0](https://github.com/match-with-us/website/releases/tag/v0.3.0) includes a database migration and a change to schedule inputs. Read the [upgrade notes](#upgrade-from-v02x) before connecting an existing database.
+[v0.3.1](https://github.com/match-with-us/website/releases/tag/v0.3.1) changes the Docker network and default host port. Read the [deployment notes](#deploy-with-docker-compose) before upgrading.
 
 ## Run locally
 
-The default Linux setup uses Bun 1.4.5, Node.js 24, Docker Compose, Bash, `flock`, PostgreSQL 18 server tools, `valkey-server` and `valkey-cli`. From the repository root, run as an unprivileged user with a dedicated development database. The launcher automatically migrates the database, including one supplied via `MATCH_DATABASE_URL`.
+Use Bun 1.4.5, Bash and Docker Compose. The launcher runs TanStack Start on the host and starts PostgreSQL, Valkey and Dex in Docker. It automatically migrates the development database, including one supplied via `MATCH_DATABASE_URL`. To keep data from the old launcher, [import the previous database](docs/guides/development.md#import-a-previous-local-database) before the first run.
 
 ```sh
 bun run dev
@@ -36,9 +36,9 @@ See the [engineering documentation](docs/README.md) for the current plan, archit
 
 ## Deploy with Docker Compose
 
-[Compose](compose.yaml) runs the migration and Bun application on a project-specific bridge. Only the application publishes a port, `127.0.0.1:8080` by default, for the host's HTTPS proxy. Provision PostgreSQL and Valkey or Redis separately. The [deployment guide](docs/guides/deployment.md) covers connectivity, OIDC, backups and health checks.
+[Compose](compose.yaml) runs the migration and Bun application on a project-specific bridge. Only the application publishes a port, `127.0.0.1:27431` by default, for the host's HTTPS proxy. Provision PostgreSQL and Valkey or Redis separately. The [deployment guide](docs/guides/deployment.md) covers connectivity, OIDC, backups and health checks.
 
-**Moving from v0.3.0 host networking?** This checkout uses the same published image with a new Compose network. [Update the listener and data service addresses together](docs/guides/deployment.md#move-from-host-networking) before recreating the containers.
+**Moving from v0.3.0 host networking?** Point the proxy at port 27431 or set `MATCH_HTTP_PORT=8080` to keep the previous upstream. [Update the listener and data service addresses together](docs/guides/deployment.md#move-from-host-networking) before recreating the containers.
 
 ### Upgrade from v0.2.x
 
