@@ -58,7 +58,7 @@ export function Footer({ socialLinks }: { socialLinks: Site["socialLinks"] }) {
   return (
     <footer className="border-t bg-muted/40">
       <div className="mx-auto max-w-7xl space-y-8 px-5 py-10 lg:px-10">
-        <div className="grid grid-cols-2 gap-6 md:grid-flow-col md:auto-cols-fr md:grid-cols-none">
+        <div className="grid grid-cols-2 gap-6 md:grid-cols-4">
           <FooterGroup title={t("navigation.exploreLinks")}>
             <AppLink href="/competition">{t("navigation.competitions")}</AppLink>
             <AppLink href="/#calendar">{t("calendar.title")}</AppLink>
@@ -68,21 +68,19 @@ export function Footer({ socialLinks }: { socialLinks: Site["socialLinks"] }) {
             <a href={github}>GitHub</a>
             <a href={`${github}/releases`}>{t("navigation.releases")}</a>
           </FooterGroup>
-          {socialLinks.length > 0 && (
-            <FooterGroup title={t("navigation.communityLinks")}>
-              {socialLinks.map(({ url, label }) =>
-                url ? (
-                  <a href={url} key={label}>
-                    {label}
-                  </a>
-                ) : (
-                  <span key={label} className="py-1">
-                    {label} · {t("navigation.comingSoon")}
-                  </span>
-                ),
-              )}
-            </FooterGroup>
-          )}
+          <FooterGroup title={t("navigation.communityLinks")}>
+            {socialLinks.map(({ url, label }) =>
+              url ? (
+                <a href={url} key={label}>
+                  {label}
+                </a>
+              ) : (
+                <span key={label} className="py-1">
+                  {label} · {t("navigation.comingSoon")}
+                </span>
+              ),
+            )}
+          </FooterGroup>
           <FooterGroup title={t("navigation.legalLinks")}>
             <AppLink href="/privacy">{t("navigation.privacy")}</AppLink>
             <AppLink href="/terms">{t("navigation.terms")}</AppLink>

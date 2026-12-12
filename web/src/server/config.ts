@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { parse } from "yaml";
 import { z } from "zod";
-import type { Provider } from "../lib/api";
+import type { Provider, Site } from "../lib/api";
 
 // Expand explicit placeholders after parsing so credentials cannot change YAML structure.
 const configured = z
@@ -56,12 +56,24 @@ const schema = z.strictObject({
   social_links: z
     .array(
       z.strictObject({
-        label: z.string(),
+        label: z.string().trim().min(1),
         url: z.string().refine(validHttp),
       }),
     )
     .default([]),
 });
+
+function communityLinks(configured: Site["socialLinks"]) {
+  const links = new Map([
+    ["x", { label: "X", url: "" }],
+    ["discord", { label: "Discord", url: "" }],
+  ]);
+  for (const { label, url } of configured) {
+    const key = label.toLowerCase();
+    links.set(key, { label: links.get(key)?.label ?? label, url });
+  }
+  return Array.from(links.values());
+}
 
 export function parseConfig(yaml: string) {
   const c = schema.parse(parse(yaml));
@@ -93,6 +105,7 @@ export function parseConfig(yaml: string) {
     development: c.development,
     schools: c.schools,
     socialLinks: c.social_links,
+    communityLinks: communityLinks(c.social_links),
   };
 }
 

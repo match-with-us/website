@@ -117,7 +117,7 @@ export async function loadPage(here: string): Promise<PageData> {
     today: localDay(new Date()),
     collapsed: getCookie("mwu_sidebar") === "collapsed",
     canSignIn: config.schools.length > 0,
-    socialLinks: config.socialLinks,
+    socialLinks: config.communityLinks,
     title: "",
     description: "",
     canonical: config.publicUrl + path,
