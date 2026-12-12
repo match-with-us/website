@@ -11,6 +11,10 @@ In development. Unreleased.
 - Keep the public landing page at `/` and the member agenda at `/dashboard`. Highlight a single directory scope across sidebar and mobile navigation.
 - Restore shared language and time zone menus, community placeholders and spacing above the competition status.
 - Add illustrated format shortcuts, a team checklist and motion that respects reduced-motion preferences.
+- Explain early registration deadlines and link common team and organizer tasks to filtered views.
+- Restore the Slab heading family for directory results and competition details.
+- Add full-screen Markdown editing, resizable panes and five localized GitHub-style alert blocks.
+- Share test images between the production and development browser suites and check generated routes during the production image build.
 
 ## [0.2.1](https://github.com/match-with-us/website/releases/tag/v0.2.1) — 2026-12-11
 

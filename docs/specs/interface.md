@@ -23,10 +23,11 @@ Opening a protected page as a guest starts sign-in with the local destination an
 1. Search by title or organizer, follow a subject shortcut or inspect the public month calendar. The search form submits with Enter before hydration.
 2. Browse up to four active or upcoming events. An empty feed links to ended competitions.
 3. Choose an illustrated competition format to open a filtered directory.
-4. Read the guide to shortlisting events and checking the organizer's notice.
+4. Use the example of an early campus deadline to explain how to shortlist events, confirm registration dates with the organizer and check team availability.
 5. Check eligibility, deadlines, file requirements and the submission receipt. Progress stays on this page and resets on request or departure.
-6. Open FAQ answers independently, including while scripts are loading.
-7. Share a notice. Members reach the editor directly, guests sign in first and installations without schools offer the archive.
+6. Open a filtered list of maker contests for a robotics team or past modeling contests for a workshop. The third example links publishers to their own listings, preserving the destination through sign-in. Sites without sign-in offer upcoming events for a class bulletin.
+7. Open FAQ answers independently, including while scripts are loading.
+8. Share a notice. Members reach the editor directly, guests sign in first and installations without schools offer the archive.
 
 The footer has Explore, Project, Community and Legal groups, in two columns on phones and four at wider widths. X and Discord have localized coming-soon text until configured. Remaining social links follow in configuration order.
 
@@ -42,8 +43,19 @@ Use the square shadcn surfaces, semantic theme colors and Typeset typography. Th
 
 ## Competition details and editing
 
-The directory back link occupies its own line above the status. Show the event schedule in its own time zone. Calendar markers use Asia/Shanghai. Following an event adds the start and end to a member's calendar. The organizer manages registration.
+Directory result names and detail titles use the [theme heading family](../guides/fonts.md). The directory back link occupies its own line above the status. Show the event schedule in its own time zone. Calendar markers use Asia/Shanghai. Following an event adds the start and end to a member's calendar. The organizer manages registration.
 
 The editor accepts two required local dates and times with seconds. Times start at midnight. The time zone menu shows IANA names with UTC offsets for the chosen start. The end must be later than the start and is exclusive. The API stores both as instants. Edits preserve unchanged instants, including an existing choice within a repeated local hour.
 
-Wide screens show Markdown source and preview together. Narrow screens use the rich editor with editable source blocks for unsupported syntax. Switching layouts retains the draft. Published notes and previews share the same link and markup rules.
+### Markdown notes
+
+Drag the lower grip to change the editor height. In the wide layout, drag the divider to resize the source and preview panes. Each grip supports the corresponding arrow keys, Home and End. Full screen fills the current viewport and keeps the draft. Escape closes an open menu or link input first. On exit, focus returns to the full-screen button.
+
+Use the alert menu or type a top-level quote with a marker on its own line. Supported markers are `[!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]` and `[!CAUTION]`. For example, the following produces a tip with a bold deadline.
+
+```md
+> [!TIP]
+> Register with your department by **Friday**.
+```
+
+In source mode, the menu wraps whole selected lines or inserts a new block after the current line. The narrow rich editor inserts an editable Markdown block and preserves existing markers. Changing layouts retains the draft. The preview and published article use the same renderer, localized labels, icons and link rules. Nested or unrecognized markers remain ordinary quotes.
