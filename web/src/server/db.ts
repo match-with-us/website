@@ -3,6 +3,9 @@ import postgres from "postgres";
 import { getConfig } from "./config";
 
 export function openSql(databaseUrl: string) {
+  // postgres.js accepts arbitrary schemes and would treat unix:///path as a database on localhost.
+  if (!/^postgres(?:ql)?:\/\//i.test(databaseUrl))
+    throw new Error("Use a PostgreSQL URL with host=/socket/directory for local sockets");
   return postgres(databaseUrl, {
     connect_timeout: 5,
     idle_timeout: 30,
@@ -17,16 +20,46 @@ export function getSql() {
   return sql;
 }
 
+export function redisSocketOptions(dsn: string) {
+  const invalid = new Error(
+    "Invalid Valkey socket URL. Use unix:///path?username=...&password=...&db=0",
+  );
+  const url = URL.parse(dsn);
+  if (!url || !/^unix:\/\/\//i.test(dsn) || url.host || dsn.includes("#")) throw invalid;
+  let path: string;
+  try {
+    path = decodeURIComponent(url.pathname);
+    // URLSearchParams alone would silently replace malformed escapes in credentials.
+    decodeURIComponent(url.search);
+  } catch {
+    throw invalid;
+  }
+  if (!path.startsWith("/") || path.endsWith("/") || path.includes("\0")) throw invalid;
+  const params = url.searchParams;
+  for (const key of params.keys()) {
+    if (!["username", "password", "db"].includes(key) || params.getAll(key).length !== 1)
+      throw invalid;
+  }
+  const username = params.get("username") ?? undefined;
+  const password = params.get("password") ?? undefined;
+  const db = params.get("db") ?? "0";
+  if (!/^\d+$/.test(db) || !Number.isSafeInteger(Number(db)) || (username && !password))
+    throw invalid;
+  return { path, username, password, db: Number(db) };
+}
+
 let redis: Redis | undefined;
 export function getRedis() {
   if (!redis) {
     const url = getConfig().redisUrl;
-    const endpoint = url.startsWith("unix://") ? decodeURIComponent(new URL(url).pathname) : url;
-    redis = new Redis(endpoint, {
+    const options = {
       connectTimeout: 3000,
       commandTimeout: 5000,
       maxRetriesPerRequest: 1,
-    });
+    };
+    redis = /^unix:/i.test(url)
+      ? new Redis({ ...redisSocketOptions(url), ...options })
+      : new Redis(url, options);
   }
   return redis;
 }
