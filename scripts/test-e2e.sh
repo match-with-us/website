@@ -27,7 +27,7 @@ cleanup() {
   if [[ -n ${output:-} ]]; then collect || true; fi
   "${tunnel[@]}" down --volumes --remove-orphans >/dev/null 2>&1 || true
   docker volume rm "$project-browser-work" >/dev/null 2>&1 || true
-  docker image rm "$project-app:local" "$project-vite" >/dev/null 2>&1 || true
+  docker image rm "$project-app:local" "$project-vite:local" >/dev/null 2>&1 || true
   exit "$status"
 }
 trap cleanup EXIT

@@ -17,6 +17,7 @@ services:
     volumes:
       - ./deploy/development.yaml:/etc/matchwithus/config.yaml:ro
   vite:
+    image: "${COMPOSE_PROJECT_NAME}-vite:local"
     build:
       context: .
       target: frontend

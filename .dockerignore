@@ -4,8 +4,9 @@ web/dist
 test-results
 artifacts
 bin
-.env
-.env.*
+**/.env
+**/.env.*
+**/.npmrc
 config.yaml
 deploy/*.env
 deploy/config.yaml
