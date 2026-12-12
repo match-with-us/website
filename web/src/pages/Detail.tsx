@@ -61,7 +61,7 @@ export function Detail({ id }: { id: string }) {
           {c.withdrawn && <small>{t("detail.withdrawn")}</small>}
           {c.moderated && <small>{t("detail.moderated")}</small>}
         </div>
-        <h1 className="font-content">{c.title}</h1>
+        <h1>{c.title}</h1>
         <p className="max-w-prose whitespace-pre-line font-content text-lg">{c.summary}</p>
         <p className="text-sm text-muted-foreground">
           {t("detail.publishedBy", {

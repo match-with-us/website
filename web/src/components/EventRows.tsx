@@ -63,11 +63,13 @@ function EventRow({ event }: { event: CompetitionSummary }) {
           )}
         </span>
       </time>
-      <div className="min-w-0 space-y-1 break-words font-content">
-        <h3 className="font-content text-base font-medium text-wrap group-hover:underline @2xl/events:text-lg">
+      <div className="min-w-0 space-y-1 break-words">
+        <h3 className="text-lg text-wrap group-hover:underline @2xl/events:text-xl">
           {event.title}
         </h3>
-        <p className="text-xs text-muted-foreground @2xl/events:text-sm">{event.organizer}</p>
+        <p className="font-content text-xs text-muted-foreground @2xl/events:text-sm">
+          {event.organizer}
+        </p>
       </div>
       <div className="col-start-1 row-start-2 text-xs text-muted-foreground @2xl/events:col-start-auto @2xl/events:row-start-auto @2xl/events:text-sm @2xl/events:text-foreground">
         <ScheduleRange event={event} />

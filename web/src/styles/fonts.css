@@ -81,6 +81,6 @@
 }
 :root {
   --font-body: 'Match UI', 'Sarasa UI SC', sans-serif;
-  --font-heading: 'Match Slab', 'Match Serif', 'Source Han Serif SC', serif;
+  --font-heading: 'Match Slab', 'Match Serif', 'Source Han Serif SC', 'Noto Serif CJK SC', 'Songti SC', 'STSong', 'SimSun', serif;
   --font-mono: 'Match Mono', 'Match CJK Mono', monospace;
 }

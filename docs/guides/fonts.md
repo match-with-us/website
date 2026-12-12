@@ -2,7 +2,9 @@
 
 The application serves the committed [WOFF2 files](../../web/src/assets/fonts/) and [font licenses](../../web/public/font-licenses/) from its own origin. Normal builds use those files directly.
 
-The [font generator](../../scripts/fonts.py) splits each CJK face into two subsets for Latin and interface glyphs. It collects text from both message catalogs, components, pages, development and test school names, SQL tag labels and calendar symbols. The two Western variable faces retain their full character maps. Use the `font-content` system stack for variable text such as submitted titles. Additional CJK characters then use local fonts without fetching range files.
+The [font generator](../../scripts/fonts.py) splits each CJK face into two subsets for Latin and interface glyphs. It collects text from both message catalogs, components, pages, development and test school names, SQL tag labels and calendar symbols. The two Western variable faces retain their full character maps.
+
+Competition names in result headings and detail titles inherit `--font-heading`. Match Slab supplies Roboto Slab for Latin text and Match Serif supplies Source Han Serif for covered Chinese glyphs. Other characters use installed fonts such as Noto Serif CJK SC, Songti SC or SimSun. Devices without those fonts choose their own fallback. Use `font-content` for variable body text such as summaries and organizer names.
 
 | Family | Source files | Upstream |
 | --- | --- | --- |

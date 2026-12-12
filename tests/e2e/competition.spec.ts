@@ -208,7 +208,13 @@ test("publish, discover, sign in, follow, edit and withdraw", async ({
 		await guest.getByLabel("Search competitions").fill(title);
 		await guest.getByLabel("Search competitions").press("Enter");
 		await expect(guest).toHaveURL(/\?q=/);
+		const heading = guest.getByRole("heading", { name: title });
+		await expect(heading).toHaveCSS("font-family", /^["']?Match Slab/);
 		await guest.getByRole("link", { name: new RegExp(title) }).click();
+		await expect(guest.locator("main h1")).toHaveCSS(
+			"font-family",
+			/^["']?Match Slab/,
+		);
 		await expect(
 			guest.getByText(/Published by Test editor · @editor/),
 		).toBeVisible();
