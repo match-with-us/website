@@ -1,18 +1,39 @@
 import { parseDateTime, toZoned } from "@internationalized/date";
+import IconChevronDown from "@tabler/icons-react/icons/IconChevronDown";
 import { useMemo, useState } from "react";
 import type { Competition, Endpoint } from "@/lib/api";
 import { useLocale } from "@/lib/locale";
 import { calendarZone, endpointInput, formatZoneOffset } from "@/lib/time";
+import { Button } from "./ui/button";
 import {
-  Combobox,
-  ComboboxContent,
-  ComboboxEmpty,
-  ComboboxInput,
-  ComboboxItem,
-  ComboboxList,
-} from "./ui/combobox";
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuTrigger,
+} from "./ui/dropdown-menu";
 import { Field, FieldLabel } from "./ui/field";
 import { Input } from "./ui/input";
+
+// The portal mounts the list only while the menu is open.
+function ZoneOptions({ zone, reference }: { zone: string; reference: Date }) {
+  const options = useMemo(
+    () =>
+      Array.from(
+        new Set([calendarZone, "UTC", ...Intl.supportedValuesOf("timeZone"), zone]),
+        (id) => ({ id, offset: formatZoneOffset(id, reference) }),
+      ),
+    [zone, reference],
+  );
+  return options.map(({ id, offset }) => (
+    <DropdownMenuRadioItem key={id} value={id} label={id} closeOnClick>
+      <span className="break-all">{id}</span>
+      <span className="ml-auto text-xs whitespace-nowrap text-muted-foreground tabular-nums">
+        {offset}
+      </span>
+    </DropdownMenuRadioItem>
+  ));
+}
 
 function TimeZoneField({
   zone,
@@ -24,44 +45,32 @@ function TimeZoneField({
   reference: Date;
 }) {
   const { t } = useLocale();
-  const zones = useMemo(
-    () => Array.from(new Set([zone, calendarZone, "UTC", ...Intl.supportedValuesOf("timeZone")])),
-    [zone],
-  );
   return (
     <Field>
-      <FieldLabel htmlFor="event-zone">
-        {t("editor.timeZone")} · {formatZoneOffset(zone, reference)}
-      </FieldLabel>
-      <Combobox
-        items={zones}
-        value={zone}
-        required
-        autoHighlight
-        limit={32}
-        onValueChange={(next) => {
-          if (next) onChange(next);
-        }}
-      >
-        <ComboboxInput
+      <FieldLabel htmlFor="event-zone">{t("editor.timeZone")}</FieldLabel>
+      <DropdownMenu>
+        <DropdownMenuTrigger
           id="event-zone"
           aria-label={t("editor.timeZone")}
-          onFocus={(event) => event.currentTarget.select()}
-        />
-        <ComboboxContent>
-          <ComboboxEmpty>{t("editor.emptyTimeZones")}</ComboboxEmpty>
-          <ComboboxList>
-            {(id: string) => (
-              <ComboboxItem key={id} value={id}>
-                <span className="break-all">{id}</span>
-                <span className="ml-auto text-xs whitespace-nowrap text-muted-foreground tabular-nums">
-                  {formatZoneOffset(id, reference)}
-                </span>
-              </ComboboxItem>
-            )}
-          </ComboboxList>
-        </ComboboxContent>
-      </Combobox>
+          render={
+            <Button
+              type="button"
+              variant="outline"
+              className="w-full min-w-0 justify-between px-3 text-sm tracking-normal normal-case"
+            />
+          }
+        >
+          <span className="truncate">
+            {zone} · {formatZoneOffset(zone, reference)}
+          </span>
+          <IconChevronDown aria-hidden="true" />
+        </DropdownMenuTrigger>
+        <DropdownMenuContent>
+          <DropdownMenuRadioGroup value={zone} onValueChange={onChange}>
+            <ZoneOptions zone={zone} reference={reference} />
+          </DropdownMenuRadioGroup>
+        </DropdownMenuContent>
+      </DropdownMenu>
     </Field>
   );
 }

@@ -204,7 +204,7 @@ export function MemberNavigation({
           </div>
           <div className="flex items-center gap-2">
             <div className="hidden md:block">
-              <PreferenceControls compact />
+              <PreferenceControls />
             </div>
             {showPublish && (
               <AppLink

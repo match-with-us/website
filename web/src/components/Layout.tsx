@@ -24,7 +24,7 @@ export function Header({ destination, canSignIn }: { destination: string; canSig
         </nav>
         <div className="flex items-center gap-3">
           <div className="hidden sm:block">
-            <PreferenceControls compact />
+            <PreferenceControls />
           </div>
           <AppLink
             href={canSignIn ? loginHref(destination) : "/competition"}

@@ -42,18 +42,16 @@ test("publish, discover, sign in, follow, edit and withdraw", async ({
 	await page
 		.getByLabel("Registration URL")
 		.fill("https://example.test/register");
-	const zone = page.getByLabel("Event time zone", { exact: true });
-	await expect(zone).toHaveValue("Asia/Shanghai");
-	await zone.fill("London");
-	await page.getByRole("option", { name: /Europe\/London/ }).click();
-	await expect(zone).toHaveValue("Europe/London");
-	await expect(page.getByText(/Event time zone.*UTC\+0[01]:00/)).toBeVisible();
-	await zone.fill("Shanghai");
-	await expect(
-		page.getByRole("option", { name: /Asia\/Shanghai/ }),
-	).toBeVisible();
+	const zone = page.getByRole("button", { name: "Event time zone" });
+	await expect(zone).toContainText("Asia/Shanghai · UTC+08:00");
+	await zone.click();
+	await page.getByRole("menuitemradio", { name: /Europe\/London/ }).click();
+	await expect(zone).toHaveText(/Europe\/London.*UTC\+0[01]:00/);
 	await zone.press("Enter");
-	await expect(zone).toHaveValue("Asia/Shanghai");
+	await page
+		.getByRole("menuitemradio", { name: /Asia\/Shanghai/ })
+		.press("Enter");
+	await expect(zone).toContainText("Asia/Shanghai · UTC+08:00");
 	for (const endpoint of ["start", "end"]) {
 		await page.locator(`#${endpoint}-date`).fill(day);
 		await expect(page.locator(`#${endpoint}-time`)).toHaveValue(
