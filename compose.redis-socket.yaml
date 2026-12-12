@@ -1,0 +1,11 @@
+services:
+  app:
+    group_add:
+      - "${MATCH_REDIS_SOCKET_GID:-bun}"
+    volumes:
+      - type: bind
+        source: "${MATCH_REDIS_SOCKET_DIR:-/run/valkey}"
+        target: /run/valkey
+        read_only: true
+        bind:
+          create_host_path: false

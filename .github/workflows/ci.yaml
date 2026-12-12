@@ -55,11 +55,30 @@ jobs:
             import assert from "node:assert/strict";
             const { networks, services: { app, migrate } } = await Bun.stdin.json();
             assert.equal(networks.default.driver, "bridge");
+            assert.equal(networks.default.driver_opts?.["com.docker.network.bridge.name"], undefined);
             for (const service of [app, migrate]) {
               assert.ok(Object.hasOwn(service.networks ?? {}, "default"), "Expected the project bridge");
+              assert.deepEqual(service.volumes.map(v => v.target), ["/etc/matchwithus/config.yaml"]);
             }
             assert.equal(migrate.ports?.length ?? 0, 0);
             assert.deepEqual(app.ports.map(p => [p.host_ip, p.published, p.target]), [["127.0.0.1", "27431", 8080]]);
+          '
+          MATCH_PG_SOCKET_GID=21001 MATCH_REDIS_SOCKET_GID=21002 docker compose \
+            -f compose.yaml -f compose.bridge.yaml -f compose.postgres-socket.yaml \
+            -f compose.redis-socket.yaml config --format json | bun -e '
+            import assert from "node:assert/strict";
+            const { networks, services: { app, migrate } } = await Bun.stdin.json();
+            assert.equal(networks.default.driver_opts["com.docker.network.bridge.name"], "br-matchwithus");
+            function sockets(service) {
+              return service.volumes.filter(v => v.target.startsWith("/run/")).map(v => {
+                assert.ok(v.type === "bind" && v.read_only && v.bind.create_host_path === false);
+                return v.target;
+              }).sort();
+            }
+            assert.deepEqual(sockets(migrate), ["/run/postgresql"]);
+            assert.deepEqual(sockets(app), ["/run/postgresql", "/run/valkey"]);
+            assert.deepEqual(migrate.group_add, ["21001"]);
+            assert.deepEqual(app.group_add.sort(), ["21001", "21002"]);
           '
           docker compose -f compose.dev.yaml config --quiet
 

@@ -1,0 +1,4 @@
+networks:
+  default:
+    driver_opts:
+      com.docker.network.bridge.name: "${MATCH_BRIDGE_NAME:-br-matchwithus}"

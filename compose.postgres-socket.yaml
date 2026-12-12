@@ -1,0 +1,14 @@
+x-postgres-socket: &postgres-socket
+  group_add:
+    - "${MATCH_PG_SOCKET_GID:-bun}"
+  volumes:
+    - type: bind
+      source: "${MATCH_PG_SOCKET_DIR:-/run/postgresql}"
+      target: /run/postgresql
+      read_only: true
+      bind:
+        create_host_path: false
+
+services:
+  migrate: *postgres-socket
+  app: *postgres-socket
