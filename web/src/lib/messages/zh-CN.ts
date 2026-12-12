@@ -196,6 +196,8 @@ export default {
     ended: "已结束",
     empty: "没有符合条件的赛事。",
     description: "查找与你的学科、兴趣和时间安排相合的比赛。",
+    followingDescription: "查看已关注的比赛。勾选「已结束」也能找到往届赛事。",
+    publicationsDescription: "查看和编辑你发布的赛事，包括已结束和已撤回的比赛。",
     searchLabel: "搜索赛事",
     searchPlaceholder: "搜索赛事名称、摘要或主办方",
     search: "搜索",

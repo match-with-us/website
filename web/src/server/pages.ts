@@ -6,7 +6,7 @@ import {
   setResponseStatus,
 } from "@tanstack/react-start/server";
 import { loginHref, pagePath, type Viewer } from "../lib/api";
-import { type Language, preferredLanguage, resources } from "../lib/i18n";
+import { directoryHeading, type Language, preferredLanguage, resources } from "../lib/i18n";
 import type { Theme } from "../lib/locale";
 import { safeReturnTo } from "../lib/return";
 import { localDay } from "../lib/time";
@@ -143,8 +143,7 @@ export async function loadPage(here: string): Promise<PageData> {
       page.description = t.account.chooseSchool;
       seed["/auth/providers"] = publicSchools();
     } else if (path === "/competition") {
-      page.title = t.detail.directory;
-      page.description = t.directory.description;
+      Object.assign(page, directoryHeading(language, params.get("scope")));
       [seed["/tags"]] = await Promise.all([tagDimensions(), list(params.toString())]);
     } else if (path === "/competition/new") {
       page.title = t.editor.create;

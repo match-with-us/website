@@ -21,6 +21,7 @@ export function AppLink({ href, className, ...props }: ComponentProps<"a"> & { h
       to={to}
       hash={hash}
       search={parseSearch(query ?? "")}
+      activeOptions={{ exact: true, includeHash: !!hash }}
       activeProps={{}}
       className={cn(className)}
       {...props}
@@ -119,23 +120,12 @@ export function ErrorNotice({ error }: { error: unknown }) {
     </Alert>
   );
 }
-export function PageTitle({
-  title,
-  description,
-  action,
-}: {
-  title: string;
-  description?: string;
-  action?: ReactNode;
-}) {
+export function PageTitle({ title, description }: { title: string; description?: string }) {
   return (
-    <div className="flex flex-col justify-between gap-4 pb-4 sm:flex-row sm:flex-wrap sm:items-end">
-      <div className="min-w-0 sm:flex-1 sm:basis-xs">
-        <h1>{title}</h1>
-        {description && <p className="mt-3 max-w-prose text-muted-foreground">{description}</p>}
-      </div>
-      {action}
-    </div>
+    <header className="pb-4">
+      <h1>{title}</h1>
+      {description && <p className="mt-3 max-w-prose text-muted-foreground">{description}</p>}
+    </header>
   );
 }
 

@@ -6,6 +6,15 @@ import zhCN from "./messages/zh-CN";
 export type Language = "en" | "zh-CN";
 export const resources = { en: { translation: en }, "zh-CN": { translation: zhCN } };
 
+export function directoryHeading(language: Language, scope: string | null) {
+  const t = resources[language].translation;
+  if (scope === "personal")
+    return { title: t.home.following, description: t.directory.followingDescription };
+  if (scope === "authored")
+    return { title: t.account.publications, description: t.directory.publicationsDescription };
+  return { title: t.detail.directory, description: t.directory.description };
+}
+
 declare module "i18next" {
   interface CustomTypeOptions {
     defaultNS: "translation";

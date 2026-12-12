@@ -200,6 +200,9 @@ export default {
     ended: "Ended",
     empty: "No matching competitions.",
     description: "Find competitions that fit your interests and schedule.",
+    followingDescription: "See the competitions you follow. Select Ended to include past events.",
+    publicationsDescription:
+      "Review and edit your listings, including past and withdrawn competitions.",
     searchLabel: "Search competitions",
     searchPlaceholder: "Search titles, summaries or organizers",
     search: "Search",

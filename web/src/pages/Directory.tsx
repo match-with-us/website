@@ -1,24 +1,23 @@
 import IconAdjustmentsHorizontal from "@tabler/icons-react/icons/IconAdjustmentsHorizontal";
-import IconPlus from "@tabler/icons-react/icons/IconPlus";
 import IconSearch from "@tabler/icons-react/icons/IconSearch";
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
-import { ActionLink, AppLink, ErrorNotice, Loading, Page, PageTitle } from "@/components/common";
+import { AppLink, ErrorNotice, Loading, Page, PageTitle } from "@/components/common";
 import { EventRows } from "@/components/EventRows";
 import { TagFields } from "@/components/TagFields";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { type Dimension, useCompetitionPage, useMe, useResource } from "@/lib/api";
+import { type Dimension, useCompetitionPage, useResource } from "@/lib/api";
+import { directoryHeading } from "@/lib/i18n";
 import { useLocale } from "@/lib/locale";
 import { useURLSearch } from "@/lib/search";
 
 export function Directory() {
-  const { t } = useLocale();
+  const { t, lang } = useLocale();
   const navigate = useNavigate();
   const search = useURLSearch();
   const params = new URLSearchParams(search);
   const scope = params.get("scope");
   const [expanded, setExpanded] = useState(false);
-  const me = useMe();
   const dims = useResource<Dimension[]>("/tags");
   const list = useCompetitionPage(`/competitions?${params}`);
   function href(key: string, value: string) {
@@ -33,18 +32,7 @@ export function Directory() {
   const pages = Math.ceil(total / (list.data?.pageSize || 1));
   return (
     <Page className="@container/directory">
-      <PageTitle
-        title={t("detail.directory")}
-        description={t("directory.description")}
-        action={
-          me.data?.user?.complete && (
-            <ActionLink href="/competition/new" primary>
-              <IconPlus />
-              {t("editor.create")}
-            </ActionLink>
-          )
-        }
-      />
+      <PageTitle {...directoryHeading(lang, scope)} />
       <search>
         <form
           action="/competition"
