@@ -9,7 +9,9 @@ FROM tooling AS frontend
 COPY web/ ./
 
 FROM frontend AS build
-RUN bun run build && test -s dist/server/server.js
+RUN sha256sum src/routeTree.gen.ts > /src/routes.sha256 \
+    && bun run build && test -s dist/server/server.js \
+    && sha256sum --check /src/routes.sha256
 FROM --platform=$BUILDPLATFORM bun AS production-deps
 WORKDIR /src/web
 COPY web/package.json web/bun.lock ./

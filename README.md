@@ -27,11 +27,10 @@ bun run build
 bun run check
 bun run test
 bun run test:integration
-bun run test:e2e
-bash scripts/test-dev-login.sh
+bun run test:e2e all
 ```
 
-The build generates the route tree and writes client and server bundles to `web/dist/`. The last two commands run Playwright and its type checks entirely in Docker. Find the reports under `artifacts/e2e/`.
+The build generates the route tree and writes client and server bundles to `web/dist/`. The final command checks production and Vite with Playwright and its type checks entirely in Docker. Find both reports under `artifacts/e2e/`.
 
 See the [engineering documentation](docs/README.md) for the current plan, architecture and font maintenance.
 
