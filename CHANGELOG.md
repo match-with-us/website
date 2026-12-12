@@ -2,10 +2,15 @@
 
 ## 0.3.0
 
+In development. Unreleased.
+
 - Replace the Go renderer and API with TanStack Start, Bun and a Compose deployment.
 - Rebuild the bilingual landing page and agenda, bound font downloads and preserve search during hydration.
 - Store competition times as instants. Replace date-only input with required local times defaulting to midnight.
 - Add revision checks and retry protection for publishing, reduce private profile data and fix session revocation.
+- Keep the public landing page at `/` and the member agenda at `/dashboard`. Highlight a single directory scope across sidebar and mobile navigation.
+- Restore shared language and time zone menus, community placeholders and spacing above the competition status.
+- Add illustrated format shortcuts, a team checklist and motion that respects reduced-motion preferences.
 
 ## [0.2.1](https://github.com/match-with-us/website/releases/tag/v0.2.1) — 2026-12-11
 

@@ -1,0 +1,49 @@
+# Interface specification
+
+## Routes and access
+
+| URL | What the visitor sees |
+| --- | --- |
+| `/` | Public landing page for everyone. Members can open their dashboard from the header. |
+| `/dashboard` | Personal agenda, with a switch to the global calendar. Requires a completed profile. |
+| `/competition` | Public directory with shareable search and filters. Members see the workspace shell. |
+| `/competition?scope=personal` | Competitions the member follows. |
+| `/competition?scope=authored` | The member's own listings, including ended and withdrawn entries. |
+| `/competition/<id>` | Visible competition details. The author can also inspect a hidden listing. |
+| `/competition/new` and `/competition/<id>/edit` | Publication form for a member with a completed profile. Only the author can edit a listing. |
+| `/login` | School sign-in with its own layout. |
+| `/settings/profile`, `/settings/security`, `/settings/preferences` | Profile, sessions and display preferences. Older `/profile`, `/settings` and `/setting` links redirect to their matching section. |
+| `/privacy` and `/terms` | Public policy documents. |
+| `/forum` | Member placeholder. |
+
+Opening a protected page as a guest starts sign-in with the local destination and query preserved. A member who needs to finish a profile returns to that destination after saving. Direct sign-in defaults to `/dashboard`. Signing out returns to `/`.
+
+## Landing page
+
+1. Search by title or organizer, follow a subject shortcut or inspect the public month calendar. The search form submits with Enter before hydration.
+2. Browse up to four active or upcoming events. An empty feed links to ended competitions.
+3. Choose an illustrated competition format to open a filtered directory.
+4. Read the guide to shortlisting events and checking the organizer's notice.
+5. Check eligibility, deadlines, file requirements and the submission receipt. Progress stays on this page and resets on request or departure.
+6. Open FAQ answers independently, including while scripts are loading.
+7. Share a notice. Members reach the editor directly, guests sign in first and installations without schools offer the archive.
+
+The footer has Explore, Project, Community and Legal groups, in two columns on phones and four at wider widths. X and Discord have localized coming-soon text until configured. Remaining social links follow in configuration order.
+
+## Navigation and controls
+
+The workspace has five primary destinations. Desktop uses a collapsible sidebar and the toggle sits in the content header. Mobile uses a bottom navigation bar with the same destinations. The brand opens the public landing page. The member shell omits the public footer.
+
+Only one link in the visible primary navigation carries `aria-current="page"` for a directory view. Global, following and authored scopes are siblings. Each has its own heading and document title. The member header holds the single publish action. Changing search, filters or pagination retains that scope. A reset clears its filters. Calendar scope is a separate choice within the dashboard and preserves each scope's selected month and day.
+
+The public header and footer, sign-in header, workspace header and preferences page share the outlined controls. At narrow widths the footer and settings keep the controls available when their corresponding header hides them. The icon-only theme button cycles System → Light → Dark. The language button shows Tabler's `IconLanguage` and the current language. A radio menu marks the selection, closes after choosing and supports keyboard navigation and Escape. Both preferences survive a reload.
+
+Use the square shadcn surfaces, semantic theme colors and Typeset typography. The calendar and checklist use the Card component's parallel offset shadow. Decorative artwork can use additional colors. Motion honors reduced-motion preferences.
+
+## Competition details and editing
+
+The directory back link occupies its own line above the status. Show the event schedule in its own time zone. Calendar markers use Asia/Shanghai. Following an event adds the start and end to a member's calendar. The organizer manages registration.
+
+The editor accepts two required local dates and times with seconds. Times start at midnight. The time zone menu shows IANA names with UTC offsets for the chosen start. The end must be later than the start and is exclusive. The API stores both as instants. Edits preserve unchanged instants, including an existing choice within a repeated local hour.
+
+Wide screens show Markdown source and preview together. Narrow screens use the rich editor with editable source blocks for unsupported syntax. Switching layouts retains the draft. Published notes and previews share the same link and markup rules.
