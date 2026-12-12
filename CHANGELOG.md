@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.3.2
+
+[Release notes](https://github.com/match-with-us/website/releases/tag/v0.3.2) · 2026-12-13
+
+- Connect PostgreSQL and Valkey or Redis over [Unix sockets](docs/guides/connections.md#unix-sockets) independently. TCP remains the default. The application and migration share the PostgreSQL mount. Only the application mounts the session-store directory.
+- Honor `username`, `password` and `db` on Valkey socket URLs. Check existing query parameters before upgrading. Invalid parameters now fail instead of being ignored.
+- Add an optional [named bridge for UFW](docs/guides/connections.md#tcp-and-ufw) with automatic subnet allocation.
+- Reorganize the guides and bring the OpenAPI descriptions, filters, input constraints and generated types into line with the current handlers. No schema migration or HTTP route change is required from v0.3.1.
+
 ## 0.3.1
 
 [Release notes](https://github.com/match-with-us/website/releases/tag/v0.3.1) · 2026-12-13

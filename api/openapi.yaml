@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Match with Us
-  version: 0.3.1
+  version: 0.3.2
   description: >
     Writes with a different Origin or a cross-site Sec-Fetch-Site value return 403.
     Send JSON request bodies as application/json, up to 512 KiB.
