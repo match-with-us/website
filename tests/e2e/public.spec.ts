@@ -2,6 +2,12 @@ import { expect, type Locator, test } from "@playwright/test";
 import en from "../../web/src/lib/messages/en";
 import zh from "../../web/src/lib/messages/zh-CN";
 
+// The landing page defers offscreen sections. Paint them for full-page reports.
+const landingScreenshot = {
+	fullPage: true,
+	style: "main section { content-visibility: visible !important; }",
+};
+
 async function box(locator: Locator) {
 	const bounds = await locator.boundingBox();
 	if (!bounds) throw new Error(`Missing bounds for ${locator}`);
@@ -27,8 +33,8 @@ test("visitors can change the calendar month and search the directory", async ({
 	).toHaveAttribute("href", "/login?returnTo=%2Fdashboard");
 	await page.evaluate(() => document.fonts.ready);
 	await page.screenshot({
+		...landingScreenshot,
 		path: `/artifacts/landing-${info.project.name}-light.png`,
-		fullPage: true,
 	});
 	await calendar
 		.getByRole("button", { name: en.calendar.nextMonth, exact: true })
@@ -110,8 +116,8 @@ test("community links and shared preference menus persist across page loads", as
 	await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
 	await page.evaluate(() => document.fonts.ready);
 	await page.screenshot({
+		...landingScreenshot,
 		path: `/artifacts/landing-${info.project.name}-dark-zh.png`,
-		fullPage: true,
 	});
 	await page.reload();
 	await expect(page.locator("html")).toHaveAttribute("lang", "zh-CN");

@@ -20,6 +20,8 @@ The [page loader](../../web/src/server/pages.ts) protects the dashboard, persona
 
 ## Landing page
 
+The two-line hero headline uses no punctuation in either language.
+
 1. Search by title, summary or organizer, follow a subject shortcut or inspect the public month calendar. The search form submits with Enter before hydration.
 2. Browse up to four active or upcoming events. An empty feed links to ended competitions.
 3. Choose an illustrated competition format to open a filtered directory.

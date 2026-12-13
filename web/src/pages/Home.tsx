@@ -291,7 +291,7 @@ function Guide({ signedIn, canSignIn }: Access) {
       <div className={`${section} grid gap-7 py-12 md:grid-cols-[4fr_5fr] md:gap-14 md:py-20`}>
         <div id="problem">
           <Eyebrow>{t("home.guide")}</Eyebrow>
-          <h2 className="mt-4 max-w-md text-3xl leading-tight whitespace-pre-line sm:text-4xl lg:text-5xl">
+          <h2 className="mt-4 text-3xl leading-tight text-balance whitespace-pre-line sm:text-4xl xl:text-5xl">
             {t("home.registrationDeadlineTitle")}
           </h2>
           <p className="mt-4 max-w-md text-pretty text-muted-foreground">
