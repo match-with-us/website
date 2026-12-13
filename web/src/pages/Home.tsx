@@ -127,20 +127,20 @@ function Hero({ today, canSignIn }: { today: string; canSignIn: boolean }) {
       >
         <div className="relative z-10 min-w-0">
           <div className="mb-5 hidden sm:block">
-            <Eyebrow>{t("home.label")}</Eyebrow>
+            <Eyebrow>{t("home.heroLabel")}</Eyebrow>
           </div>
           <h1
             className={`text-[2.5rem] leading-[1.14] min-[360px]:text-[2.75rem] sm:text-6xl md:text-5xl lg:text-6xl ${lang === "en" ? "tracking-tight xl:text-[4.25rem]" : "xl:text-7xl"}`}
           >
-            {t("home.titleFirst")}
+            {t("home.heroTitle")}
             <br />
-            <span className="text-primary dark:text-sidebar-primary">{t("home.titleLast")}</span>
+            <span className="text-primary dark:text-sidebar-primary">{t("home.heroAccent")}</span>
           </h1>
           <PaperPlane
             className={`pointer-events-none absolute -top-4 -right-2 sm:right-8 sm:w-32 md:hidden ${lang === "en" ? "hidden w-14 min-[390px]:block min-[440px]:w-24" : "w-20 min-[390px]:w-26"}`}
           />
           <p className="mt-3 max-w-md text-sm text-muted-foreground sm:mt-5 sm:text-lg">
-            {canSignIn ? t("home.introduction") : t("home.guestIntroduction")}
+            {canSignIn ? t("home.heroDescription") : t("home.guestHeroDescription")}
           </p>
           <Search />
         </div>
@@ -178,7 +178,7 @@ function Recent() {
         <p className="flex flex-wrap gap-x-4 border-y border-t-foreground py-5 text-muted-foreground">
           {t("home.noEvents")}
           <AppLink href="/competition?status=ended" className="text-link hover:underline">
-            {t("home.archive")}
+            {t("home.browseArchive")}
           </AppLink>
         </p>
       ) : recent.data ? (
@@ -239,7 +239,7 @@ function Formats() {
   return (
     <section id="formats" className={`${section} pt-5 pb-12 md:pb-20`}>
       <Eyebrow>{t("home.discover")}</Eyebrow>
-      <h2 className="mt-3 mb-6 text-3xl sm:text-4xl">{t("home.formatsTitle")}</h2>
+      <h2 className="mt-3 mb-6 text-3xl sm:text-4xl">{t("home.exploreFormatsTitle")}</h2>
       <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
         {formats.map(([key, illustration]) => (
           <AppLink
@@ -281,15 +281,22 @@ function Formats() {
 
 function Guide({ signedIn, canSignIn }: Access) {
   const { t } = useLocale();
+  const steps = [
+    "searchTips",
+    "compareDeadlines",
+    canSignIn || signedIn ? "teamSchedule" : "discussWithTeam",
+  ] as const;
   return (
     <section id="solution" className="border-y bg-muted/50">
       <div className={`${section} grid gap-7 py-12 md:grid-cols-[4fr_5fr] md:gap-14 md:py-20`}>
         <div id="problem">
           <Eyebrow>{t("home.guide")}</Eyebrow>
           <h2 className="mt-4 max-w-md text-3xl leading-tight whitespace-pre-line sm:text-4xl lg:text-5xl">
-            {t("home.problemTitle")}
+            {t("home.registrationDeadlineTitle")}
           </h2>
-          <p className="mt-4 max-w-md text-pretty text-muted-foreground">{t("home.problemBody")}</p>
+          <p className="mt-4 max-w-md text-pretty text-muted-foreground">
+            {t("home.registrationDeadlineBody")}
+          </p>
           <AppLink
             href={signedIn ? "/dashboard" : "/#calendar"}
             className="mt-6 inline-flex items-center gap-2 py-2 text-sm text-link hover:underline"
@@ -299,24 +306,22 @@ function Guide({ signedIn, canSignIn }: Access) {
           </AppLink>
         </div>
         <ol className="divide-y">
-          {(["explore", "compare", canSignIn || signedIn ? "follow" : "save"] as const).map(
-            (key, i) => (
-              <li className="flex items-start gap-4 py-5 first:pt-0 last:pb-0 sm:gap-7" key={key}>
-                <span
-                  aria-hidden="true"
-                  className="font-serif text-xl font-semibold tabular-nums text-link"
-                >
-                  0{i + 1}
-                </span>
-                <div className="space-y-2">
-                  <h3>{t(`home.${key}Title`)}</h3>
-                  <p className="max-w-prose text-pretty text-muted-foreground">
-                    {t(`home.${key}Body`)}
-                  </p>
-                </div>
-              </li>
-            ),
-          )}
+          {steps.map((key, i) => (
+            <li className="flex items-start gap-4 py-5 first:pt-0 last:pb-0 sm:gap-7" key={key}>
+              <span
+                aria-hidden="true"
+                className="font-serif text-xl font-semibold tabular-nums text-link"
+              >
+                0{i + 1}
+              </span>
+              <div className="space-y-2">
+                <h3>{t(`home.${key}Title`)}</h3>
+                <p className="max-w-prose text-pretty text-muted-foreground">
+                  {t(`home.${key}Body`)}
+                </p>
+              </div>
+            </li>
+          ))}
         </ol>
       </div>
     </section>
@@ -472,10 +477,10 @@ function Invitation({ signedIn, canSignIn }: Access) {
         <PaperPlane className="absolute top-1/2 -left-7 -z-10 hidden w-40 -translate-y-1/2 lg:block" />
         <div className="max-w-xl space-y-3">
           <h2 className="text-2xl sm:text-3xl">
-            {share ? t("home.shareTitle") : t("home.archiveTitle")}
+            {share ? t("home.shareNoticeTitle") : t("home.prepareForContestTitle")}
           </h2>
           <p className="text-background/85">
-            {share ? t("home.shareBody") : t("home.archiveBody")}
+            {share ? t("home.shareNoticeBody") : t("home.prepareForContestBody")}
           </p>
         </div>
         <AppLink
@@ -485,7 +490,7 @@ function Invitation({ signedIn, canSignIn }: Access) {
             className: "gap-2 px-3 tracking-normal normal-case sm:px-5 sm:text-sm",
           })}
         >
-          {share ? t("home.shareAction") : t("home.archive")}
+          {share ? t("home.shareNoticeAction") : t("home.browseArchive")}
           <IconArrowRight aria-hidden="true" className="size-4" />
         </AppLink>
       </section>

@@ -131,7 +131,7 @@ export async function loadPage(here: string): Promise<PageData> {
   try {
     if (path === "/") {
       await homeData(page, "global");
-      page.description = t.home.introduction;
+      page.description = t.home.heroDescription;
     } else if (path === "/dashboard") {
       await homeData(page, "personal");
       page.title = t.navigation.dashboard;

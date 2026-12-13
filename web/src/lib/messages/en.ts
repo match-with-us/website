@@ -1,7 +1,7 @@
 export default {
   calendar: {
-    lookAhead: "Look ahead",
-    next: "Up next",
+    viewNextMonth: "Look ahead",
+    upNext: "Up next",
     zone: "Shanghai",
     show: "Show calendar",
     hide: "Hide calendar",
@@ -17,7 +17,7 @@ export default {
     nextMonth: "Next month",
     previousMonth: "Previous month",
     loading: "Loading agenda…",
-    empty: "No competitions start or end on this day.",
+    emptyDay: "No competitions start or end on this day.",
     starts: "Starts",
     ends: "Ends",
   },
@@ -127,7 +127,7 @@ export default {
     continue: "Continue with university",
     browse: "Continue browsing",
     username: "Username",
-    usernameHint: "3–32 lowercase letters, numbers or underscores.",
+    usernameRequirements: "3–32 lowercase letters, numbers or underscores.",
     displayName: "Display name",
     showSchool: "Show my university on public listings",
     saved: "Profile saved.",
@@ -197,11 +197,11 @@ export default {
     moderated: "Moderated",
     publishedBy: "Published by {{displayName}} · @{{username}}",
     notes: "Competition notes",
-    checkSources: "See the original notices for full requirements.",
+    organizerRequirements: "See the original notices for full requirements.",
     register: "Register with organizer",
     unfollow: "Unfollow",
     follow: "Follow competition",
-    withdrawPrompt: "Withdraw this competition from public listings?",
+    withdrawConfirmation: "Withdraw this competition from public listings?",
     republish: "Republish",
     withdraw: "Withdraw competition",
   },
@@ -224,11 +224,11 @@ export default {
     total_one: "{{count}} competition",
   },
   home: {
-    label: "University competition calendar",
-    titleFirst: "Find your next",
-    titleLast: "competition.",
-    introduction: "Check the dates and save your favorites.",
-    guestIntroduction:
+    heroLabel: "University competition calendar",
+    heroTitle: "Find your next",
+    heroAccent: "competition.",
+    heroDescription: "Check the dates and save your favorites.",
+    guestHeroDescription:
       "Browse university competitions and check the dates. Campus sign-in is not available yet.",
     placeholder: "Title or organizer",
     bySubject: "Subjects",
@@ -239,9 +239,9 @@ export default {
     recent: "On the calendar",
     all: "All competitions",
     noEvents: "No competitions are in progress or coming up.",
-    archive: "Browse past competitions",
+    browseArchive: "Browse past competitions",
     discover: "Explore by format",
-    formatsTitle: "What would you like to try?",
+    exploreFormatsTitle: "What would you like to try?",
     academic: "Problem solving",
     academicBody: "Test a proof or turn a puzzle into a program.",
     research: "Research",
@@ -251,20 +251,20 @@ export default {
     entrepreneurship: "Startups",
     entrepreneurshipBody: "Meet potential customers and pitch a solution.",
     guide: "Your field guide",
-    problemTitle: "The contest is next month. Entries close today?",
-    problemBody:
+    registrationDeadlineTitle: "The contest is next month. Entries close today?",
+    registrationDeadlineBody:
       "The poster in the group chat gives the contest dates. Five screens up, a separate notice from your department says you need to enter a campus qualifier first.",
-    exploreTitle: "Search with what you remember",
-    exploreBody:
+    searchTipsTitle: "Search with what you remember",
+    searchTipsBody:
       "Try the organizer’s name or a few words from the poster. Narrow the results by subject and competition type.",
-    compareTitle: "Separate the deadlines",
-    compareBody:
+    compareDeadlinesTitle: "Separate the deadlines",
+    compareDeadlinesBody:
       "Open the organizer’s notice from the listing and check when entries close. If your school runs a qualifier, look up its deadline too. Write down the earlier date.",
-    followTitle: "Check for clashes before you commit",
-    followBody:
+    teamScheduleTitle: "Check for clashes before you commit",
+    teamScheduleBody:
       "Follow a few competitions to see their start and end dates together on your calendar. Agree on the days your team can set aside.",
-    saveTitle: "Share a shortlist",
-    saveBody:
+    discussWithTeamTitle: "Share a shortlist",
+    discussWithTeamBody:
       "Send your team the competition page so everyone has the schedule and the original notice.",
     checklist: "Entry checklist",
     checkTitle: "One last check with your team.",
@@ -293,12 +293,13 @@ export default {
     bulletinBody:
       "Pick a few upcoming contests for your weekly roundup. Include the listing links so classmates can check the rules and entry requirements.",
     bulletinLink: "See upcoming contests",
-    shareTitle: "Seen a call for entries?",
-    shareBody:
+    shareNoticeTitle: "Seen a call for entries?",
+    shareNoticeBody:
       "Give the next team a head start. Share the original notice, organizer and schedule with other students.",
-    shareAction: "Share a competition",
-    archiveTitle: "Preparing for next season?",
-    archiveBody: "Read last year’s notices to see what teams submitted and how much time they had.",
+    shareNoticeAction: "Share a competition",
+    prepareForContestTitle: "Preparing for next season?",
+    prepareForContestBody:
+      "Read last year’s notices to see what teams submitted and how much time they had.",
     faqTitle: "Common questions",
     browseQuestion: "Can I browse without an account?",
     browseAnswer:

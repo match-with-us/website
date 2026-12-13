@@ -112,7 +112,7 @@ function DayPreview({ calendar }: { calendar: CalendarState }) {
             change(parseDate(focusDay).set({ day: 1 }).add({ months: 1 }).toString(), false)
           }
         >
-          {t("calendar.lookAhead")}
+          {t("calendar.viewNextMonth")}
         </button>
       </div>
     );
@@ -135,7 +135,7 @@ function DayPreview({ calendar }: { calendar: CalendarState }) {
               {event.title}
             </span>
             <span className="block text-xs text-muted-foreground">
-              {focusDay !== day && <>{t("calendar.next")} · </>}
+              {focusDay !== day && <>{t("calendar.upNext")} · </>}
               <EventMoment event={event} />
             </span>
           </span>

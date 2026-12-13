@@ -78,7 +78,7 @@ function ProfileForm({ user }: { user: PublicProfile }) {
           aria-describedby="handle-help"
         />
       </Field>
-      <small id="handle-help">{t("account.usernameHint")}</small>
+      <small id="handle-help">{t("account.usernameRequirements")}</small>
       <Field>
         <FieldLabel htmlFor="displayName">{t("account.displayName")}</FieldLabel>
         <Input

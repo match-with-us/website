@@ -158,7 +158,7 @@ function Agenda({
               <IconCalendarMonth stroke={1.4} size={36} aria-hidden="true" />
               <p>
                 {selected
-                  ? t("calendar.empty")
+                  ? t("calendar.emptyDay")
                   : personal && !items.length && thisMonth
                     ? t("home.empty")
                     : t("calendar.emptyMonth")}

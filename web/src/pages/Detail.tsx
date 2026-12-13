@@ -114,7 +114,9 @@ export function Detail({ id }: { id: string }) {
                 <AlertDialogContent>
                   <AlertDialogHeader>
                     <AlertDialogTitle>{t("detail.withdraw")}</AlertDialogTitle>
-                    <AlertDialogDescription>{t("detail.withdrawPrompt")}</AlertDialogDescription>
+                    <AlertDialogDescription>
+                      {t("detail.withdrawConfirmation")}
+                    </AlertDialogDescription>
                   </AlertDialogHeader>
                   <AlertDialogFooter>
                     <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
@@ -137,7 +139,7 @@ export function Detail({ id }: { id: string }) {
       </div>
       <section className="space-y-3">
         <h2>{t("editor.sources")}</h2>
-        <p className="text-sm text-muted-foreground">{t("detail.checkSources")}</p>
+        <p className="text-sm text-muted-foreground">{t("detail.organizerRequirements")}</p>
         <ol className="list-inside list-decimal space-y-2">
           {c.sources.map((source, i) => (
             <li key={source.url + i}>
