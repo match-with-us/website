@@ -2,6 +2,21 @@ import { parseDateTime, toZoned } from "@internationalized/date";
 import type { Competition, Endpoint } from "./api";
 export const calendarZone = "Asia/Shanghai";
 
+type ScheduleBounds = Record<
+  "start" | "end" | "registrationStart" | "registrationEnd",
+  Endpoint | string | null
+>;
+
+// Both the editor's local date strings and persisted instants use the same completeness rule.
+export function hasAutomaticStatus({
+  start,
+  end,
+  registrationStart,
+  registrationEnd,
+}: ScheduleBounds) {
+  return Boolean(start && end && !!registrationStart === !!registrationEnd);
+}
+
 // SSR shares these across requests, so bound the cache as event time zones vary.
 const formatters = new Map<string, Intl.DateTimeFormat>();
 export function dateFormatter(locale: string, options: Intl.DateTimeFormatOptions) {
@@ -37,7 +52,7 @@ export function formatZoneOffset(zone: string, date: Date) {
   return offset === "GMT" ? "UTC+00:00" : offset?.replace("GMT", "UTC");
 }
 
-export function endpointInput(e: Endpoint | undefined, zone: string) {
+export function endpointInput(e: Endpoint | null | undefined, zone: string) {
   if (!e) return "";
   return dateFormatter("sv-SE", {
     timeZone: zone,
@@ -52,20 +67,20 @@ export function endpointInput(e: Endpoint | undefined, zone: string) {
     .format(new Date(e.at))
     .replace(" ", "T");
 }
-export function makeEndpoint(value: string, zone: string, original?: Endpoint): Endpoint {
+export function makeEndpoint(value: string, zone: string, original?: Endpoint | null): Endpoint {
   // Preserve precision and the selected side of a repeated local hour.
   if (original && endpointInput(original, zone) === value) return original;
   return { at: toZoned(parseDateTime(value), zone, "reject").toAbsoluteString() };
 }
 
 export function nextStatusRefresh(
-  items: Pick<Competition, "start" | "end" | "status">[],
+  items: Pick<Competition, "nextTransitionAt">[],
   now = Date.now(),
 ) {
   let delay = 30_000;
   for (const event of items) {
-    if (event.status === "ended") continue;
-    const boundary = Date.parse((event.status === "ongoing" ? event.end : event.start).at);
+    if (!event.nextTransitionAt) continue;
+    const boundary = Date.parse(event.nextTransitionAt);
     if (boundary > now) delay = Math.min(delay, boundary - now + 100);
   }
   return delay;

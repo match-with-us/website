@@ -1,8 +1,9 @@
 import { expect, test } from "@playwright/test";
 import en from "../../web/src/lib/messages/en";
+import zh from "../../web/src/lib/messages/zh-CN";
 import { campusLogin, origin } from "./campus";
 
-test("publish, discover, sign in, follow, edit and withdraw", async ({
+test("publish, discover, sign in, follow, edit and unpublish", async ({
 	page,
 	browser,
 }, info) => {
@@ -327,4 +328,93 @@ test("publish, discover, sign in, follow, edit and withdraw", async ({
 	} finally {
 		await visitor.close();
 	}
+});
+
+test("save a private competition, publish with one deadline and find it by hashtag", async ({
+	page,
+	request,
+}, info) => {
+	const mobile = info.project.name === "mobile";
+	const t = mobile ? zh : en;
+	const tag = `星桥杯${Date.now()}`;
+	const title = `${tag} Qualifier`;
+	await page.goto("/competition/new");
+	await campusLogin(page, "editor");
+	await expect(page).toHaveURL(/\/competition\/new$/);
+	if (mobile) {
+		await page
+			.context()
+			.addCookies([{ name: "mwu_lang", value: "zh-CN", url: origin }]);
+		await page.reload();
+	}
+	await page.getByLabel(t.editor.title, { exact: true }).fill(title);
+	await page.locator("#registrationEnd-date").fill("2099-07-31");
+	const hashtag = page.getByLabel(t.hashtags.label, { exact: true });
+	await hashtag.fill(`#${tag}`);
+	await hashtag.press("Enter");
+	await page.getByRole("button", { name: t.editor.savePrivate }).click();
+	await expect(page.getByRole("heading", { name: title })).toBeVisible();
+	const path = new URL(page.url()).pathname;
+	expect((await request.get(path)).status()).toBe(404);
+	await page.goto("/competition?scope=authored");
+	await page
+		.getByRole("link", { name: t.directory.unpublished, exact: true })
+		.click();
+	await expect(page).toHaveURL(/published=false/);
+	await page.getByRole("link", { name: new RegExp(title) }).click();
+	await page.getByRole("link", { name: t.editor.edit }).click();
+	await expect(page.locator("#registrationEnd-date")).toHaveValue("2099-07-31");
+	await page
+		.getByLabel(t.editor.summary, { exact: true })
+		.fill("Open to student teams.");
+	await page
+		.getByLabel(t.editor.organizer, { exact: true })
+		.fill("Physics Society");
+	for (const id of ["tag-discipline-physics", "tag-type-academic"]) {
+		await page.locator(`label[for="${id}"]`).getByRole("checkbox").check();
+	}
+	await page.getByRole("button", { name: t.editor.manualStatus }).click();
+	await page
+		.getByRole("menuitemradio", { name: t.directory.registration })
+		.click();
+	await page.getByRole("button", { name: t.editor.publish }).click();
+	await expect(page).toHaveURL(origin + path);
+	await expect(
+		page.getByText(t.directory.registration, { exact: true }),
+	).toBeVisible();
+	await expect(page.getByText(t.detail.noSources)).toBeVisible();
+	expect((await request.get(path)).status()).toBe(200);
+	await page.getByRole("link", { name: `#${tag}`, exact: true }).click();
+	await expect(page).toHaveURL(
+		(url) => url.searchParams.get("hashtag") === tag,
+	);
+	await expect(page.getByRole("heading", { name: title })).toBeVisible();
+	await page.goto("/competition");
+	const filters = page.getByRole("button", {
+		name: t.directory.filters,
+		exact: true,
+	});
+	if (await filters.isVisible()) await filters.click();
+	await hashtag.fill(tag.slice(0, -1));
+	await page.getByRole("button", { name: `#${tag}`, exact: true }).click();
+	await expect(page).toHaveURL(
+		(url) => url.searchParams.get("hashtag") === tag,
+	);
+	await page.getByRole("link", { name: new RegExp(title) }).click();
+	for (const name of [t.detail.withdraw, t.detail.delete]) {
+		await page.getByRole("button", { name, exact: true }).click();
+		await page
+			.getByRole("alertdialog")
+			.getByRole("button", { name, exact: true })
+			.click();
+		await expect(page.getByRole("alertdialog")).toHaveCount(0);
+		if (name === t.detail.withdraw) {
+			await expect(
+				page.getByText(t.detail.private, { exact: true }),
+			).toBeVisible();
+			expect((await request.get(path)).status()).toBe(404);
+		}
+	}
+	await expect(page).toHaveURL(/published=false/);
+	expect((await page.request.get(path)).status()).toBe(404);
 });

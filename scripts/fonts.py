@@ -36,7 +36,7 @@ def interface_characters():
     # Intl provides the weekday and month labels separately from our catalogs.
     text = "简体中文星期周一二三四五六日七八九十年月号〇零   —–·©"
     for source in (
-        MESSAGES / "zh-CN.ts", MESSAGES / "en.ts",
+        *MESSAGES.glob("*.ts"),
         ROOT / "deploy/development.yaml", ROOT / "deploy/e2e.yaml",
         *(ROOT / "web/migrations").glob("*.sql"),
         *(ROOT / "web/src/components").rglob("*.tsx"),

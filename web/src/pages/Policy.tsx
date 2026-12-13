@@ -8,6 +8,7 @@ export function Policy({ kind }: { kind: "privacy" | "terms" }) {
     ? [
         [t("account.identity"), t("policy.identityBody")],
         [t("policy.profileTitle"), t("policy.profileBody")],
+        [t("policy.importTitle"), t("policy.importBody")],
         [t("policy.preferencesTitle"), t("policy.preferencesBody")],
       ]
     : [
@@ -19,7 +20,6 @@ export function Policy({ kind }: { kind: "privacy" | "terms" }) {
     <Page className="max-w-3xl">
       <article className="typeset">
         <h1>{privacy ? t("policy.privacy") : t("policy.terms")}</h1>
-        <p>{t("policy.draft")}</p>
         {content.map(([heading, body]) => (
           <section key={heading}>
             <h2>{heading}</h2>

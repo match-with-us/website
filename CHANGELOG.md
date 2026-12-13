@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.4.0
+
+- [Import notices with an external assistant](docs/guides/import.md) over remote MCP. Authorize creation through the website, review up to ten independent competitions per submission and revoke access from Security.
+- Save incomplete competitions privately. Unpublish and republish under the same URL while retaining follows. Authors can permanently delete any unpublished competition and its follows.
+- Add registration times and a fourth calendar status. When dates are incomplete the author can select the current status. Public sources are optional and can be text citations.
+- Reuse custom hashtags across independent rounds, with suggestions and shareable filters alongside existing disciplines and types.
+- **Upgrade required.** [Migration 00003](web/migrations/00003_publication.sql) converts previously withdrawn entries to unpublished. API consumers must handle missing time boundaries, optional sources, new calendar kinds and the registration status. [Back up before upgrading](docs/guides/deployment.md#prepare-an-upgrade).
+
 ## 0.3.2
 
 [Release notes](https://github.com/match-with-us/website/releases/tag/v0.3.2) · 2026-12-13

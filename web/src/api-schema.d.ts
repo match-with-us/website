@@ -198,6 +198,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/hashtags": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Suggest visible hashtags matching a prefix */
+        get: operations["suggestHashtags"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/competitions": {
         parameters: {
             query?: never;
@@ -212,7 +229,7 @@ export interface paths {
         get: operations["listCompetitions"];
         put?: never;
         /**
-         * Publish a sourced competition
+         * Save or publish a competition
          * @description Competition writes require a signed-in account with a completed profile.
          */
         post: operations["createCompetition"];
@@ -234,7 +251,8 @@ export interface paths {
         /** Replace the author's competition and its sources and tags */
         put: operations["editCompetition"];
         post?: never;
-        delete?: never;
+        /** Permanently remove an unpublished competition and its follows */
+        delete: operations["deleteUnpublishedCompetition"];
         options?: never;
         head?: never;
         patch?: never;
@@ -258,6 +276,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/competitions/{id}/publication": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Publish or unpublish a competition owned by the caller */
+        put: operations["setPublication"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/competitions/{id}/withdrawal": {
         parameters: {
             query?: never;
@@ -266,10 +301,16 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Withdraw one of the caller's competitions */
+        /**
+         * Compatibility alias for setting published to false
+         * @deprecated
+         */
         put: operations["withdrawCompetition"];
         post?: never;
-        /** Clear the author's withdrawal while preserving any moderation decision */
+        /**
+         * Compatibility alias for setting published to true
+         * @deprecated
+         */
         delete: operations["republishCompetition"];
         options?: never;
         head?: never;
@@ -283,7 +324,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Read start and end markers in a Shanghai calendar month */
+        /** Read known registration and competition boundaries in a Shanghai calendar month */
         get: operations["getCalendar"];
         put?: never;
         post?: never;
@@ -361,54 +402,66 @@ export interface components {
              */
             at: string;
         };
-        Source: {
-            /**
-             * Format: uri
-             * @description HTTP or HTTPS URL without embedded credentials.
-             */
-            url: string;
+        /** @description Supply a non-empty URL, a text citation, or both. */
+        SourceInput: {
+            /** @description HTTP or HTTPS URL without embedded credentials, or empty for a text citation. */
+            url?: string;
             label?: string;
         };
+        Source: WithRequired<components["schemas"]["SourceInput"], "url" | "label">;
         /** @enum {string} */
-        Status: "upcoming" | "ongoing" | "ended";
+        Status: "upcoming" | "registration" | "ongoing" | "ended";
+        OptionalEndpoint: components["schemas"]["Endpoint"] | null;
+        OptionalStatus: components["schemas"]["Status"] | null;
         CompetitionSchedule: {
-            title: string;
-            organizer: string;
-            /**
-             * @description Named time zone for display. The offsets in start and end determine the instants.
-             * @default Asia/Shanghai
-             */
+            title?: string;
+            organizer?: string;
+            /** @default Asia/Shanghai */
             timezone: string;
-            start: components["schemas"]["Endpoint"];
-            end: components["schemas"]["Endpoint"];
+            start?: components["schemas"]["OptionalEndpoint"];
+            end?: components["schemas"]["OptionalEndpoint"];
+            registrationStart?: components["schemas"]["OptionalEndpoint"];
+            registrationEnd?: components["schemas"]["OptionalEndpoint"];
+            /** @description Defaults to true for creation. Edits preserve the current value when omitted. */
+            published?: boolean;
+            manualStatus?: components["schemas"]["OptionalStatus"];
+            hashtags?: string[];
         };
         TagKeys: string[];
-        /** @description The end is exclusive and must be later than the start. */
-        CompetitionInput: components["schemas"]["CompetitionSchedule"] & {
-            summary: string;
-            /** @description HTTP or HTTPS URL without embedded credentials, or an empty string. */
+        /** @description Unpublished entries can be partial. Publishing requires title, summary, organizer, discipline, type and enough dates for automatic status or an author-selected status. Interval ends are exclusive. */
+        CompetitionInput: components["schemas"]["CompetitionSchedule"] & components["schemas"]["CompetitionFields"] & {
+            sources?: components["schemas"]["SourceInput"][];
+        };
+        CompetitionFields: {
+            summary?: string;
             registrationUrl?: string;
             notes?: string;
-            sources: components["schemas"]["Source"][];
-            /** @description Use keys from /tags. The server derives status from the schedule. */
-            tags: {
-                discipline: components["schemas"]["TagKeys"];
-                type: components["schemas"]["TagKeys"];
+            tags?: {
+                discipline?: components["schemas"]["TagKeys"];
+                type?: components["schemas"]["TagKeys"];
             } & {
                 [key: string]: components["schemas"]["TagKeys"];
             };
         };
-        CompetitionSummary: components["schemas"]["CompetitionSchedule"] & {
+        CompetitionSummary: WithRequired<components["schemas"]["CompetitionSchedule"], "title" | "organizer" | "timezone" | "start" | "end" | "registrationStart" | "registrationEnd" | "published" | "manualStatus" | "hashtags"> & {
             /** Format: uuid */
             id: string;
-            status: components["schemas"]["Status"];
+            status: components["schemas"]["OptionalStatus"];
+            /** Format: date-time */
+            nextTransitionAt: string | null;
             followed: boolean;
+            /**
+             * @deprecated
+             * @description Inverse of published.
+             */
             withdrawn: boolean;
             moderated: boolean;
+            everPublished: boolean;
         };
-        Competition: components["schemas"]["CompetitionSummary"] & components["schemas"]["CompetitionInput"] & {
-            registrationUrl: string;
-            notes: string;
+        Competition: components["schemas"]["CompetitionSummary"] & WithRequired<components["schemas"]["CompetitionFields"], "summary" | "tags" | "registrationUrl" | "notes"> & {
+            sources: components["schemas"]["Source"][];
+            /** @description Private review notes, returned only to the author. */
+            review?: string;
             author: components["schemas"]["Author"];
             revision: number;
             /** Format: date-time */
@@ -430,7 +483,7 @@ export interface components {
             competitionId: string;
             title: string;
             /** @enum {string} */
-            kind: "start" | "end";
+            kind: "start" | "end" | "registrationStart" | "registrationEnd";
             /** Format: date */
             day: string;
             /** Format: date-time */
@@ -750,6 +803,29 @@ export interface operations {
             default: components["responses"]["Failure"];
         };
     };
+    suggestHashtags: {
+        parameters: {
+            query?: {
+                q?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Matching names without a leading hash */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string[];
+                };
+            };
+            default: components["responses"]["Failure"];
+        };
+    };
     listCompetitions: {
         parameters: {
             query?: {
@@ -757,13 +833,17 @@ export interface operations {
                 view?: "directory" | "dashboard";
                 /** @description Case-insensitive substring search across title, summary and organizer. */
                 q?: string;
+                /** @description Match any selected hashtag by normalized spelling. */
+                hashtag?: string;
+                /** @description Filter the authenticated author's listings by publication state. */
+                published?: boolean;
                 /** @description Discipline keys from /tags. */
                 discipline?: string;
                 /** @description Competition type keys from /tags. */
                 type?: string;
-                /** @description Filter by upcoming, ongoing or ended. Omitting this filter excludes ended competitions except in the authored scope. */
+                /** @description Filter by upcoming, registration, ongoing or ended. Omitting this filter excludes ended competitions except in the authored scope. */
                 status?: string;
-                /** @description Defaults to global. Personal lists followed competitions. Authored includes the caller's withdrawn and moderated competitions. Both personal and authored require a session. */
+                /** @description Defaults to global. Personal lists followed competitions. Authored includes the caller's unpublished and moderated competitions. Both personal and authored require a session. */
                 scope?: "global" | "personal" | "authored";
                 /** @description One-based page number. Defaults to 1. */
                 page?: number;
@@ -874,6 +954,31 @@ export interface operations {
             default: components["responses"]["Failure"];
         };
     };
+    deleteUnpublishedCompetition: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description The account that started this action. A different signed-in account returns 409 account_changed. */
+                "X-Match-User"?: components["parameters"]["ExpectedUser"];
+                "If-Match"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Failure"];
+        };
+    };
     followCompetition: {
         parameters: {
             query?: never;
@@ -913,6 +1018,37 @@ export interface operations {
         requestBody?: never;
         responses: {
             /** @description Success */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Failure"];
+        };
+    };
+    setPublication: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description The account that started this action. A different signed-in account returns 409 account_changed. */
+                "X-Match-User"?: components["parameters"]["ExpectedUser"];
+                "If-Match"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    published: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description Updated without affecting follows or moderation */
             204: {
                 headers: {
                     [name: string]: unknown;
@@ -997,3 +1133,6 @@ export interface operations {
         };
     };
 }
+type WithRequired<T, K extends keyof T> = T & {
+    [P in K]-?: T[P];
+};

@@ -62,7 +62,7 @@ export function EventMoment({ event }: { event: CalendarEvent }) {
   const { t, lang } = useLocale();
   return (
     <>
-      {t(event.kind === "start" ? "calendar.starts" : "calendar.ends")} ·{" "}
+      {t(`calendar.${event.kind}`)} ·{" "}
       {dateFormatter(lang, {
         hour: "2-digit",
         minute: "2-digit",

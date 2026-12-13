@@ -14,7 +14,10 @@ export function SourceFields({ initial }: { initial?: Competition["sources"] }) 
   );
   return (
     <section className="grid gap-5 border-t pt-6">
-      <h2>{t("editor.sources")}</h2>
+      <div className="space-y-2">
+        <h2>{t("editor.sources")}</h2>
+        <p className="text-sm text-muted-foreground">{t("editor.sourceHint")}</p>
+      </div>
       {rows.map((s, i) => (
         <div
           className="grid min-w-0 gap-3 @lg/editor:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_auto] @lg/editor:items-end"
@@ -30,7 +33,6 @@ export function SourceFields({ initial }: { initial?: Competition["sources"] }) 
               maxLength={4096}
               defaultValue={s.url}
               type="url"
-              required
               placeholder="https://"
             />
           </Field>

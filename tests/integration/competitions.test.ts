@@ -8,6 +8,7 @@ import type {
 } from "../../web/src/lib/api";
 import { handleApi } from "../../web/src/server/api";
 import { createSession, identify } from "../../web/src/server/auth";
+import { createUnpublishedCompetitions } from "../../web/src/server/competitions";
 import { getConfig } from "../../web/src/server/config";
 import { getSql, openSql } from "../../web/src/server/db";
 import { migrate } from "../../web/src/server/migrate";
@@ -29,7 +30,7 @@ async function member() {
 	return { id, cookie, username };
 }
 
-function draft(): CompetitionInput {
+function entry() {
 	return {
 		title: `Invitation ${randomUUID()}`,
 		summary: "Student contest",
@@ -43,7 +44,7 @@ function draft(): CompetitionInput {
 			{ url: "https://example.test/info", label: "FAQ" },
 		],
 		tags: { discipline: ["math", "physics"], type: ["research"] },
-	};
+	} satisfies CompetitionInput;
 }
 
 async function call<T = Competition>(
@@ -74,7 +75,7 @@ integration(
 	async () => {
 		const owner = await member();
 		const reader = await member();
-		const input = draft();
+		const input = entry();
 		const headers = {
 			"Idempotency-Key": randomUUID(),
 			"X-Match-User": owner.id,
@@ -84,7 +85,7 @@ integration(
 		const [first, next] = await Promise.all([publish(), publish()]);
 		expect(first).toEqual(next);
 		expect(first.notes).toBe(input.notes ?? "");
-		expect(first.start.at).toContain(".123456");
+		expect(first.start?.at).toContain(".123456");
 		expect(first.sources).toEqual(input.sources);
 		expect(first.tags).toEqual(input.tags);
 		await call(
@@ -129,7 +130,7 @@ integration(
 	"directory respects explicit empty facets and public school consent",
 	async () => {
 		const { cookie, id, username } = await member();
-		const input = draft();
+		const input = entry();
 		const item = await call("", cookie, "POST", input, 201);
 		expect(item.author).toEqual({ id, username, displayName: "Alias" });
 		const query = `?q=${encodeURIComponent(input.title)}`;
@@ -164,7 +165,7 @@ integration(
 	async () => {
 		const owner = await member();
 		const reader = await member();
-		const item = await call("", owner.cookie, "POST", draft(), 201);
+		const item = await call("", owner.cookie, "POST", entry(), 201);
 		const path = `/${item.id}`;
 		const calendar = async (month: string) => {
 			const response = await handleApi(
@@ -228,6 +229,154 @@ integration(
 );
 
 integration(
+	"partial entries stay private until a validated publish, and deleting an unpublished entry removes its follows",
+	async () => {
+		const author = await member();
+		const reader = await member();
+		const input = entry();
+		const label = `Cup${randomUUID().slice(0, 8)}`;
+		const prefix = label.toLowerCase();
+		const query = `?hashtag=%23${prefix}`;
+		const suggestions = async () => {
+			const result = await handleApi(
+				new Request(`https://app.test/api/v1/hashtags?q=${prefix}`),
+			);
+			expect(result.status).toBe(200);
+			return result.json();
+		};
+		const item = await call(
+			"",
+			author.cookie,
+			"POST",
+			{ published: false, hashtags: [`#${label}`] },
+			201,
+		);
+		const path = `/${item.id}`;
+		expect(item).toMatchObject({
+			published: false,
+			everPublished: false,
+			status: null,
+			title: "",
+			sources: [],
+			tags: { type: [], discipline: [] },
+		});
+		await call(path, reader.cookie, "GET", undefined, 404);
+		await call(`${path}/follow`, reader.cookie, "PUT", undefined, 404);
+		await call(`${path}/withdrawal`, author.cookie, "DELETE", undefined, 400);
+		await call(
+			`${path}/publication`,
+			author.cookie,
+			"PUT",
+			{ published: true },
+			400,
+		);
+		await call(path, reader.cookie, "DELETE", undefined, 404);
+		expect(await suggestions()).toEqual([]);
+		expect((await call<CompetitionPage>(query)).items).toEqual([]);
+		expect(
+			(
+				await call<CompetitionPage>(
+					`${query}&scope=authored&published=false`,
+					author.cookie,
+				)
+			).items,
+		).toEqual([item]);
+
+		const updated = await call(path, author.cookie, "PUT", {
+			...input,
+			hashtags: [label],
+			sources: [{ label: "Club notice" }],
+			start: null,
+			end: null,
+			manualStatus: "upcoming",
+		});
+		expect(updated.published).toBe(false);
+		const publication = `${path}/publication`;
+		await call(publication, author.cookie, "PUT", { published: true }, 409, {
+			"If-Match": `"${item.revision}"`,
+		});
+		await call(publication, author.cookie, "PUT", { published: true }, 204, {
+			"If-Match": `"${updated.revision}"`,
+		});
+		await call(path, author.cookie, "DELETE", undefined, 409);
+		const detail = await call(path);
+		expect(detail).toMatchObject({
+			id: item.id,
+			everPublished: true,
+			status: "upcoming",
+			hashtags: [label],
+			sources: [{ label: "Club notice", url: "" }],
+		});
+		expect(await suggestions()).toEqual([label]);
+		expect(
+			(await call<CompetitionPage>(`${query}&discipline=math`)).items,
+		).toEqual([detail]);
+		await call(`${path}/follow`, reader.cookie, "PUT", undefined, 204);
+		await call(publication, author.cookie, "PUT", { published: false }, 204);
+		expect(await suggestions()).toEqual([]);
+		await call(path, author.cookie, "DELETE", undefined, 409, {
+			"If-Match": `"${detail.revision}"`,
+		});
+		await call(path, author.cookie, "DELETE", undefined, 204);
+		await call(path, author.cookie, "GET", undefined, 404);
+		expect(
+			(
+				await getSql()`SELECT FROM competition_follows WHERE competition_id = ${item.id}`
+			).count,
+		).toBe(0);
+	},
+);
+
+integration(
+	"related imports are atomic, retry-safe and independently publishable",
+	async () => {
+		const owner = await member();
+		const key = randomUUID();
+		const hashtags = [`Cup${randomUUID().slice(0, 8)}`];
+		const first = { title: "Qualifier", hashtags, review: "Confirm organizer" };
+		const second = { title: "Semifinal", hashtags };
+		const final = { title: "Final", hashtags };
+		const submit = (item: unknown) =>
+			createUnpublishedCompetitions(owner.id, key, [first, item, final]);
+		await expect(
+			submit({ ...second, tags: { type: ["unknown"] } }),
+		).rejects.toThrow("invalid_tags");
+		expect(
+			(await call<CompetitionPage>("?scope=authored", owner.cookie)).total,
+		).toBe(0);
+		const [ids, retry] = await Promise.all([submit(second), submit(second)]);
+		expect(ids).toEqual(retry);
+		expect(ids).toHaveLength(3);
+		await expect(submit(first)).rejects.toThrow("conflict");
+		const [a, b, c] = ids.map((id) => `/${id}`);
+		expect(await call(a, owner.cookie)).toMatchObject({
+			...first,
+			published: false,
+		});
+		const saved = await call(a, owner.cookie, "PUT", { ...entry(), hashtags });
+		expect(saved.review).toBe(first.review);
+		await call(
+			`${a}/publication`,
+			owner.cookie,
+			"PUT",
+			{ published: true },
+			204,
+		);
+		expect(await call(a)).not.toHaveProperty("review");
+		await call(b, owner.cookie, "DELETE", undefined, 204);
+		await expect(submit(second)).rejects.toThrow("conflict");
+		await call(b, owner.cookie, "GET", undefined, 404);
+		await call(c, "", "GET", undefined, 404);
+		expect((await call(c, owner.cookie)).title).toBe(final.title);
+		const visible = await call<CompetitionPage>(`?hashtag=${hashtags[0]}`);
+		expect(visible.items.map((item) => item.id)).toEqual([ids[0]]);
+		expect(
+			(await call<CompetitionPage>("?scope=authored", owner.cookie)).total,
+		).toBe(2);
+	},
+);
+
+integration(
 	"dashboard limits each scope to the first five entries in directory order",
 	async () => {
 		const { id, cookie } = await member();
@@ -272,11 +421,25 @@ integration(
 			const [{ id }] = await db`INSERT INTO users DEFAULT VALUES RETURNING id`;
 			await db`INSERT INTO competitions(author_id,title,summary,organizer,timezone,start_date,end_date)
       VALUES (${id},'DST','Spring','University','America/New_York','2024-03-10','2024-03-10')`;
+			await db`UPDATE competitions SET withdrawn_at = now()`;
 			await Promise.all([migrate(url), migrate(url)]);
-			const [row] = await db`SELECT starts_at,ends_at FROM competitions`;
+			const [row] =
+				await db`SELECT starts_at,ends_at, published, ever_published FROM competitions`;
+			expect(row).toMatchObject({ published: false, ever_published: true });
 			expect(row.starts_at.toISOString()).toBe("2024-03-10T05:00:00.000Z");
 			expect(row.ends_at.toISOString()).toBe("2024-03-11T04:00:00.000Z");
 			await db.begin(async (tx) => {
+				await tx`UPDATE competitions SET starts_at=now()+interval '1 day',ends_at=now()+interval '2 days',
+				registration_starts_at=now(),registration_ends_at=now()+interval '1 hour'`;
+				expect(
+					(
+						await tx`SELECT status, next_transition_at = registration_ends_at AS closes FROM competition_schedule`
+					)[0],
+				).toMatchObject({ status: "registration", closes: true });
+				await tx`UPDATE competitions SET registration_starts_at=NULL, registration_ends_at=now(),manual_status='registration',starts_at=NULL,ends_at=NULL`;
+				expect(
+					(await tx`SELECT status FROM competition_schedule`)[0].status,
+				).toBe("upcoming");
 				await tx`UPDATE competitions SET starts_at=now(),ends_at=now()+interval '1 hour'`;
 				expect(
 					(await tx`SELECT status FROM competition_schedule`)[0].status,

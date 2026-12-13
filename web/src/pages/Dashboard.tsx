@@ -12,7 +12,7 @@ import {
   useCalendar,
 } from "@/components/Calendar";
 import { AppLink, ErrorNotice, Eyebrow, Page } from "@/components/common";
-import { ScheduleRange } from "@/components/EventRows";
+import { primaryDate, ScheduleRange } from "@/components/EventRows";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { type CalendarEvent, type CompetitionSummary, useCompetitionPage } from "@/lib/api";
@@ -191,7 +191,7 @@ function Agenda({
 }
 
 function ShortList({ items }: { items: CompetitionSummary[] }) {
-  const { lang } = useLocale();
+  const { lang, t } = useLocale();
   const date = new Intl.DateTimeFormat(lang, {
     month: "short",
     day: "numeric",
@@ -199,22 +199,31 @@ function ShortList({ items }: { items: CompetitionSummary[] }) {
   });
   return (
     <ul className="divide-y">
-      {items.map((item) => (
-        <li key={item.id}>
-          <AppLink
-            href={`/competition/${item.id}`}
-            className="flex items-baseline gap-3 py-3.5 hover:underline"
-          >
-            <time
-              dateTime={item.start.at}
-              className="shrink-0 text-xs tabular-nums text-muted-foreground"
+      {items.map((item) => {
+        const instant = primaryDate(item)?.at;
+        return (
+          <li key={item.id}>
+            <AppLink
+              href={`/competition/${item.id}`}
+              className="flex items-baseline gap-3 py-3.5 hover:underline"
             >
-              {date.format(new Date(item.start.at))}
-            </time>
-            <span className="truncate font-content">{item.title}</span>
-          </AppLink>
-        </li>
-      ))}
+              {instant ? (
+                <time
+                  dateTime={instant}
+                  className="shrink-0 text-xs tabular-nums text-muted-foreground"
+                >
+                  {date.format(new Date(instant))}
+                </time>
+              ) : (
+                <span className="shrink-0 text-xs text-muted-foreground">
+                  {t("detail.noSchedule")}
+                </span>
+              )}
+              <span className="truncate font-content">{item.title}</span>
+            </AppLink>
+          </li>
+        );
+      })}
     </ul>
   );
 }

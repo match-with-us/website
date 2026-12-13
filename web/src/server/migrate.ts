@@ -1,7 +1,7 @@
 import { getConfig } from "./config";
 import { openSql } from "./db";
 
-const migrations = ["00001_initial.sql", "00002_instants.sql"];
+const migrations = ["00001_initial.sql", "00002_instants.sql", "00003_publication.sql"];
 
 export async function migrate(databaseUrl: string) {
   const sql = openSql(databaseUrl);

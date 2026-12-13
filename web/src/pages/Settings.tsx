@@ -1,3 +1,4 @@
+import { Connections } from "@/components/Connections";
 import { AppLink, Page, PageTitle } from "@/components/common";
 import { PreferenceControls } from "@/components/PreferencesControls";
 import { buttonVariants } from "@/components/ui/button";
@@ -38,7 +39,10 @@ export function Settings({ section }: { section: SettingsSection }) {
       {section === "profile" ? (
         <Profile />
       ) : section === "security" ? (
-        <Security />
+        <>
+          <Security />
+          <Connections />
+        </>
       ) : (
         <section className="space-y-4">
           <h2>{t("navigation.preferences")}</h2>

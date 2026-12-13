@@ -1,6 +1,7 @@
 listen: "0.0.0.0:8080"
 public_url: "https://matchwith.us"
 development: false
+mcp_enabled: true
 database_url: "${MATCH_DATABASE_URL}"
 redis_url: "${MATCH_REDIS_URL}"
 schools:

@@ -4,6 +4,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { AppLink, ErrorNotice, Loading, Page, PageTitle } from "@/components/common";
 import { EventRows } from "@/components/EventRows";
+import { HashtagField } from "@/components/Hashtags";
 import { TagFields } from "@/components/TagFields";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { type Dimension, useCompetitionPage, useResource } from "@/lib/api";
@@ -23,16 +24,41 @@ export function Directory() {
   function href(key: string, value: string) {
     const next = new URLSearchParams(params);
     if (key !== "page") next.delete("page");
-    if (key === "q" && !value) next.delete(key);
+    if (["q", "published", "hashtag"].includes(key) && !value) next.delete(key);
     else next.set(key, value);
     return next.size ? `/competition?${next}` : "/competition";
   }
+  const hashtags = params
+    .getAll("hashtag")
+    .flatMap((key) => key.split(","))
+    .map((s) => s.replace(/^#/, ""))
+    .filter(Boolean);
   const total = list.data?.total ?? 0;
   const current = list.data?.page ?? 1;
   const pages = Math.ceil(total / (list.data?.pageSize || 1));
   return (
     <Page className="@container/directory">
       <PageTitle {...directoryHeading(lang, scope)} />
+      {scope === "authored" && (
+        <nav className="flex flex-wrap gap-1 border-b" aria-label={t("directory.publication")}>
+          {(["", "true", "false"] as const).map((published) => (
+            <AppLink
+              key={published}
+              href={href("published", published)}
+              aria-current={(params.get("published") ?? "") === published ? "page" : undefined}
+              className="border-b-2 border-transparent px-3 py-2 text-sm font-medium text-muted-foreground hover:text-foreground aria-[current=page]:border-link aria-[current=page]:text-link"
+            >
+              {t(
+                published === ""
+                  ? "directory.all"
+                  : published === "true"
+                    ? "directory.published"
+                    : "directory.unpublished",
+              )}
+            </AppLink>
+          ))}
+        </nav>
+      )}
       <search>
         <form
           action="/competition"
@@ -100,6 +126,13 @@ export function Directory() {
             id="filters"
             className={expanded ? "space-y-5" : "hidden space-y-5 @2xl/directory:block"}
           >
+            <HashtagField
+              filter
+              tags={hashtags}
+              onChange={(next) =>
+                void navigate({ href: href("hashtag", next.join(",")), resetScroll: false })
+              }
+            />
             {dims.error ? (
               <ErrorNotice error={dims.error} />
             ) : (

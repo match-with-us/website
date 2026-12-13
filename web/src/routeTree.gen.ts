@@ -11,14 +11,18 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as SplatRouteImport } from './routes/$'
+import { Route as ConnectRouteImport } from './routes/connect'
 import { Route as DashboardRouteImport } from './routes/dashboard'
 import { Route as ForumRouteImport } from './routes/forum'
 import { Route as HealthzRouteImport } from './routes/healthz'
 import { Route as LoginRouteImport } from './routes/login'
+import { Route as McpRouteImport } from './routes/mcp'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as TermsRouteImport } from './routes/terms'
+import { Route as DotwellKnownSplatRouteImport } from './routes/[.]well-known.$'
 import { Route as CompetitionIndexRouteImport } from './routes/competition.index'
 import { Route as CompetitionNewRouteImport } from './routes/competition.new'
+import { Route as OauthSplatRouteImport } from './routes/oauth.$'
 import { Route as SettingsSectionRouteImport } from './routes/settings.$section'
 import { Route as ApiV1SplatRouteImport } from './routes/api.v1.$'
 import { Route as CompetitionIdIndexRouteImport } from './routes/competition.$id.index'
@@ -32,6 +36,11 @@ const IndexRoute = IndexRouteImport.update({
 const SplatRoute = SplatRouteImport.update({
   id: '/$',
   path: '/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ConnectRoute = ConnectRouteImport.update({
+  id: '/connect',
+  path: '/connect',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DashboardRoute = DashboardRouteImport.update({
@@ -54,6 +63,11 @@ const LoginRoute = LoginRouteImport.update({
   path: '/login',
   getParentRoute: () => rootRouteImport,
 } as any)
+const McpRoute = McpRouteImport.update({
+  id: '/mcp',
+  path: '/mcp',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PrivacyRoute = PrivacyRouteImport.update({
   id: '/privacy',
   path: '/privacy',
@@ -64,6 +78,11 @@ const TermsRoute = TermsRouteImport.update({
   path: '/terms',
   getParentRoute: () => rootRouteImport,
 } as any)
+const DotwellKnownSplatRoute = DotwellKnownSplatRouteImport.update({
+  id: '/.well-known/$',
+  path: '/.well-known/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const CompetitionIndexRoute = CompetitionIndexRouteImport.update({
   id: '/competition/',
   path: '/competition/',
@@ -72,6 +91,11 @@ const CompetitionIndexRoute = CompetitionIndexRouteImport.update({
 const CompetitionNewRoute = CompetitionNewRouteImport.update({
   id: '/competition/new',
   path: '/competition/new',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OauthSplatRoute = OauthSplatRouteImport.update({
+  id: '/oauth/$',
+  path: '/oauth/$',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SettingsSectionRoute = SettingsSectionRouteImport.update({
@@ -98,13 +122,17 @@ const CompetitionIdEditRoute = CompetitionIdEditRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/$': typeof SplatRoute
+  '/connect': typeof ConnectRoute
   '/dashboard': typeof DashboardRoute
   '/forum': typeof ForumRoute
   '/healthz': typeof HealthzRoute
   '/login': typeof LoginRoute
+  '/mcp': typeof McpRoute
   '/privacy': typeof PrivacyRoute
   '/terms': typeof TermsRoute
+  '/.well-known/$': typeof DotwellKnownSplatRoute
   '/competition/new': typeof CompetitionNewRoute
+  '/oauth/$': typeof OauthSplatRoute
   '/settings/$section': typeof SettingsSectionRoute
   '/competition/': typeof CompetitionIndexRoute
   '/api/v1/$': typeof ApiV1SplatRoute
@@ -114,13 +142,17 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/$': typeof SplatRoute
+  '/connect': typeof ConnectRoute
   '/dashboard': typeof DashboardRoute
   '/forum': typeof ForumRoute
   '/healthz': typeof HealthzRoute
   '/login': typeof LoginRoute
+  '/mcp': typeof McpRoute
   '/privacy': typeof PrivacyRoute
   '/terms': typeof TermsRoute
+  '/.well-known/$': typeof DotwellKnownSplatRoute
   '/competition/new': typeof CompetitionNewRoute
+  '/oauth/$': typeof OauthSplatRoute
   '/settings/$section': typeof SettingsSectionRoute
   '/competition': typeof CompetitionIndexRoute
   '/api/v1/$': typeof ApiV1SplatRoute
@@ -131,13 +163,17 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/$': typeof SplatRoute
+  '/connect': typeof ConnectRoute
   '/dashboard': typeof DashboardRoute
   '/forum': typeof ForumRoute
   '/healthz': typeof HealthzRoute
   '/login': typeof LoginRoute
+  '/mcp': typeof McpRoute
   '/privacy': typeof PrivacyRoute
   '/terms': typeof TermsRoute
+  '/.well-known/$': typeof DotwellKnownSplatRoute
   '/competition/new': typeof CompetitionNewRoute
+  '/oauth/$': typeof OauthSplatRoute
   '/settings/$section': typeof SettingsSectionRoute
   '/competition/': typeof CompetitionIndexRoute
   '/api/v1/$': typeof ApiV1SplatRoute
@@ -149,13 +185,17 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/$'
+    | '/connect'
     | '/dashboard'
     | '/forum'
     | '/healthz'
     | '/login'
+    | '/mcp'
     | '/privacy'
     | '/terms'
+    | '/.well-known/$'
     | '/competition/new'
+    | '/oauth/$'
     | '/settings/$section'
     | '/competition/'
     | '/api/v1/$'
@@ -165,13 +205,17 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/$'
+    | '/connect'
     | '/dashboard'
     | '/forum'
     | '/healthz'
     | '/login'
+    | '/mcp'
     | '/privacy'
     | '/terms'
+    | '/.well-known/$'
     | '/competition/new'
+    | '/oauth/$'
     | '/settings/$section'
     | '/competition'
     | '/api/v1/$'
@@ -181,13 +225,17 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/$'
+    | '/connect'
     | '/dashboard'
     | '/forum'
     | '/healthz'
     | '/login'
+    | '/mcp'
     | '/privacy'
     | '/terms'
+    | '/.well-known/$'
     | '/competition/new'
+    | '/oauth/$'
     | '/settings/$section'
     | '/competition/'
     | '/api/v1/$'
@@ -198,13 +246,17 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   SplatRoute: typeof SplatRoute
+  ConnectRoute: typeof ConnectRoute
   DashboardRoute: typeof DashboardRoute
   ForumRoute: typeof ForumRoute
   HealthzRoute: typeof HealthzRoute
   LoginRoute: typeof LoginRoute
+  McpRoute: typeof McpRoute
   PrivacyRoute: typeof PrivacyRoute
   TermsRoute: typeof TermsRoute
+  DotwellKnownSplatRoute: typeof DotwellKnownSplatRoute
   CompetitionNewRoute: typeof CompetitionNewRoute
+  OauthSplatRoute: typeof OauthSplatRoute
   SettingsSectionRoute: typeof SettingsSectionRoute
   CompetitionIndexRoute: typeof CompetitionIndexRoute
   ApiV1SplatRoute: typeof ApiV1SplatRoute
@@ -226,6 +278,13 @@ declare module '@tanstack/react-router' {
       path: '/$'
       fullPath: '/$'
       preLoaderRoute: typeof SplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/connect': {
+      id: '/connect'
+      path: '/connect'
+      fullPath: '/connect'
+      preLoaderRoute: typeof ConnectRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/dashboard': {
@@ -256,6 +315,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LoginRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/mcp': {
+      id: '/mcp'
+      path: '/mcp'
+      fullPath: '/mcp'
+      preLoaderRoute: typeof McpRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/privacy': {
       id: '/privacy'
       path: '/privacy'
@@ -270,6 +336,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TermsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/.well-known/$': {
+      id: '/.well-known/$'
+      path: '/.well-known/$'
+      fullPath: '/.well-known/$'
+      preLoaderRoute: typeof DotwellKnownSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/competition/': {
       id: '/competition/'
       path: '/competition'
@@ -282,6 +355,13 @@ declare module '@tanstack/react-router' {
       path: '/competition/new'
       fullPath: '/competition/new'
       preLoaderRoute: typeof CompetitionNewRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/oauth/$': {
+      id: '/oauth/$'
+      path: '/oauth/$'
+      fullPath: '/oauth/$'
+      preLoaderRoute: typeof OauthSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/settings/$section': {
@@ -318,13 +398,17 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   SplatRoute: SplatRoute,
+  ConnectRoute: ConnectRoute,
   DashboardRoute: DashboardRoute,
   ForumRoute: ForumRoute,
   HealthzRoute: HealthzRoute,
   LoginRoute: LoginRoute,
+  McpRoute: McpRoute,
   PrivacyRoute: PrivacyRoute,
   TermsRoute: TermsRoute,
+  DotwellKnownSplatRoute: DotwellKnownSplatRoute,
   CompetitionNewRoute: CompetitionNewRoute,
+  OauthSplatRoute: OauthSplatRoute,
   SettingsSectionRoute: SettingsSectionRoute,
   CompetitionIndexRoute: CompetitionIndexRoute,
   ApiV1SplatRoute: ApiV1SplatRoute,

@@ -27,7 +27,8 @@ export interface PageData {
   canonical: string;
   noindex: boolean;
   status: number;
-  draftId?: string;
+  creationKey?: string;
+  mcpUrl?: string;
   resources: Record<string, object> & { "/viewer": { user: Viewer | null } };
 }
 
@@ -46,6 +47,7 @@ function authorize(path: string, params: URLSearchParams, here: string, user: Vi
     path === "/dashboard" ||
     path.startsWith("/settings/") ||
     path === "/forum" ||
+    path === "/connect" ||
     path === "/competition/new" ||
     path.endsWith("/edit") ||
     (path === "/competition" && ["personal", "authored"].includes(params.get("scope") || ""));
@@ -144,14 +146,21 @@ export async function loadPage(here: string): Promise<PageData> {
       [seed["/tags"]] = await Promise.all([tagDimensions(), list(params.toString())]);
     } else if (path === "/competition/new") {
       page.title = t.editor.create;
-      page.draftId = crypto.randomUUID();
+      page.creationKey = crypto.randomUUID();
+      if (config.mcpEnabled) page.mcpUrl = `${config.publicUrl}/mcp`;
       seed["/tags"] = await tagDimensions();
     } else if (path === "/settings/profile" && user) {
       page.title = t.navigation.profile;
 
       seed["/me/profile"] = { user: personal };
       if (user.complete) await list("scope=authored&page=1");
+    } else if (path === "/connect") {
+      page.title = t.imports.consentTitle;
+      setResponseHeader("Content-Security-Policy", "frame-ancestors 'none'");
+      setResponseHeader("Referrer-Policy", "no-referrer");
+      if (!config.mcpEnabled) throw new HttpError(404, "not_found");
     } else if (path === "/settings/security" && user) {
+      if (config.mcpEnabled) page.mcpUrl = `${config.publicUrl}/mcp`;
       page.title = t.navigation.security;
       const [identity, devices] = await Promise.all([
         profile(user.id),

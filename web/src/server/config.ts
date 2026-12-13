@@ -52,6 +52,7 @@ const schema = z.strictObject({
   database_url: configured,
   redis_url: configured,
   development: z.boolean().default(false),
+  mcp_enabled: z.boolean().default(true),
   schools: z.array(school).default([]),
   social_links: z
     .array(
@@ -103,6 +104,7 @@ export function parseConfig(yaml: string) {
     databaseUrl: c.database_url,
     redisUrl: c.redis_url,
     development: c.development,
+    mcpEnabled: c.mcp_enabled && c.schools.length > 0,
     schools: c.schools,
     socialLinks: c.social_links,
     communityLinks: communityLinks(c.social_links),

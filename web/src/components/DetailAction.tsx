@@ -12,6 +12,7 @@ const actions = {
   unfollow: { label: "detail.unfollow", variant: "outline", icon: IconBookmarkFilled },
   edit: { label: "editor.edit", variant: "outline" },
   withdraw: { label: "detail.withdraw", variant: "destructive" },
+  delete: { label: "detail.delete", variant: "destructive" },
   republish: { label: "detail.republish", variant: "outline" },
 } as const;
 

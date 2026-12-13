@@ -1,6 +1,6 @@
 {
   "name": "@matchwithus/web",
-  "version": "0.3.2",
+  "version": "0.4.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -16,6 +16,8 @@
     "@base-ui/react": "1.9.0",
     "@internationalized/date": "3.12.4",
     "@milkdown/kit": "7.25.0",
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "@node-oauth/oauth2-server": "5.3.1",
     "@tabler/icons-react": "3.57.0",
     "@tanstack/react-query": "5.108.7",
     "@tanstack/react-router": "1.171.0",

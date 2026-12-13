@@ -18,7 +18,15 @@ import { loginHref, useCompetitionPage } from "@/lib/api";
 import { useLocale } from "@/lib/locale";
 
 const section = "mx-auto max-w-7xl px-5 lg:px-10";
-const questions = ["browse", "register", "time", "publish", "privacy"] as const;
+const questions = [
+  "browse",
+  "register",
+  "time",
+  "publish",
+  "import",
+  "hashtags",
+  "privacy",
+] as const;
 type Access = { canSignIn: boolean; signedIn: boolean };
 
 function Search() {

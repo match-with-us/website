@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Match with Us
-  version: 0.3.2
+  version: 0.4.0
   description: >
     Writes with a different Origin or a cross-site Sec-Fetch-Site value return 403.
     Send JSON request bodies as application/json, up to 512 KiB.
@@ -273,6 +273,22 @@ paths:
                   $ref: "#/components/schemas/Dimension"
         default:
           $ref: "#/components/responses/Failure"
+  /hashtags:
+    get:
+      operationId: suggestHashtags
+      summary: Suggest visible hashtags matching a prefix
+      parameters:
+        - name: q
+          in: query
+          schema: { type: string }
+      responses:
+        "200":
+          description: Matching names without a leading hash
+          content:
+            application/json:
+              schema: { type: array, items: { type: string } }
+        default:
+          $ref: "#/components/responses/Failure"
   /competitions:
     get:
       operationId: listCompetitions
@@ -311,6 +327,14 @@ paths:
           schema:
             type: string
           description: Case-insensitive substring search across title, summary and organizer.
+        - name: hashtag
+          in: query
+          description: Match any selected hashtag by normalized spelling.
+          schema: { type: string }
+        - name: published
+          in: query
+          description: Filter the authenticated author's listings by publication state.
+          schema: { type: boolean }
         - name: discipline
           in: query
           required: false
@@ -329,7 +353,7 @@ paths:
           schema:
             type: string
           description: >
-            Filter by upcoming, ongoing or ended. Omitting this filter excludes
+            Filter by upcoming, registration, ongoing or ended. Omitting this filter excludes
             ended competitions except in the authored scope.
         - name: scope
           in: query
@@ -342,7 +366,7 @@ paths:
               - authored
           description: >
             Defaults to global. Personal lists followed competitions. Authored
-            includes the caller's withdrawn and moderated competitions. Both
+            includes the caller's unpublished and moderated competitions. Both
             personal and authored require a session.
         - name: page
           in: query
@@ -362,7 +386,7 @@ paths:
           schema:
             type: string
             format: uuid
-      summary: Publish a sourced competition
+      summary: Save or publish a competition
       description: Competition writes require a signed-in account with a completed profile.
       security:
         - session: []
@@ -382,6 +406,25 @@ paths:
             schema:
               $ref: "#/components/schemas/CompetitionInput"
   "/competitions/{id}":
+    delete:
+      operationId: deleteUnpublishedCompetition
+      summary: Permanently remove an unpublished competition and its follows
+      security:
+        - session: []
+      parameters:
+        - $ref: "#/components/parameters/ExpectedUser"
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - name: If-Match
+          in: header
+          schema: { type: string }
+      responses:
+        "204":
+          description: Deleted
+        default:
+          $ref: "#/components/responses/Failure"
     get:
       operationId: getCompetition
       summary: "Read a public listing or the author's own listing"
@@ -478,10 +521,40 @@ paths:
           schema:
             type: string
             format: uuid
+  "/competitions/{id}/publication":
+    put:
+      operationId: setPublication
+      summary: Publish or unpublish a competition owned by the caller
+      security:
+        - session: []
+      parameters:
+        - $ref: "#/components/parameters/ExpectedUser"
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - name: If-Match
+          in: header
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                published: { type: boolean }
+              required: [published]
+      responses:
+        "204":
+          description: Updated without affecting follows or moderation
+        default:
+          $ref: "#/components/responses/Failure"
   "/competitions/{id}/withdrawal":
     put:
       operationId: withdrawCompetition
-      summary: Withdraw one of the caller's competitions
+      deprecated: true
+      summary: Compatibility alias for setting published to false
       security:
         - session: []
       responses:
@@ -499,7 +572,8 @@ paths:
             format: uuid
     delete:
       operationId: republishCompetition
-      summary: Clear the author's withdrawal while preserving any moderation decision
+      deprecated: true
+      summary: Compatibility alias for setting published to true
       security:
         - session: []
       responses:
@@ -518,7 +592,7 @@ paths:
   /calendar:
     get:
       operationId: getCalendar
-      summary: Read start and end markers in a Shanghai calendar month
+      summary: Read known registration and competition boundaries in a Shanghai calendar month
       security:
         - {}
         - session: []
@@ -722,130 +796,134 @@ components:
           description: ISO timestamp with Z or an explicit UTC offset smaller than 16 hours in magnitude.
       required: [at]
       additionalProperties: false
-    Source:
+    SourceInput:
       type: object
+      description: Supply a non-empty URL, a text citation, or both.
+      additionalProperties: false
+      minProperties: 1
       properties:
         url:
           type: string
-          format: uri
           maxLength: 4096
-          description: HTTP or HTTPS URL without embedded credentials.
+          description: HTTP or HTTPS URL without embedded credentials, or empty for a text citation.
         label:
           type: string
           maxLength: 200
-      required:
-        - url
+    Source:
+      allOf:
+        - $ref: "#/components/schemas/SourceInput"
+      required: [url, label]
     Status:
       type: string
       enum:
         - upcoming
+        - registration
         - ongoing
         - ended
+    OptionalEndpoint:
+      anyOf:
+        - $ref: "#/components/schemas/Endpoint"
+        - type: "null"
+    OptionalStatus:
+      anyOf:
+        - $ref: "#/components/schemas/Status"
+        - type: "null"
     CompetitionSchedule:
       type: object
       properties:
-        title:
-          type: string
-          minLength: 1
-          maxLength: 200
-        organizer:
-          type: string
-          minLength: 1
-          maxLength: 200
-        timezone:
-          type: string
-          maxLength: 100
-          description: Named time zone for display. The offsets in start and end determine the instants.
-          default: Asia/Shanghai
+        title: { type: string, maxLength: 200 }
+        organizer: { type: string, maxLength: 200 }
+        timezone: { type: string, maxLength: 100, default: Asia/Shanghai }
         start:
-          $ref: "#/components/schemas/Endpoint"
+          $ref: "#/components/schemas/OptionalEndpoint"
         end:
-          $ref: "#/components/schemas/Endpoint"
-      required: [title, organizer, start, end]
+          $ref: "#/components/schemas/OptionalEndpoint"
+        registrationStart:
+          $ref: "#/components/schemas/OptionalEndpoint"
+        registrationEnd:
+          $ref: "#/components/schemas/OptionalEndpoint"
+        published:
+          type: boolean
+          description: Defaults to true for creation. Edits preserve the current value when omitted.
+        manualStatus:
+          $ref: "#/components/schemas/OptionalStatus"
+        hashtags:
+          type: array
+          maxItems: 10
+          items: { type: string }
     TagKeys:
       type: array
-      minItems: 1
       maxItems: 100
       uniqueItems: true
-      items:
-        type: string
-        minLength: 1
-        maxLength: 80
+      items: { type: string, minLength: 1, maxLength: 80 }
     CompetitionInput:
-      description: The end is exclusive and must be later than the start.
+      description: >
+        Unpublished entries can be partial. Publishing requires title, summary, organizer,
+        discipline, type and enough dates for automatic status or an author-selected status.
+        Interval ends are exclusive.
+      allOf:
+        - $ref: "#/components/schemas/CompetitionSchedule"
+        - $ref: "#/components/schemas/CompetitionFields"
+        - type: object
+          properties:
+            sources:
+              type: array
+              maxItems: 32
+              items:
+                $ref: "#/components/schemas/SourceInput"
+    CompetitionFields:
+      type: object
+      properties:
+        summary: { type: string, maxLength: 2000 }
+        registrationUrl: { type: string, maxLength: 4096 }
+        notes: { type: string }
+        tags:
+          type: object
+          maxProperties: 32
+          not:
+            required: [status]
+          properties:
+            discipline: { $ref: "#/components/schemas/TagKeys" }
+            type: { $ref: "#/components/schemas/TagKeys" }
+          additionalProperties:
+            $ref: "#/components/schemas/TagKeys"
+    CompetitionSummary:
+      required: [title, organizer, timezone, start, end, registrationStart, registrationEnd, published, manualStatus, hashtags]
       allOf:
         - $ref: "#/components/schemas/CompetitionSchedule"
         - type: object
           properties:
-            summary:
-              type: string
-              minLength: 1
-              maxLength: 2000
-            registrationUrl:
-              type: string
-              maxLength: 4096
-              description: HTTP or HTTPS URL without embedded credentials, or an empty string.
-            notes:
-              type: string
+            id: { type: string, format: uuid }
+            status:
+              $ref: "#/components/schemas/OptionalStatus"
+            nextTransitionAt:
+              type: [string, "null"]
+              format: date-time
+            followed: { type: boolean }
+            withdrawn: { type: boolean, deprecated: true, description: Inverse of published. }
+            moderated: { type: boolean }
+            everPublished: { type: boolean }
+          required: [id, status, nextTransitionAt, everPublished, followed, withdrawn, moderated]
+    Competition:
+      required: [summary, tags, registrationUrl, notes]
+      allOf:
+        - $ref: "#/components/schemas/CompetitionSummary"
+        - $ref: "#/components/schemas/CompetitionFields"
+        - type: object
+          properties:
             sources:
               type: array
               maxItems: 32
               items:
                 $ref: "#/components/schemas/Source"
-              minItems: 1
-            tags:
-              type: object
-              description: Use keys from /tags. The server derives status from the schedule.
-              maxProperties: 32
-              not:
-                required: [status]
-              properties:
-                discipline:
-                  $ref: "#/components/schemas/TagKeys"
-                type:
-                  $ref: "#/components/schemas/TagKeys"
-              required:
-                - discipline
-                - type
-              additionalProperties:
-                $ref: "#/components/schemas/TagKeys"
-          required: [summary, sources, tags]
-    CompetitionSummary:
-      allOf:
-        - $ref: "#/components/schemas/CompetitionSchedule"
-        - type: object
-          properties:
-            id:
+            review:
               type: string
-              format: uuid
-            status:
-              $ref: "#/components/schemas/Status"
-            followed:
-              type: boolean
-            withdrawn:
-              type: boolean
-            moderated:
-              type: boolean
-          required: [timezone, id, status, followed, withdrawn, moderated]
-    Competition:
-      allOf:
-        - $ref: "#/components/schemas/CompetitionSummary"
-        - $ref: "#/components/schemas/CompetitionInput"
-        - type: object
-          properties:
-            registrationUrl:
-              type: string
-            notes:
-              type: string
+              description: Private review notes, returned only to the author.
             author:
               $ref: "#/components/schemas/Author"
-            revision:
-              type: integer
-              minimum: 1
-            createdAt:
-              type: string
-              format: date-time
-          required: [author, revision, createdAt, registrationUrl, notes]
+            revision: { type: integer, minimum: 1 }
+            createdAt: { type: string, format: date-time }
+          required: [author, revision, createdAt, sources]
     Pagination:
       type: object
       properties:
@@ -889,6 +967,8 @@ components:
           enum:
             - start
             - end
+            - registrationStart
+            - registrationEnd
         day:
           type: string
           format: date

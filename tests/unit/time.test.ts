@@ -17,13 +17,13 @@ test("event midnight and Shanghai calendar day are calculated in their respectiv
 	expect(end.at).toBe("2027-04-01T04:00:00.000Z");
 	expect(
 		nextStatusRefresh(
-			[{ status: "upcoming", start, end }],
+			[{ nextTransitionAt: start.at }],
 			Date.parse(start.at) - 2000,
 		),
 	).toBe(2100);
 	expect(
 		nextStatusRefresh(
-			[{ status: "ongoing", start, end }],
+			[{ nextTransitionAt: end.at }],
 			Date.parse(end.at) - 1000,
 		),
 	).toBe(1100);

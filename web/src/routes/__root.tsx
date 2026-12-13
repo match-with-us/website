@@ -103,7 +103,7 @@ function Layout({ data }: { data: PageData }) {
   const { t } = useLocale();
   const { user } = data.resources["/viewer"];
   const content = data.status === 200 ? <Outlet /> : <ErrorPage status={data.status} />;
-  if (pathname === "/login") return <main id="main">{content}</main>;
+  if (pathname === "/login" || pathname === "/connect") return <main id="main">{content}</main>;
   return (
     <>
       <a

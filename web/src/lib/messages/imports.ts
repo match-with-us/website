@@ -1,0 +1,58 @@
+export const importMessages = {
+  en: {
+    title: "Import with AI",
+    connect: "Connect an AI assistant",
+    endpoint: "Remote MCP server",
+    setup:
+      "Add this URL to a compatible assistant as a remote MCP server. Choose OAuth and automatic registration, then sign in and approve the connection.",
+    use: "Share the notice, poster or link in your chat. Review each unpublished competition here before making it public.",
+    copy: "Copy URL",
+    example: "Copy instructions",
+    copied: "Copied",
+    prompt:
+      "Read the supplied notice and follow official links and attachments where possible. Check the year, dates and organizer. Ask me about conflicts and leave unknown fields empty. Use Match with Us to save separate unpublished competitions for each round with a shared hashtag. Keep school-specific deadlines in labeled notes. Omit private details. Return the edit links for my review.",
+    manage: "Manage connected assistants",
+    connections: "Connected assistants",
+    none: "No assistants have access.",
+    disconnect: "Revoke access",
+    consentTitle: "Allow this connection?",
+    account: "Signing in as @{{name}}",
+    destination: "Return address",
+    grant:
+      "This assistant can read the public tag catalog and create unpublished competitions in your account.",
+    limits:
+      "Only you can review and publish them. The assistant cannot read your private listings or edit or delete existing competitions.",
+    trust:
+      "The assistant supplies its own name. Check the return address before allowing access. You can revoke this connection in Security.",
+    approve: "Allow access",
+    reject: "Deny",
+    expired: "This connection request is invalid or has expired. Start again from your assistant.",
+    risk: "Remove personal details before sending material to an external service.",
+  },
+  zh: {
+    title: "通过 AI 导入",
+    connect: "连接 AI 助手",
+    endpoint: "远程 MCP 服务器",
+    setup: "在支持 MCP 的助手中添加以下远程服务器地址，选择 OAuth 和自动注册，然后登录本站并授权。",
+    use: "在对话中发送通知、海报或链接。助手保存的赛事仅你可见，逐场核对后即可发布。",
+    copy: "复制地址",
+    example: "复制提示词",
+    copied: "已复制",
+    prompt:
+      "请阅读我提供的材料，尽可能跟进官网和附件，核对届次、时间和主办方。有冲突请追问，缺失字段留空。通过 Match with Us 将各轮比赛保存为独立的未发布赛事，使用同一个 #标签。校内截止时间请在备注中标明学校，去掉个人隐私信息。最后把各场赛事的编辑链接发给我核对。",
+    manage: "管理已连接的助手",
+    connections: "已连接的助手",
+    none: "尚未授权任何助手。",
+    disconnect: "撤销授权",
+    consentTitle: "允许连接此助手吗？",
+    account: "当前账号 @{{name}}",
+    destination: "授权后返回",
+    grant: "此助手可以读取公开标签，并在你的账号下创建未发布的赛事。",
+    limits: "赛事由你核对并发布。助手无法查看你的非公开赛事，也无法修改或删除已有赛事。",
+    trust: "助手名称由客户端自行提供，请核对返回地址后再授权。你可以随时在安全设置中撤销授权。",
+    approve: "允许连接",
+    reject: "拒绝",
+    expired: "连接请求无效或已过期，请从助手重新发起连接。",
+    risk: "向第三方服务发送材料前，请先移除个人隐私信息。",
+  },
+};
