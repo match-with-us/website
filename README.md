@@ -2,7 +2,9 @@
 
 Find university competitions, compare deadlines and publish announcements in Simplified Chinese or English. The [landing page](web/src/pages/Home.tsx) at `/` and the directory at `/competition` are public. Members can follow competitions and check their agenda at `/dashboard`.
 
-TanStack Start serves the pages and the [v1 API](api/openapi.yaml). Bun runs the production server. PostgreSQL holds competition and identity data. Valkey or Redis stores sessions and pending sign-ins.
+Members can [save unpublished competitions or import notices through MCP](docs/guides/import.md). Review each listing before publishing. Use the same hashtag for regional contests or rounds and follow individual events.
+
+TanStack Start serves the pages, [v1 API](api/openapi.yaml) and remote MCP endpoint. Bun runs the production server. PostgreSQL holds competition and identity data. Valkey or Redis stores sessions, pending sign-ins and revocable OAuth connections.
 
 [Run locally](#run-locally) · [Deploy](#deploy-with-docker-compose) · [Engineering guides](docs/README.md) · [Latest release](https://github.com/match-with-us/website/releases/latest)
 
@@ -42,10 +44,14 @@ Use TCP by default. On a Linux host you can [mount PostgreSQL and Valkey sockets
 
 **Moving from v0.3.0 host networking?** Point the proxy at port 27431 or set `MATCH_HTTP_PORT=8080` to keep the previous upstream. [Update the listener and data service addresses together](docs/guides/deployment.md#move-from-host-networking) before recreating the containers.
 
+### Upgrade to v0.4.0
+
+[Stop writes and back up the database](docs/guides/deployment.md#prepare-an-upgrade) before running migration 00003. Existing listings retain their IDs and follows. Withdrawn competitions become unpublished. Update API consumers to accept missing times and a registration period, and [check the proxy routes for MCP](docs/guides/deployment.md#remote-mcp).
+
 ### Upgrade from v0.2.x
 
 Use the [Compose file](compose.yaml) with its matching image. The v0.2.x file invokes the old Go migration command. [Rehearse the upgrade](docs/guides/deployment.md#prepare-an-upgrade) on a restored database first.
 
 Stop the old application and take a restorable database backup before migrating. [Migration 00002](web/migrations/00002_instants.sql) preserves the stored start and exclusive end instants, then drops the old input columns. An old all-day end becomes midnight after the final day in its original time zone. A return to v0.2.x requires the [matching database backup and previous runtime](docs/guides/deployment.md#roll-back).
 
-Update API clients to send an instant for both `start` and `end`, for example `"start": {"at": "2027-05-01T09:00:00+08:00"}`. Calendar days use Asia/Shanghai.
+Send each known boundary as an instant, for example `"start": {"at": "2027-05-01T09:00:00+08:00"}`. Calendar days use Asia/Shanghai.

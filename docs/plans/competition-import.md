@@ -25,3 +25,18 @@ Students and clubs can use the existing form or connect their own agent through 
 - Use the [NUAA notice](https://aao.nuaa.edu.cn/2025/0616/c8222a377867/page.htm) and [Anhui Medical University notice](https://jwc.ahmu.edu.cn/2025/0715/c7368a187597/page.htm) as examples of different campus deadlines for the same national event. Check the school labels and exclude local deadlines from registration times. Test a blocked article by supplying a screenshot to a capable client.
 - Exercise discovery, dynamic registration, consent, PKCE, token rotation, tool discovery, batch retries, owner review and revocation in isolation. Keep external AI answers out of CI. Test client-specific browsing and image extraction separately with consented public material.
 - Run [verification](../guides/development.md#verification) and rehearse the database migration on a copy before deployment. Check both the desktop and mobile workflows in the Docker browser suite.
+
+## Local verification
+
+- Exercised the upgrade on an isolated PostgreSQL schema with an earlier withdrawn entry and a daylight-saving transition. Tested a three-round batch with one published, one deleted and one private entry. The public hashtag query returned only the published round. Replaying the deleted batch returned a conflict.
+- Used the TypeScript MCP SDK against the local service for authorization, token refresh, tool discovery and a two-entry import. Docker browser tests covered consent through Dex, author review, publication, deletion and revocation. Testing in hosted clients and assessing the quality of extraction from real notices remain separate manual checks.
+- Timed 12 runs against 50,000 synthetic competitions with 100 follows. Concurrent reads for a public month and the two dashboard lists had a median of 12.4 ms. Reading the first public directory page took 16.1 ms at the median. These local query timings exclude HTTP, rendering and external assistants.
+
+The [Docker performance suite](../../tests/e2e/performance.ts) measured the local production build in Chromium. Each row shows medians of five cold loads. Input includes clicking and filling the search field. Results measure the separate interval from search submission to the first visible match.
+
+| Device and language | First contentful paint | Input | Results |
+| --- | ---: | ---: | ---: |
+| Desktop, Chinese | 116 ms | 130 ms | 81 ms |
+| Desktop, English | 76 ms | 207 ms | 88 ms |
+| Simulated mobile, Chinese | 312 ms | 341 ms | 201 ms |
+| Simulated mobile, English | 252 ms | 321 ms | 201 ms |

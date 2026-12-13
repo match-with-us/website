@@ -8,7 +8,7 @@ The host's HTTPS proxy connects to `127.0.0.1:27431`. Docker forwards that traff
 
 - Use Docker Engine with the Compose plugin on Linux. Use Engine 28 or newer for the [loopback publishing behavior](https://docs.docker.com/engine/network/port-publishing/) described here.
 - Use PostgreSQL 18 or newer. The [initial schema](../../web/migrations/00001_initial.sql) uses `uuidv7()`. Provision a dedicated database and a role that can create and alter the application objects.
-- Provision a dedicated Valkey or Redis instance compatible with Redis 7.2 commands. It holds seven-day sessions and ten-minute OIDC transactions. Losing this state signs users out.
+- Provision a dedicated Valkey or Redis instance compatible with Redis 7.2 commands. It holds seven-day sessions, ten-minute OIDC transactions, OAuth registrations and grants. Losing this state signs users out and requires assistants to reconnect.
 - Configure DNS and TLS for the public origin. Adapt the [Nginx example](../../deploy/nginx.conf) to the domain, certificate paths and loopback listener. Forward every path, including `/_serverFn/`, and preserve the browser host and scheme. Keep OIDC callback query strings out of access logs at each proxy.
 - Honor the application's cache headers. Hashed assets under `/assets/` are immutable. HTML, server functions and API responses can depend on the session. The Bun server accepts request bodies up to 512 KiB.
 
@@ -42,6 +42,7 @@ Keep credentials in `deploy/matchwithus.env`. Compose supplies those values to b
 | `listen` | Use `0.0.0.0:8080` inside the container so Docker can reach the application through its bridge interface. |
 | `MATCH_HTTP_PORT` | Optional host port. Set it in the repository-root `.env` or shell, outside `deploy/matchwithus.env`. If changed, update both Nginx upstreams and the checks below. The host binding stays on `127.0.0.1`. |
 | `public_url` | Exact browser-facing HTTPS origin, with no path, query or fragment. The application uses it for write-origin checks and callbacks. |
+| `mcp_enabled` | Defaults to true when schools are configured. Set false to disable external AI connections. |
 | `development` | Keep `false` for production. This requires HTTPS origins and sets secure authentication cookies. |
 | `MATCH_DATABASE_URL` | PostgreSQL URL reachable from both containers. Use the database provider's verified TLS settings for remote services. |
 | `MATCH_REDIS_URL` | URL of the authenticated Valkey or Redis service reachable from the application. |
@@ -59,9 +60,11 @@ The [connection guide](connections.md) covers service authentication, permission
 
 The overrides can be combined. Select them in the repository-root `.env` using `COMPOSE_FILE`. Keep credentials in `deploy/matchwithus.env`. The socket approach needs no inbound data ports. The TCP approach can filter host connections by bridge interface, while PostgreSQL still checks role, database and source address.
 
-### Upgrade from v0.3.1
+### Upgrade from v0.3.x
 
-Keep the existing URLs and network to upgrade in place. There is no new database migration. If using an existing Valkey socket URL, review its query parameters before upgrading. v0.3.2 honors credentials and the selected database. For an optional transport switch, [verify the mounts](connections.md#verify-and-recover) before cutover. Changing the Linux interface name requires [network recreation](connections.md#optional-stable-interface).
+Keep the existing URLs and bridge. Stop writes, [back up](#prepare-an-upgrade) and run [migration 00003](../../web/migrations/00003_publication.sql) with the matching v0.4.0 image. It maps withdrawals to unpublished entries, preserves authors and follows, and changes the schedule view. Do not run v0.3.x against the upgraded database. Update consumers to accept null dates and the registration status. A pre-upgrade creation retry may return 409. Check the author's existing listings before issuing a new request.
+
+When upgrading from v0.3.1 with a Valkey socket URL, check its query parameters. Since v0.3.2, credentials and the selected database take effect. For an optional transport switch, [verify the mounts](connections.md#verify-and-recover) before cutover. Changing the Linux interface name requires [network recreation](connections.md#optional-stable-interface).
 
 ### Move from host networking
 
@@ -78,6 +81,23 @@ Register an authorization-code client with PKCE and the exact redirect URI `<pub
 
 The default scopes are `openid` and `profile`. Custom scopes must include `openid`. The application removes `offline_access`. Set `name_claim` only if the issuer verifies that claim as a real name. Omit it otherwise.
 
+### Remote MCP
+
+The Bun application serves `/mcp` and OAuth on the same public origin. It uses the configured school sign-in. No model key, second port or additional school redirect URI is needed. Cloud clients must be able to reach this origin over HTTPS.
+
+Forward `/mcp`, `/connect`, `/oauth/*` and `/.well-known/oauth-*` without rewriting paths, stripping the Authorization header, logging query strings or caching responses. Check that proxy rules for dotfiles allow OAuth discovery. The [Nginx sample](../../deploy/nginx.conf) disables access logs on the sensitive paths. Avoid logging request bodies and credentials at intermediate proxies.
+
+```sh
+site=https://matchwith.us
+curl -fsS "$site/.well-known/oauth-protected-resource/mcp"
+curl -fsS "$site/.well-known/oauth-authorization-server"
+curl -si -X POST "$site/mcp" | head
+```
+
+Use your own origin. Expect JSON discovery metadata and an unauthenticated 401 with a Bearer challenge pointing at that resource metadata. Test a [connection](import.md#import-with-a-connected-assistant) with a dedicated member account. Verify the returned edit link works only for that account and revoke the connection in Security.
+
+Set `mcp_enabled: false` and recreate the app to disable both endpoints and the connection UI. Existing competitions and manual publishing remain available. Disabling access does not delete grants. Revoke unwanted connections before disabling if they should stay revoked after re-enabling.
+
 ### Community destinations
 
 With `social_links: []`, the footer shows X and Discord as coming soon. Match either label case-insensitively to activate its link. Additional labels follow those two. Supply a complete URL for each configured entry.
@@ -90,7 +110,7 @@ social_links:
 
 ## Prepare an upgrade
 
-For a fresh database, continue to [startup](#start-and-verify). For v0.3.1, [review the optional connection changes](#upgrade-from-v031). For v0.3.0, follow [Move from host networking](#move-from-host-networking). For an upgrade from v0.2.x, save the deployed image digest or executable, its matching deployment files, configuration and secrets. The old and new migration commands differ. Review the [schedule change](../../README.md#upgrade-from-v02x) with API consumers.
+For a fresh database, continue to [startup](#start-and-verify). For any v0.3.x deployment, [review migration 00003](#upgrade-from-v03x). For v0.3.0, follow [Move from host networking](#move-from-host-networking). For an upgrade from v0.2.x, save the deployed image digest or executable, its matching deployment files, configuration and secrets. The old and new migration commands differ. Review the [schedule change](../../README.md#upgrade-from-v02x) with API consumers.
 
 1. Rehearse on an isolated restore first. Use PostgreSQL client tools compatible with the server. Export `PGHOST`, `PGPORT`, `PGUSER` and `PGDATABASE` for the source and use a protected password file. Set `BACKUP_DIR` to private storage outside the checkout. Verify the target before taking the dump.
 
@@ -107,11 +127,11 @@ For a fresh database, continue to [startup](#start-and-verify). For v0.3.1, [rev
    pg_restore --exit-on-error --no-owner --no-privileges --dbname="${REHEARSAL_DB:?}" "$backup"
    ```
 
-3. In a **separate staging checkout**, set `MATCH_DATABASE_URL` in `deploy/matchwithus.env` to the restored database and `MATCH_REDIS_URL` to a dedicated staging session store. If using a named bridge, choose a separate interface name for the rehearsal. Run `docker compose -p matchwithus-rehearsal run --rm --no-deps migrate` there. Compare row counts, a known all-day competition and a timed competition with the source.
+3. In a **separate staging checkout**, set `MATCH_DATABASE_URL` in `deploy/matchwithus.env` to the restored database and `MATCH_REDIS_URL` to a dedicated staging session store. If using a named bridge, choose a separate interface name for the rehearsal. Run `docker compose -p matchwithus-rehearsal run --rm --no-deps migrate` there. Compare competition and follow counts. Confirm the old withdrawn count matches the unpublished count, test a hidden listing with another account and check existing instants.
 
 4. At cutover, pause traffic and stop the old application using its current supervisor. For Compose, use `docker compose stop app` in the old deployment. Repeat step 1 after writes stop and keep this final backup with the previous runtime. Switch to the new deployment files before starting the new services.
 
-The [migration runner](../../web/src/server/migrate.ts) takes a transaction-level advisory lock and uses the existing `goose_db_version` ledger. A fresh database runs all migrations. An existing v0.2.x database runs [00002](../../web/migrations/00002_instants.sql). Pending SQL and ledger changes commit together.
+The [migration runner](../../web/src/server/migrate.ts) takes a transaction-level advisory lock and uses the existing `goose_db_version` ledger. A fresh database runs all migrations. A v0.2.x database runs [00002](../../web/migrations/00002_instants.sql) followed by 00003. Pending SQL and ledger changes commit together.
 
 ## Start and verify
 
@@ -131,7 +151,7 @@ After configuration changes, recreate the app with `docker compose up -d --force
 
 ## Roll back
 
-Stop the new application and keep traffic paused. If migration failed before commit, confirm the original schema version in `goose_db_version`. For a v0.3.2 to v0.3.1 rollback, restore the previous deployment files, URLs and image together. Both use the same schema. If migration 00002 committed during a v0.2.x upgrade, restore the final pre-upgrade dump into a new empty database and point the previous configuration at that database. Keep the upgraded database for reconciliation if it received further writes. The backup contains data only up to the cutover.
+Stop the new application and keep traffic paused. If migration failed before commit, confirm the original schema version in `goose_db_version`. If migration 00003 committed, restore the final pre-upgrade dump into a new empty database and point the previous configuration at that database. Keep the upgraded database for reconciliation if it received further writes. The backup contains data only up to the cutover.
 
 Restore the previous runtime **and its matching deployment files**. Use a fresh session store if the restored account state has diverged. Start the previous service, check health, confirm a known competition and sign in before reopening traffic.
 
@@ -145,4 +165,4 @@ Restore the previous runtime **and its matching deployment files**. Use a fresh 
 | Health endpoint returns 503 | Check the [two connections](connections.md#verify-and-recover), credentials and socket permissions or TCP listeners and firewall. |
 | Login fails or writes return 403 | Compare the browser origin, `public_url`, registered callback and school key. Check issuer discovery from the app host. |
 
-To hide a competition, substitute its ID for `UUID` in `docker compose exec app bun src/server/moderate.ts hide UUID`. Use `restore` in place of `hide` to remove the moderation flag. An author's independent withdrawal remains in effect.
+To hide a competition, substitute its ID for `UUID` in `docker compose exec app bun src/server/moderate.ts hide UUID`. Use `restore` in place of `hide` to remove the moderation flag. Restoring a moderated competition does not change the author's publication choice.

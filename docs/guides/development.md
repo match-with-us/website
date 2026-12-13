@@ -21,6 +21,38 @@ The launcher installs locked web dependencies, waits for services and starts Vit
 
 Ctrl-C stops Vite. The containers stay available for the next run. To stop them, run `docker compose -f compose.dev.yaml down`. The project's `postgres` and `valkey` named volumes survive this command. Adding `--volumes` deletes those data volumes.
 
+## Test an AI connection
+
+Use a local MCP client with Streamable HTTP and OAuth against the origin configured by `MATCH_DEV_APP_ORIGIN`, normally `http://localhost:5173/mcp`. Choose dynamic client registration. The public production endpoint and cloud clients are separate from this test. Use fictional announcements and the Dex accounts above.
+
+The [OAuth routes](../../web/src/server/oauth.ts) advertise authorization code with S256 PKCE. The client uses the scope `competitions:create` and resource `<public_url>/mcp`. Dynamic registration accepts HTTPS or a loopback callback. The browser approves a ten-minute request and the client exchanges its two-minute code. Access lasts 15 minutes. A rotating refresh token lasts 30 days from last use. Clients must replace their old refresh token. Reuse invalidates the grant. Unused registrations expire after an hour. Connected registrations expire after 90 days of inactivity.
+
+The [MCP handler](../../web/src/server/mcp.ts) offers two tools.
+
+| Tool | Contract |
+| --- | --- |
+| `get_competition_requirements` | Empty arguments. Returns current standard tag keys and import guidance. |
+| `create_unpublished_competitions` | Send a UUID `retryKey` and an array of 1–10 `competitions`. Each result includes its zero-based `index`, `editUrl`, `missing` fields and `hasReviewNotes`. The owner must review and publish each entry. |
+
+An example of the write tool's arguments follows.
+
+```json
+{
+  "retryKey": "acde2135-b231-4c96-ae78-e6512877ef47",
+  "competitions": [
+    {
+      "title": "Example Cup · Qualifier",
+      "registrationEnd": { "at": "2027-06-30T18:00:00+08:00" },
+      "hashtags": ["ExampleCup2027"],
+      "review": "Confirm the competition dates with the organizer."
+    },
+    { "title": "Example Cup · Final", "hashtags": ["ExampleCup2027"] }
+  ]
+}
+```
+
+Do not include author, publication or manual status fields in tool arguments. A malformed entry rejects the batch. Preserve the key and payload across retries. Reusing a key with different content or after deleting an item returns a conflict. The server accepts ten write calls per account per minute. The [integration tests](../../tests/integration/mcp.test.ts) use real OAuth grants and isolated storage. The [browser test](../../tests/e2e/import.spec.ts) covers consent, review and revocation without a live AI provider.
+
 ## Local state and SSH
 
 | Setting | Default | Use |
