@@ -31,6 +31,12 @@ The [page loader](../../web/src/server/pages.ts) protects the dashboard, persona
 
 The footer has Explore, Project, Community and Legal groups, in two columns on phones and four at wider widths. X and Discord have localized coming-soon text until configured. Remaining social links follow in configuration order.
 
+## Localized copy and verification
+
+Keep the Chinese and English landing pages aligned on how to filter events, check deadlines and share notices. Name message keys for their purpose in the interface. Keep the same keys and interpolation parameters across locales. Review the [font subsets](../guides/fonts.md) whenever the set of displayed characters changes.
+
+Language switching must update the document language and visible content together. Reloading preserves the choice, and switching back restores the original heading. Test these transitions independently of the wording of the headline. For controls and localized status messages, use the locale catalogs for accessible names and verify the resulting action or state. Check catalog keys, interpolation parameters and plural selection separately.
+
 ## Navigation and controls
 
 The workspace has five primary destinations. Desktop uses a collapsible sidebar with the toggle in the content header. Mobile uses a bottom navigation bar with the same destinations. The brand opens the public landing page. The member shell omits the public footer. Members with a complete profile see a single publish action in the header outside the publication forms.

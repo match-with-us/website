@@ -6,6 +6,8 @@ import {
 	expect,
 	type Page,
 } from "@playwright/test";
+import en from "../../web/src/lib/messages/en";
+import zh from "../../web/src/lib/messages/zh-CN";
 import { campusLogin, origin } from "./campus";
 import { waitForService } from "./ready";
 
@@ -175,12 +177,13 @@ async function sample(
 			target.pathname === "/competition" &&
 			target.searchParams.get("q") === query,
 	);
+	const messages = locale === "zh-CN" ? zh : en;
 	await page
-		.getByRole("heading", { level: 1, name: /Competition directory|赛事目录/ })
+		.getByRole("heading", { level: 1, name: messages.detail.directory })
 		.waitFor();
 	const result = production
 		? page.getByRole("link", { name: new RegExp(titles[0]) })
-		: page.getByText(/No matching competitions|没有符合条件的赛事/);
+		: page.getByText(messages.directory.empty);
 	await expect(result).toBeVisible();
 	const resultMs = performance.now() - start;
 	await page.evaluate(() => document.fonts.ready.then(() => undefined));

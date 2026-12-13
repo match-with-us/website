@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import en from "../../web/src/lib/messages/en";
 import { campusLogin } from "./campus";
 
 test("editing preserves untouched Markdown, editable source blocks and drafts across layouts", async ({
@@ -54,22 +55,22 @@ test("editing preserves untouched Markdown, editable source blocks and drafts ac
 	const { id } = await created.json();
 	const path = `/competition/${id}`;
 	const notes = page.getByRole("textbox", {
-		name: "Markdown notes",
+		name: en.markdown.notes,
 		exact: true,
 	});
 	const source = page.locator("textarea").and(notes);
 	const blocks = page.getByRole("textbox", {
-		name: "Original Markdown block",
+		name: en.markdown.rawBlock,
 		exact: true,
 	});
-	const save = page.getByRole("button", { name: "Save changes" });
+	const save = page.getByRole("button", { name: en.editor.save });
 
 	await page.setViewportSize({ width: 390, height: 844 });
 	await page.goto(`${path}/edit`);
 	await expect(notes).toHaveAttribute("contenteditable", "true");
 	await expect(blocks.first()).toBeVisible();
 	await page
-		.getByLabel("Title", { exact: true })
+		.getByLabel(en.editor.title, { exact: true })
 		.fill("Retitled without changing notes");
 	await save.click();
 	await expect(page).toHaveURL(new RegExp(`${path}$`));
@@ -102,7 +103,7 @@ test("editing preserves untouched Markdown, editable source blocks and drafts ac
 	expect(stored).toContain("[organizer]: https://example.org/rules");
 	expect(stored).toContain("> [!WARNING]");
 	await expect(
-		page.getByRole("note", { name: "Warning" }).locator("strong"),
+		page.getByRole("note", { name: en.alerts.warning }).locator("strong"),
 	).toHaveText("photo ID");
 	await expect(
 		page.getByRole("link", { name: "rules", exact: true }),
@@ -121,13 +122,18 @@ test("resize and edit an alert in full screen without losing the draft", async (
 }, info) => {
 	await page.goto("/competition/new");
 	await campusLogin(page, "editor");
-	const resize = page.getByRole("separator", { name: "Resize editor height" });
+	const resize = page.getByRole("separator", {
+		name: en.markdown.resizeHeight,
+	});
 	await resize.press("ArrowDown");
 	await expect(resize).toHaveAttribute("aria-valuenow", "360");
-	const enter = page.getByRole("button", { name: "Full screen", exact: true });
+	const enter = page.getByRole("button", {
+		name: en.markdown.fullScreen,
+		exact: true,
+	});
 	const desktop = info.project.name === "desktop";
 	const input = page.getByRole("textbox", {
-		name: "Markdown notes",
+		name: en.markdown.notes,
 		exact: true,
 	});
 	if (desktop) {
@@ -137,29 +143,31 @@ test("resize and edit an alert in full screen without losing the draft", async (
 		await expect(input).toHaveAttribute("contenteditable", "true");
 	}
 	await enter.click();
-	const editor = page.getByRole("dialog", { name: "Markdown notes" });
+	const editor = page.getByRole("dialog", { name: en.markdown.notes });
 	await expect(input).toBeFocused();
 	expect(await editor.boundingBox()).toEqual({
 		x: 0,
 		y: 0,
 		...page.viewportSize(),
 	});
-	const alert = editor.getByRole("button", { name: "Insert alert" });
+	const alert = editor.getByRole("button", { name: en.markdown.insertAlert });
 	await alert.click();
 	await expect(page.getByRole("menu")).toBeVisible();
 	await page.keyboard.press("Escape");
 	await expect(page.getByRole("menu")).toBeHidden();
 	await alert.click();
-	await page.getByRole("menuitem", { name: "Tip", exact: true }).click();
+	await page
+		.getByRole("menuitem", { name: en.alerts.tip, exact: true })
+		.click();
 	const field = desktop
 		? input
-		: page.getByRole("textbox", { name: "Original Markdown block" });
+		: page.getByRole("textbox", { name: en.markdown.rawBlock });
 	if (desktop) {
 		await expect(
-			editor.getByRole("note", { name: "Tip" }).locator("strong"),
+			editor.getByRole("note", { name: en.alerts.tip }).locator("strong"),
 		).toHaveText("ID");
 		const divider = editor.getByRole("separator", {
-			name: "Resize source pane",
+			name: en.markdown.resizeSource,
 		});
 		const before = await input.evaluate((el) => el.clientWidth);
 		await divider.hover();
@@ -190,7 +198,7 @@ test("a failed phone editor chunk leaves a usable source field and intact draft"
 	await page.route("**/assets/RichEditor-*.js", (route) => route.abort());
 	await page.goto("/competition/new");
 	await campusLogin(page, "editor");
-	const title = page.getByLabel("Title", { exact: true });
+	const title = page.getByLabel(en.editor.title, { exact: true });
 	await title.fill("Unsaved");
 	const raw = page.locator("textarea#competition-notes");
 	await raw.fill("Original **draft**");

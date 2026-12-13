@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import en from "../../web/src/lib/messages/en";
 import { campusLogin, origin } from "./campus";
 
 test("publish, discover, sign in, follow, edit and withdraw", async ({
@@ -17,7 +18,7 @@ test("publish, discover, sign in, follow, edit and withdraw", async ({
 	await page.goto("/competition/new");
 	await campusLogin(page, "editor");
 	await expect(page).toHaveURL(/\/competition\/new$/);
-	const toggle = page.getByRole("button", { name: "Toggle sidebar" });
+	const toggle = page.getByRole("button", { name: en.navigation.sidebar });
 	if (info.project.name === "desktop") {
 		await toggle.click();
 		await expect(toggle).toHaveAttribute("aria-expanded", "false");
@@ -28,21 +29,23 @@ test("publish, discover, sign in, follow, edit and withdraw", async ({
 		await expect(toggle).toBeHidden();
 		await expect(
 			page
-				.getByRole("navigation", { name: "Navigation" })
-				.getByRole("link", { name: "Following" }),
+				.getByRole("navigation", { name: en.navigation.navigation })
+				.getByRole("link", { name: en.home.following }),
 		).toBeVisible();
 	}
-	await page.getByRole("textbox", { name: "Title", exact: true }).fill(title);
 	await page
-		.getByRole("textbox", { name: "Summary", exact: true })
+		.getByRole("textbox", { name: en.editor.title, exact: true })
+		.fill(title);
+	await page
+		.getByRole("textbox", { name: en.editor.summary, exact: true })
 		.fill(summary);
 	await page
-		.getByRole("textbox", { name: "Organizer", exact: true })
+		.getByRole("textbox", { name: en.editor.organizer, exact: true })
 		.fill("Physics Society");
 	await page
-		.getByLabel("Registration URL")
+		.getByLabel(en.editor.registration)
 		.fill("https://example.test/register");
-	const zone = page.getByRole("button", { name: "Event time zone" });
+	const zone = page.getByRole("button", { name: en.editor.timeZone });
 	await expect(zone).toContainText("Asia/Shanghai · UTC+08:00");
 	await zone.click();
 	await page.getByRole("menuitemradio", { name: /Europe\/London/ }).click();
@@ -62,26 +65,37 @@ test("publish, discover, sign in, follow, edit and withdraw", async ({
 	await page.getByRole("checkbox", { name: "Physics", exact: true }).check();
 	await page.getByRole("checkbox", { name: "Academic", exact: true }).check();
 	await page
-		.getByRole("textbox", { name: "Source URL", exact: true })
+		.getByRole("textbox", { name: en.editor.sourceUrl, exact: true })
 		.fill("https://example.test/notice");
 	await page
-		.getByRole("textbox", { name: "Link label", exact: true })
+		.getByRole("textbox", { name: en.editor.linkLabel, exact: true })
 		.fill("Original notice");
-	await page.getByRole("button", { name: "Add source" }).click();
+	await page.getByRole("button", { name: en.editor.addSource }).click();
 	await page
-		.getByRole("textbox", { name: "Source URL 2", exact: true })
+		.getByRole("textbox", {
+			name: en.editor.sourceUrlNumbered.replace("{{number}}", "2"),
+			exact: true,
+		})
 		.fill("https://example.test/rules");
 	await page
-		.getByRole("textbox", { name: "Link label 2", exact: true })
+		.getByRole("textbox", {
+			name: en.editor.linkLabelNumbered.replace("{{number}}", "2"),
+			exact: true,
+		})
 		.fill("Contest rules");
 	const notes = page.getByRole("textbox", {
-		name: "Markdown notes",
+		name: en.markdown.notes,
 		exact: true,
 	});
-	const bold = page.getByRole("button", { name: "Bold", exact: true });
+	const bold = page.getByRole("button", {
+		name: en.markdown.bold,
+		exact: true,
+	});
 	if (info.project.name === "mobile") {
 		await notes.click();
-		await page.getByRole("button", { name: "Heading", exact: true }).click();
+		await page
+			.getByRole("button", { name: en.markdown.heading, exact: true })
+			.click();
 		await page.keyboard.insertText("Equipment");
 		await page.keyboard.press("Enter");
 		await page.keyboard.insertText("Bring a ");
@@ -92,18 +106,18 @@ test("publish, discover, sign in, follow, edit and withdraw", async ({
 		await expect(notes.locator("strong")).toHaveText("notebook");
 		await page.keyboard.press("Enter");
 		await page
-			.getByRole("button", { name: "Insert table", exact: true })
+			.getByRole("button", { name: en.markdown.table, exact: true })
 			.click();
 		const table = notes.getByRole("table");
 		await table.getByRole("cell").first().click();
 		const before = await table.getByRole("row").count();
 		await page
-			.getByRole("button", { name: "Insert row below", exact: true })
+			.getByRole("button", { name: en.markdown.rowAfter, exact: true })
 			.click();
 		await expect(table.getByRole("row")).toHaveCount(before + 1);
 		const columns = await table.getByRole("columnheader").count();
 		await page
-			.getByRole("button", { name: "Insert column to the right", exact: true })
+			.getByRole("button", { name: en.markdown.columnAfter, exact: true })
 			.click();
 		await expect(table.getByRole("columnheader")).toHaveCount(columns + 1);
 	} else {
@@ -114,15 +128,15 @@ test("publish, discover, sign in, follow, edit and withdraw", async ({
 			input.setSelectionRange(start, start + "notebook".length);
 		});
 		await bold.click();
-		const preview = page.getByRole("region", { name: "Preview" });
+		const preview = page.getByRole("region", { name: en.markdown.preview });
 		await expect(
 			preview.getByRole("heading", { name: "Equipment" }),
 		).toBeVisible();
 		await expect(preview.locator("strong")).toHaveText("notebook");
 	}
-	await page.getByRole("button", { name: "Publish competition" }).click();
+	await page.getByRole("button", { name: en.editor.publish }).click();
 	await expect(page.getByRole("heading", { name: title })).toBeVisible();
-	const back = page.getByRole("link", { name: /← Competition directory/ });
+	const back = page.getByRole("link", { name: `← ${en.detail.directory}` });
 	const gap = await back.evaluate((link) => {
 		const status = link.closest("main")?.querySelector("header");
 		if (!status) throw new Error("Missing competition header");
@@ -134,23 +148,27 @@ test("publish, discover, sign in, follow, edit and withdraw", async ({
 	await expect(page.locator("time").first()).toHaveAttribute("datetime", /T/);
 	const path = new URL(page.url()).pathname;
 	if (info.project.name === "mobile") {
-		await page.getByRole("button", { name: "Follow competition" }).click();
+		await page.getByRole("button", { name: en.detail.follow }).click();
 		await expect(
-			page.getByRole("button", { name: "Unfollow", exact: true }),
+			page.getByRole("button", { name: en.detail.unfollow, exact: true }),
 		).toBeVisible();
 		await page.goto("/dashboard");
 
-		await page.getByRole("button", { name: "Show calendar" }).click();
-		const following = page.getByRole("button", { name: "Following" });
-		const global = page.getByRole("button", { name: "All competitions" });
+		await page.getByRole("button", { name: en.calendar.show }).click();
+		const following = page.getByRole("button", { name: en.home.following });
+		const global = page.getByRole("button", { name: en.home.global });
 		const grid = page.getByRole("grid").filter({ visible: true });
-		await page.getByRole("button", { name: "Next month" }).click();
+		await page
+			.getByRole("button", { name: en.calendar.nextMonth, exact: true })
+			.click();
 		const month = await grid.getAttribute("aria-label");
 		await global.click();
 		await following.click();
 		if (!month) throw new Error("Missing month");
 		await expect(grid).toHaveAttribute("aria-label", month);
-		await page.getByRole("button", { name: "Today", exact: true }).click();
+		await page
+			.getByRole("button", { name: en.calendar.today, exact: true })
+			.click();
 		await expect(
 			page
 				.locator("#calendar")
@@ -170,19 +188,19 @@ test("publish, discover, sign in, follow, edit and withdraw", async ({
 		const profile = await document.goto("/settings/profile");
 		expect(await profile?.text()).not.toContain("Campus Editor");
 		await expect(
-			document.getByLabel("Display name", { exact: true }),
+			document.getByLabel(en.account.displayName, { exact: true }),
 		).toHaveValue("Test editor");
 		await expect(
 			document.getByRole("link", { name: new RegExp(title) }),
 		).toBeVisible();
 		await document.goto(`${path}/edit`);
-		await expect(document.getByLabel("Title", { exact: true })).toHaveValue(
-			title,
-		);
+		await expect(
+			document.getByLabel(en.editor.title, { exact: true }),
+		).toHaveValue(title);
 		await expect(document.locator("main")).toContainText("Bring a");
 		await document.goto("/settings/security");
 		await expect(
-			document.getByText("Current device", { exact: true }),
+			document.getByText(en.account.currentDevice, { exact: true }),
 		).toBeVisible();
 	} finally {
 		await noScript.close();
@@ -205,8 +223,8 @@ test("publish, discover, sign in, follow, edit and withdraw", async ({
 		expect(body).toContain("https://example.test/rules");
 		expect(body).not.toContain("Campus Editor");
 		await guest.goto("/competition");
-		await guest.getByLabel("Search competitions").fill(title);
-		await guest.getByLabel("Search competitions").press("Enter");
+		await guest.getByLabel(en.directory.searchLabel).fill(title);
+		await guest.getByLabel(en.directory.searchLabel).press("Enter");
 		await expect(guest).toHaveURL(/\?q=/);
 		const heading = guest.getByRole("heading", { name: title });
 		await expect(heading).toHaveCSS("font-family", /^["']?Match Slab/);
@@ -216,7 +234,11 @@ test("publish, discover, sign in, follow, edit and withdraw", async ({
 			/^["']?Match Slab/,
 		);
 		await expect(
-			guest.getByText(/Published by Test editor · @editor/),
+			guest.getByText(
+				en.detail.publishedBy
+					.replace("{{displayName}}", "Test editor")
+					.replace("{{username}}", "editor"),
+			),
 		).toBeVisible();
 		await expect(
 			guest.getByText("Example University", { exact: false }),
@@ -228,10 +250,10 @@ test("publish, discover, sign in, follow, edit and withdraw", async ({
 			guest.getByRole("link", { name: "Contest rules" }),
 		).toHaveAttribute("href", "https://example.test/rules");
 		await expect(
-			guest.getByRole("link", { name: "Register with organizer" }),
+			guest.getByRole("link", { name: en.detail.register }),
 		).toHaveAttribute("href", "https://example.test/register");
 
-		await guest.getByRole("link", { name: "Follow competition" }).click();
+		await guest.getByRole("link", { name: en.detail.follow }).click();
 		await campusLogin(guest, "learner");
 		await expect(guest).toHaveURL(origin + path);
 		const forbidden = await visitor.request.get(`${path}/edit`);
@@ -239,9 +261,9 @@ test("publish, discover, sign in, follow, edit and withdraw", async ({
 		expect(await forbidden.text()).toContain(
 			'<meta name="robots" content="noindex"',
 		);
-		await guest.getByRole("button", { name: "Follow competition" }).click();
+		await guest.getByRole("button", { name: en.detail.follow }).click();
 		await expect(
-			guest.getByRole("button", { name: "Unfollow", exact: true }),
+			guest.getByRole("button", { name: en.detail.unfollow, exact: true }),
 		).toBeVisible();
 		await guest.goto("/dashboard");
 		await expect(
@@ -250,7 +272,9 @@ test("publish, discover, sign in, follow, edit and withdraw", async ({
 				.filter({ has: guest.locator('a[href="/privacy"]') }),
 		).toHaveCount(0);
 		const calendar = guest.locator("#calendar");
-		await calendar.getByRole("button", { name: `${day} · Has events` }).click();
+		await calendar
+			.getByRole("button", { name: `${day} · ${en.calendar.hasEvents}` })
+			.click();
 		await expect(
 			guest
 				.locator("main")
@@ -258,42 +282,45 @@ test("publish, discover, sign in, follow, edit and withdraw", async ({
 				.first(),
 		).toBeVisible();
 		await guest.goto("/competition?scope=personal&q=missing");
-		await guest.getByRole("link", { name: "Reset", exact: true }).click();
+		await guest
+			.getByRole("link", { name: en.directory.reset, exact: true })
+			.click();
 		await expect(guest).toHaveURL(/competition\?scope=personal$/);
 		await expect(
 			guest.locator("main").getByRole("link", { name: new RegExp(title) }),
 		).toBeVisible();
-		await page.getByRole("link", { name: "Edit competition" }).click();
+		await page.getByRole("link", { name: en.editor.edit }).click();
 		await page
-			.getByRole("textbox", { name: "Summary", exact: true })
+			.getByRole("textbox", { name: en.editor.summary, exact: true })
 			.fill(`${summary} Updated.`);
-		await page.getByRole("button", { name: "Save changes" }).click();
+		await page.getByRole("button", { name: en.editor.save }).click();
 		await expect(
 			page.getByText(`${summary} Updated.`, { exact: true }),
 		).toBeVisible();
-		await page.getByRole("button", { name: "Withdraw competition" }).click();
+		await page.getByRole("button", { name: en.detail.withdraw }).click();
 		await page
 			.getByRole("alertdialog")
-			.getByRole("button", { name: "Withdraw competition" })
+			.getByRole("button", { name: en.detail.withdraw })
 			.click();
-		await expect(page.getByRole("button", { name: "Republish" })).toBeVisible();
+		await expect(
+			page.getByRole("button", { name: en.detail.republish }),
+		).toBeVisible();
 		expect((await visitor.request.get(path)).status()).toBe(404);
 		await page.goto("/profile");
 		await page.getByRole("link", { name: new RegExp(title) }).click();
-		await page.getByRole("button", { name: "Republish" }).click();
+		await page.getByRole("button", { name: en.detail.republish }).click();
 		await expect(
-			page.getByRole("button", { name: "Withdraw competition" }),
+			page.getByRole("button", { name: en.detail.withdraw }),
 		).toBeVisible();
 		expect((await visitor.request.get(path)).status()).toBe(200);
 		await guest.goto("/setting");
-		await expect(guest.getByText("Current device")).toBeVisible();
+		await expect(guest.getByText(en.account.currentDevice)).toBeVisible();
 		await guest
 			.locator("main")
-			.getByRole("button", { name: "Sign out" })
+			.getByRole("button", { name: en.account.signOut })
 			.click();
-		await expect(guest.getByRole("heading", { level: 1 })).toContainText(
-			"Find your next",
-		);
+		await expect(guest).toHaveURL(new URL("/", origin).href);
+		await expect(guest.getByRole("searchbox")).toBeVisible();
 		expect(
 			(await (await visitor.request.get("/api/v1/me")).json()).user,
 		).toBeNull();

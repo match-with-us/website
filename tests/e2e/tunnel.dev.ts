@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import en from "../../web/src/lib/messages/en";
 
 const app = "http://localhost:5173";
 const alias = "http://127.0.0.1:5173";
@@ -38,7 +39,7 @@ async function beginLogin(page: Page, returnTo: string) {
 	const path = `/login?returnTo=${encodeURIComponent(returnTo)}`;
 	await page.goto(alias + path);
 	await expect(page).toHaveURL(app + path);
-	await page.getByRole("button", { name: "Continue with university" }).click();
+	await page.getByRole("button", { name: en.account.continue }).click();
 	await expect(page).toHaveURL((url) => url.origin === dex);
 }
 
@@ -77,9 +78,13 @@ test("both loopback entries and two simultaneous Dex sign-ins preserve the sessi
 	await expect(page).toHaveURL(
 		(url) => url.origin === app && url.pathname === "/settings/profile",
 	);
-	await page.getByLabel("Username", { exact: true }).fill("tunnel_learner");
-	await page.getByLabel("Display name", { exact: true }).fill("Tunnel Learner");
-	await page.getByRole("button", { name: "Save profile" }).click();
+	await page
+		.getByLabel(en.account.username, { exact: true })
+		.fill("tunnel_learner");
+	await page
+		.getByLabel(en.account.displayName, { exact: true })
+		.fill("Tunnel Learner");
+	await page.getByRole("button", { name: en.account.save }).click();
 	await expect(page).toHaveURL(`${app}/competition`);
 
 	await submitPassword(other);
@@ -100,6 +105,6 @@ test("a callback without a transaction returns an accessible retry", async ({
 	await expect(page).toHaveURL(`${app}/login?error=invalid_login_state`);
 	await expect(page.getByRole("alert")).toBeVisible();
 	await expect(
-		page.getByRole("button", { name: "Continue with university" }),
+		page.getByRole("button", { name: en.account.continue }),
 	).toBeEnabled();
 });

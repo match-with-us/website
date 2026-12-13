@@ -1,14 +1,17 @@
 import { expect, type Page } from "@playwright/test";
+import en from "../../web/src/lib/messages/en";
 
 export const origin = process.env.BASE_URL ?? "http://app.test:8080";
 
 export async function campusLogin(page: Page, account: "learner" | "editor") {
 	await expect(
-		page.getByRole("heading", { name: "University sign-in" }),
+		page.getByRole("heading", { name: en.account.signIn }),
 	).toBeVisible();
-	await page.getByRole("combobox", { name: "University", exact: true }).click();
+	await page
+		.getByRole("combobox", { name: en.account.school, exact: true })
+		.click();
 	await page.getByRole("option", { name: "Example University" }).click();
-	await page.getByRole("button", { name: "Continue with university" }).click();
+	await page.getByRole("button", { name: en.account.continue }).click();
 	await expect(page).toHaveURL(/^http:\/\/dex\.test:5556\/dex\//);
 	await page.locator("#login").fill(`${account}@example.test`);
 	await page.locator("#password").fill("password");
@@ -18,16 +21,16 @@ export async function campusLogin(page: Page, account: "learner" | "editor") {
 	);
 	if (new URL(page.url()).pathname === "/settings/profile") {
 		await page
-			.getByRole("textbox", { name: "Username", exact: true })
+			.getByRole("textbox", { name: en.account.username, exact: true })
 			.fill(account);
 		await page
-			.getByRole("textbox", { name: "Display name", exact: true })
+			.getByRole("textbox", { name: en.account.displayName, exact: true })
 			.fill(`Test ${account}`);
 		await expect(
 			page.getByRole("checkbox", {
-				name: "Show my university on public listings",
+				name: en.account.showSchool,
 			}),
 		).not.toBeChecked();
-		await page.getByRole("button", { name: "Save profile" }).click();
+		await page.getByRole("button", { name: en.account.save }).click();
 	}
 }
