@@ -2,6 +2,8 @@
 
 ## 0.4.0
 
+[Release notes](https://github.com/match-with-us/website/releases/tag/v0.4.0) · 2026-12-13
+
 - [Import notices with an external assistant](docs/guides/import.md) over remote MCP. Authorize creation through the website, review up to ten independent competitions per submission and revoke access from Security.
 - Save incomplete competitions privately. Unpublish and republish under the same URL while retaining follows. Authors can permanently delete any unpublished competition and its follows.
 - Add registration times and a fourth calendar status. When dates are incomplete the author can select the current status. Public sources are optional and can be text citations.
