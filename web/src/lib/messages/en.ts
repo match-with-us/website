@@ -226,7 +226,7 @@ export default {
   home: {
     heroLabel: "University competition calendar",
     heroTitle: "Find your next",
-    heroAccent: "competition.",
+    heroAccent: "competition",
     heroDescription: "Check the dates and save your favorites.",
     guestHeroDescription:
       "Browse university competitions and check the dates. Campus sign-in is not available yet.",

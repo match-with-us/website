@@ -220,7 +220,7 @@ export default {
   home: {
     heroLabel: "高校赛事日历",
     heroTitle: "发现你的",
-    heroAccent: "下一场竞赛。",
+    heroAccent: "下一场竞赛",
     heroDescription: "查赛期，把感兴趣的比赛加入个人日历。",
     guestHeroDescription: "查赛期，读公告，浏览各校赛事。校园登录暂未开放。",
     placeholder: "搜索赛事名称或主办方",
